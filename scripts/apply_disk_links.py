@@ -1,79 +1,92 @@
 #!/usr/bin/env python3
-"""Ссылки на Яндекс Диск в ручных страницах библиотеки.
+"""Обновление адресов файлов в ручных страницах библиотеки.
 
-Что делает
-    Сгенерированные страницы ставят ссылки на Диск сами (scripts/generate_pages.py
-    берёт их из data/links.json). Ручные страницы из MANUAL_PAGES генератор не
-    трогает — этот скрипт меняет в них ссылки на файлы, которые уже загружены на
-    Диск (scripts/yadisk_upload.py):
-        href файла            → публичная ссылка Диска
-        «скачать» с download  → новая вкладка (чужой адрес браузер не скачивает)
-    и ставит под первый экран страницы ту же плашку про VPN, что генератор
-    (после метки <!-- /hero -->).
-    Остальная разметка не меняется. Повторный запуск ничего не меняет, так что
-    после каждой новой загрузки на Диск его можно просто запустить ещё раз.
-
-Как запускать (из любой папки)
-    python3 scripts/apply_disk_links.py
+Текущие адреса берутся из data/links.json. При переносе можно передать
+--migration-report с прежними адресами из журнала Object Storage.
 """
 
+import argparse
+import html
+import json
 import os
 import re
 import sys
 from urllib.parse import unquote
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from generate_pages import (DISK_NOTE, HERO_END, MANUAL_PAGES, BASE, attr,  # noqa: E402
-                            disk_links, read, write_if_changed)
-
-NOTE_MARK = "Если файл не открывается — выключите VPN."
+from generate_pages import (BASE, DISK_NOTE, HERO_END, MANUAL_PAGES, MIXED_NOTE, PRIVATE_LINK, PRIVATE_NOTE,
+                            STORAGE_NOTE, attr, disk_links, material_access_note, private_materials,
+                            read, remote_download_href, write_if_changed)
 
 
-def rewrite(rel_path, text):
-    """Текст страницы со ссылками на Диск и число заменённых ссылок."""
+def rewrite(rel_path, text, previous):
+    """Обновить ссылки, сохранив разметку строк и порядок кнопок."""
     base_dir = os.path.dirname(rel_path)
     links = disk_links()
     replaced = 0
 
     def fix(match):
         nonlocal replaced
-        tag = match.group(0)
+        tag, body = match.groups()
         href = re.search(r'\shref="([^"]*)"', tag)
-        if not href or re.match(r"^[a-z]+:", href.group(1)):
-            return tag
-        target = os.path.normpath(os.path.join(base_dir, unquote(re.split(r"[?#]", href.group(1))[0])))
+        if not href:
+            return match[0]
+        address = html.unescape(href[1])
+        target = previous.get(address)
+        if not target and not re.match(r"^[a-z]+:", address):
+            target = os.path.normpath(os.path.join(base_dir, unquote(re.split(r"[?#]", address)[0])))
+        if target in private_materials():
+            replaced += 1
+            tag = re.sub(r'\s(?:href|target|rel)="[^"]*"|\sdownload(?=[\s>])', "", tag)
+            if 'class="row__title"' in tag:
+                return f'<span class="row__title">{body}</span>'
+            return f"{tag[:-1]}{PRIVATE_LINK}>{body}</a>"
         url = links.get(target)
         if not url:
-            return tag
-        replaced += 1
-        tag = tag.replace(href.group(0), f' href="{attr(url)}"', 1)
+            return match[0]
+        if body.strip() == "скачать" or re.search(r"\sdownload(?=[\s>])", tag):
+            url = remote_download_href(url)
+        original_tag = tag
+        tag = tag.replace(href[0], f' href="{attr(url)}"', 1)
         tag = re.sub(r"\sdownload(?=[\s>])", "", tag)
         if "target=" not in tag:
             tag = tag[:-1] + ' target="_blank" rel="noopener">'
-        return tag
+        replaced += tag != original_tag
+        return f"{tag}{body}</a>"
 
-    text = re.sub(r"<a\b[^>]*>", fix, text)
-    if replaced or any(url in text for url in links.values()):
-        if NOTE_MARK not in text and HERO_END in text:
-            # В странице каркас сдвинут на 4 пробела глубже, чем в шаблоне.
-            note = DISK_NOTE.replace("\n", "\n    ")
-            text = text.replace(HERO_END, HERO_END + note, 1)
+    text = re.sub(r"(<a\b[^>]*>)(.*?)</a>", fix, text, flags=re.DOTALL)
+    note = material_access_note(text)
+    if note and HERO_END in text:
+        def indented(markup):
+            return markup.replace("\n", "\n    ")
+
+        for old in (DISK_NOTE, STORAGE_NOTE, MIXED_NOTE, PRIVATE_NOTE):
+            if indented(old) in text:
+                text = text.replace(indented(old), indented(note), 1)
+                break
+        else:
+            text = text.replace(HERO_END, HERO_END + indented(note), 1)
     return text, replaced
 
 
 def main():
-    if not disk_links():
-        print("В data/links.json пока нет ссылок — сначала scripts/yadisk_upload.py.")
-        return 1
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--migration-report", type=argparse.FileType("r", encoding="utf-8"))
+    args = parser.parse_args()
+    previous = {}
+    if args.migration_report:
+        report = json.load(args.migration_report)
+        previous = {entry["old_url"]: entry["local"] for entry in report["results"]
+                    if entry.get("old_url") and not entry.get("title")
+                    and entry["status"] in ("uploaded", "metadata_updated", "already_verified")}
     total = 0
     for rel_path in MANUAL_PAGES:
         if not os.path.exists(os.path.join(BASE, rel_path)):
             continue
-        text, replaced = rewrite(rel_path, read(rel_path))
+        text, replaced = rewrite(rel_path, read(rel_path), previous)
         if write_if_changed(rel_path, text):
-            print(f"  обновлено: {rel_path} — ссылок на Диск: {replaced}")
+            print(f"  обновлено: {rel_path} · изменено адресов: {replaced}")
         total += replaced
-    print(f"Готово: заменено ссылок {total}.")
+    print(f"Готово: изменено адресов {total}.")
     return 0
 
 

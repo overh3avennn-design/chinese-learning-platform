@@ -42,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from yadisk_upload import (BASE, DISK_ROOT, LAYOUT, LINKS, Disk, DiskError,  # noqa: E402
-                           load_token, md5_of, save_links)
+                           is_disk_url, load_token, md5_of, save_links)
 from yadisk_films import online, wait_online  # noqa: E402
 
 REPORT = os.path.join(BASE, "library", "проверка-диска")
@@ -239,7 +239,7 @@ def run(disk, args):
         links = json.load(f)
     with open(LAYOUT, encoding="utf-8") as f:
         layout = json.load(f)
-    todo = {rel: url for rel, url in links.items() if not args.only or args.only in rel}
+    todo = {rel: url for rel, url in links.items() if is_disk_url(url) and (not args.only or args.only in rel)}
     log(f"Проверяю {len(todo)} файлов на Диске…")
     results = check_all(disk, todo)
     for _ in range(2):

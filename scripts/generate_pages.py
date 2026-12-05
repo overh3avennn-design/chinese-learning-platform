@@ -46,8 +46,8 @@
 Пункты (items) в content.json
     {"label": "...", "file": "library/hsk-1/x.pdf"}  строка файла: название открывает файл,
                                                      рядом кнопки «открыть» и «скачать».
-                                                     Если файл загружен на Яндекс Диск (ссылка
-                                                     есть в data/links.json), всё это ведёт на Диск
+                                                     Внешние адреса файлов берутся из data/links.json.
+                                                     У закрытых файлов нет ссылок на открытие и скачивание.
     {"label": "...", "url": "https://..."}          внешняя ссылка: строка нажимается целиком,
                                                      открывается в новой вкладке
     {"label": "...", "type": "Статья"}              заготовка: на сайт не выводится
@@ -90,7 +90,7 @@ import json
 import os
 import re
 import sys
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENT = os.path.join(BASE, "content.json")
@@ -100,15 +100,22 @@ RESOURCES = os.path.join(BASE, "data", "resources.json")
 VOCAB_NOTE = ("Перевод на русский в списках слов подготовлен автоматически и может содержать "
               "неточности. Иероглифы и пиньинь — из официальных списков HSK.")
 
-# Публичные ссылки на материалы на Яндекс Диске: «library/…» → «https://disk.yandex.ru/i/…».
-# Собирает scripts/yadisk_upload.py. Файл со ссылкой открывается с Диска, без
-# неё — с сайта, как раньше.
+# Публичные ссылки и список материалов, у которых нет публичного адреса.
 LINKS = os.path.join(BASE, "data", "links.json")
+PRIVATE_MATERIALS = os.path.join(BASE, "data", "private-materials.json")
+OBJECT_STORAGE_HOST = "storage.yandexcloud.net"
+PRIVATE_LINK = ' role="link" aria-disabled="true"'
 # Плашка про VPN на страницах, где есть файлы с Диска, — встаёт под первым
 # экраном (метка HERO_END). Её же ставит в ручные страницы
 # scripts/apply_disk_links.py; сама разметка — DISK_NOTE ниже, рядом с note().
 DISK_NOTE_TEXT = ("<b>Если файл не открывается — выключите VPN.</b> Материалы хранятся "
                   "на Яндекс Диске, а Яндекс часто не пускает подключения через VPN.")
+STORAGE_NOTE_TEXT = ("<b>Если файл не открывается — выключите VPN.</b> Материалы хранятся "
+                     "в Yandex Object Storage. После отключения VPN откройте материал повторно.")
+MIXED_NOTE_TEXT = ("<b>Если файл не открывается — выключите VPN.</b> В этой подборке одни файлы открываются "
+                   "на Яндекс Диске, а другие — в Yandex Object Storage.")
+PRIVATE_NOTE_TEXT = ("<b>Доступ к учебникам и закрытым материалам ограничен.</b> Чтобы открыть или скачать файл, "
+                     "нужны права на чтение в приватном хранилище.")
 HERO_END = "<!-- /hero -->"
 
 # Иероглифы и пиньинь названий — справа от заголовка страницы и в списках.
@@ -205,20 +212,40 @@ def depth_prefix(rel_depth):
 
 @functools.lru_cache(maxsize=None)
 def disk_links():
-    """Ссылки на Диск из data/links.json; пустой словарь, пока туда ничего не загружено."""
+    """Публичные адреса файлов из data/links.json."""
     if not os.path.exists(LINKS):
         return {}
     with open(LINKS, encoding="utf-8") as f:
         return json.load(f)
 
 
+@functools.lru_cache(maxsize=None)
+def private_materials():
+    if not os.path.exists(PRIVATE_MATERIALS):
+        return frozenset()
+    with open(PRIVATE_MATERIALS, encoding="utf-8") as f:
+        return frozenset(json.load(f))
+
+
+def is_object_storage(url):
+    return urlsplit(url).hostname == OBJECT_STORAGE_HOST
+
+
+def remote_download_href(url):
+    """Для PDF запросить заголовок attachment у Object Storage."""
+    if is_object_storage(url) and urlsplit(url).path.endswith(".pdf"):
+        filename = os.path.basename(urlsplit(url).path)
+        return url + "?" + urlencode({"response-content-disposition": f"attachment; filename={filename}"})
+    return url
+
+
 def file_href(path, depth):
-    """Адрес файла материала: ссылка на Диск, если файл загружен, иначе путь на сайте."""
+    """Публичный адрес файла или относительный путь на сайте."""
     return disk_links().get(path) or depth_prefix(depth) + quote(path)
 
 
 def on_disk(path):
-    return path in disk_links()
+    return path in disk_links() or path in private_materials()
 
 
 def level_standards(content, level):
@@ -324,10 +351,20 @@ def page(content, rel_path, title, main):
 
 
 def with_disk_note(main):
-    """Плашка про VPN под первым экраном, если хоть один файл страницы открывается с Диска."""
-    if not any(url in main for url in disk_links().values()):
-        return main
-    return main.replace(HERO_END, HERO_END + DISK_NOTE, 1)
+    """Плашка о доступе к материалам после первого экрана."""
+    access_note = material_access_note(main)
+    return main.replace(HERO_END, HERO_END + access_note, 1) if access_note else main
+
+
+def material_access_note(text):
+    sources = {is_object_storage(url) for url in disk_links().values() if url in text}
+    if sources == {True, False}:
+        return MIXED_NOTE
+    if True in sources:
+        return STORAGE_NOTE
+    if False in sources:
+        return DISK_NOTE
+    return PRIVATE_NOTE if PRIVATE_LINK in text else ""
 
 
 def has_link(item):
@@ -451,6 +488,9 @@ def note(text, cls=""):
 
 
 DISK_NOTE = note(DISK_NOTE_TEXT)
+STORAGE_NOTE = note(STORAGE_NOTE_TEXT)
+MIXED_NOTE = note(MIXED_NOTE_TEXT)
+PRIVATE_NOTE = note(PRIVATE_NOTE_TEXT)
 
 
 # ------------------------------------------------- строки материалов
@@ -483,10 +523,19 @@ def render_items(items, depth, start=1):
 
 def render_material(item, depth, num):
     """Строка файла: номер, название и описание, метка, «открыть» и «скачать»."""
-    href = attr(file_href(item["file"], depth))
-    # Чужой адрес браузер по атрибуту download не скачивает, поэтому файл с
-    # Диска «скачать» открывает в новой вкладке — там кнопка «Скачать» Диска.
-    save = ' target="_blank" rel="noopener"' if on_disk(item["file"]) else " download"
+    path = item["file"]
+    label = esc(item["label"])
+    new_tab = ' target="_blank" rel="noopener"'
+    if path in private_materials():
+        title = f'<span class="row__title">{label}</span>'
+        opening = download = PRIVATE_LINK
+    else:
+        url = file_href(path, depth)
+        href = attr(url)
+        opening = f' href="{href}"{new_tab}'
+        title = f'<a class="row__title"{opening}>{label}</a>'
+        save = new_tab if on_disk(path) else " download"
+        download = f' href="{attr(remote_download_href(url))}"{save}'
     desc = (f'<span class="row__text">{esc(item["desc"])}</span>'
             if item.get("desc") else "")
     ext = os.path.splitext(item["file"])[1].lstrip(".").upper()
@@ -495,11 +544,11 @@ def render_material(item, depth, num):
     return f'''
           <li class="row mat">
             <span class="row__num">{num:02d}</span>
-            <span class="row__body"><a class="row__title" href="{href}" target="_blank" rel="noopener">{esc(item["label"])}</a>{desc}</span>
+            <span class="row__body">{title}{desc}</span>
             <span class="row__tags">{tag}</span>
             <span class="mat__actions">
-              <a class="btn btn--sm" href="{href}" target="_blank" rel="noopener">открыть</a>
-              <a class="btn btn--sm btn--outline" href="{href}"{save}>скачать</a>
+              <a class="btn btn--sm"{opening}>открыть</a>
+              <a class="btn btn--sm btn--outline"{download}>скачать</a>
             </span>
           </li>'''
 
@@ -1173,14 +1222,14 @@ def check(content, pages):
         else:
             print(f"  ✓ {rel_path}")
 
-    print("\nРучные страницы: ссылки на файлы, которые уже на Яндекс Диске")
+    print("\nРучные страницы: адреса перенесённых и закрытых файлов")
     stale_links = [f"{rel_path} → {target}" for rel_path in MANUAL_PAGES
                    if os.path.exists(os.path.join(BASE, rel_path))
                    for target in stale_local_links(rel_path)]
     for line in stale_links:
         print(f"  ✗ {line} (запустите scripts/apply_disk_links.py)")
     if not stale_links:
-        print("  ✓ все ведут на Диск")
+        print("  ✓ устаревших локальных ссылок нет")
     problems += len(stale_links)
 
     print("\nСгенерированные страницы: есть ли ссылка с родительской страницы")

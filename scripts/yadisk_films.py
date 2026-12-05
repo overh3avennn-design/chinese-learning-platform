@@ -394,6 +394,8 @@ def upload_all(disk, items):
 def point_page(url):
     with open(PAGE, encoding="utf-8") as f:
         html = f.read()
+    if "data-films=" in html:
+        return
     new = re.sub(r'(data-yadisk-public="|Не открывается\? <a href=")[^"]+"', r"\g<1>" + url + '"', html)
     if new != html:
         with open(PAGE, "w", encoding="utf-8", newline="\n") as f:
