@@ -1,5 +1,5 @@
 /* Весь скрипт сайта одним файлом: заглушки вместо обложек, фильмы с
-   Яндекс Диска, кнопка «назад», короткая подсказка в поле поиска на
+   Object Storage, кнопка «назад», короткая подсказка в поле поиска на
    телефоне и работа внутри Telegram (Mini App бота @chinese_free_bot).
    Шапка — отдельный компонент components/site-header. Каждый блок сам
    проверяет, есть ли на странице то, с чем он работает, поэтому файл
@@ -38,20 +38,10 @@
     });
   }
 
-  // ------------------------------------- фильмы с Яндекс Диска (культура)
-  // Страница library/culture/films.html: блок с data-yadisk-public хранит
-  // публичную ссылку на папку. Список видео берётся из неё при открытии
-  // страницы через открытый API Диска (без ключей), вместе с вложенными
-  // папками, поэтому новый фильм достаточно положить на Диск. Ссылка на сам
-  // файл у Диска временная, её запрашиваем заново в момент запуска.
-  function initYandexFilms() {
-    var root = document.querySelector("[data-yadisk-public]");
+  // ------------------------------------- фильмы про культуру Китая
+  function initFilms() {
+    var root = document.querySelector("[data-films]");
     if (!root) return;
-
-    var API = "https://cloud-api.yandex.net/v1/disk/public/resources";
-    var KEY = root.getAttribute("data-yadisk-public");
-    var MAX_DEPTH = 3;    // сколько уровней вложенных папок обходить
-    var PAGE = 100;       // сколько записей просить у API за раз
 
     var status = root.querySelector(".film-status");
     var list = root.querySelector(".film-list");
@@ -59,68 +49,8 @@
     var video = player.querySelector("video");
     var titleEl = player.querySelector(".film-player-title");
     var note = player.querySelector(".film-player-note");
+    var source = root.querySelector(".film-source a");
     var current = null;
-
-    function getJSON(params) {
-      var query = "public_key=" + encodeURIComponent(KEY);
-      Object.keys(params).forEach(function (k) {
-        if (k.charAt(0) === "_") return;          // служебные ключи — не в запрос
-        query += "&" + k + "=" + encodeURIComponent(params[k]);
-      });
-      return fetch(API + params._endpoint + "?" + query).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      });
-    }
-
-    function isVideo(item) {
-      return item.type === "file" &&
-        (item.media_type === "video" || /^video\//.test(item.mime_type || ""));
-    }
-
-    // Все видео папки path и её подпапок (до MAX_DEPTH уровней).
-    function collect(path, depth, offset, found) {
-      return getJSON({ _endpoint: "", path: path, limit: PAGE, offset: offset,
-                       preview_size: "L", preview_crop: "false", sort: "name" })
-        .then(function (data) {
-          // Ссылка может вести не на папку, а на один файл.
-          if (data.type === "file") {
-            if (isVideo(data)) found.push(data);
-            return found;
-          }
-          var embedded = data._embedded || { items: [], total: 0 };
-          var folders = [];
-          embedded.items.forEach(function (item) {
-            if (isVideo(item)) found.push(item);
-            else if (item.type === "dir" && depth < MAX_DEPTH) folders.push(item.path);
-          });
-          var chain = Promise.resolve();
-          if (offset + embedded.items.length < embedded.total) {
-            chain = chain.then(function () {
-              return collect(path, depth, offset + PAGE, found);
-            });
-          }
-          folders.forEach(function (sub) {
-            chain = chain.then(function () { return collect(sub, depth + 1, 0, found); });
-          });
-          return chain.then(function () { return found; });
-        });
-    }
-
-    function folderOf(item) {
-      return item.path.replace(/\/[^/]*$/, "") || "/";
-    }
-
-    function titleOf(item) {
-      return item.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ");
-    }
-
-    function sizeOf(bytes) {
-      if (!bytes) return "";
-      var gb = bytes / 1073741824;
-      return gb >= 1 ? gb.toFixed(1).replace(".", ",") + " ГБ"
-                     : Math.round(bytes / 1048576) + " МБ";
-    }
 
     function el(tag, className, text) {
       var node = document.createElement(tag);
@@ -129,114 +59,110 @@
       return node;
     }
 
-    function card(item) {
-      var btn = el("button", "film-card");
-      btn.type = "button";
-      var cover = el("span", "film-cover");
-      if (item.preview) {
-        var img = document.createElement("img");
-        img.src = item.preview;
-        img.alt = "";
-        img.loading = "lazy";
-        img.addEventListener("error", function () { img.remove(); });
-        cover.appendChild(img);
-      }
-      cover.appendChild(el("span", "film-play", "▶"));
-      btn.appendChild(cover);
-      var body = el("span", "film-body");
-      body.appendChild(el("span", "film-title", titleOf(item)));
-      var ext = (item.name.match(/\.([^.]+)$/) || [, ""])[1].toUpperCase();
-      body.appendChild(el("span", "film-meta",
-        [ext, sizeOf(item.size)].filter(Boolean).join(" · ")));
-      btn.appendChild(body);
-      btn.addEventListener("click", function () { play(item, btn); });
-      return btn;
+    function addPreview(cover, url) {
+      if (!url) return;
+      var img = document.createElement("img");
+      img.src = url;
+      img.alt = "";
+      img.loading = "lazy";
+      img.addEventListener("error", function () { img.remove(); });
+      cover.prepend(img);
     }
 
     function showNote(text, href) {
       note.textContent = text;
       if (href) {
         note.appendChild(document.createTextNode(" "));
-        var a = el("a", null, "Скачать файл");
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        note.appendChild(a);
+        var link = el("a", null, "Открыть файл");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener";
+        note.appendChild(link);
       }
       note.hidden = false;
     }
 
-    function play(item, btn) {
+    function play(item, button) {
       if (current) current.classList.remove("is-active");
-      current = btn;
-      btn.classList.add("is-active");
-
+      current = button;
+      button.classList.add("is-active");
       player.hidden = false;
-      titleEl.textContent = titleOf(item);
+      titleEl.textContent = item.title;
       note.hidden = true;
-      // Без load() в плеере остаётся прошлый фильм — если Диск не отдаст
-      // ссылку, под новым названием играл бы старый.
-      video.removeAttribute("src");
-      video.load();
       video.poster = item.preview || "";
+      source.href = item.url;
+      source.target = "_blank";
+      source.rel = "noopener";
+      source.textContent = "Открыть фильм в новой вкладке";
       player.scrollIntoView({ block: "start" });
-
-      getJSON({ _endpoint: "/download", path: item.path })
-        .then(function (data) { return data.href; })
-        .catch(function () { return item.file; })   // запасная ссылка из списка
-        .then(function (href) {
-          if (current !== btn) return;            // пока ждали, выбрали другой
-          if (!href) {
-            showNote("Яндекс Диск не отдал ссылку на этот фильм.", null);
-            return;
-          }
-          if (item.mime_type && video.canPlayType(item.mime_type) === "") {
-            showNote("Браузер может не открыть этот формат видео. Если плеер не запустится —", href);
-          }
-          video.onerror = function () {
-            showNote("Не получилось воспроизвести фильм на сайте. " +
-              "Если включён VPN — выключите его и обновите страницу.", href);
-          };
-          video.src = href;
-          var started = video.play();
-          if (started && started.catch) started.catch(function () {});
-        });
+      if (video.canPlayType("video/mp4") === "") {
+        showNote("Браузер может не открыть этот формат видео. Если плеер не запустится —", item.url);
+      }
+      video.onerror = function () {
+        showNote("Не получилось воспроизвести фильм на сайте. " +
+          "Если включён VPN — выключите его и обновите страницу.", item.url);
+      };
+      video.src = item.url;
+      var started = video.play();
+      if (started && started.catch) started.catch(function () {});
     }
 
-    function render(items) {
-      if (!items.length) {
-        status.textContent = "В папке пока нет видео.";
-        return;
-      }
-      var byName = function (a, b) {
-        return a.name.localeCompare(b.name, "ru", { numeric: true });
-      };
-      var groups = {};
-      var order = [];
-      items.forEach(function (item) {
-        var key = folderOf(item);
-        if (!groups[key]) { groups[key] = []; order.push(key); }
-        groups[key].push(item);
+    function card(item) {
+      var button = el("button", "film-card");
+      button.type = "button";
+      var cover = el("span", "film-cover");
+      cover.appendChild(el("span", "film-play", "▶"));
+      button.appendChild(cover);
+      var body = el("span", "film-body");
+      body.appendChild(el("span", "film-title", item.title));
+      var size = Math.round(item.size / 1048576);
+      body.appendChild(el("span", "film-meta", "MP4 · " + size + " МБ"));
+      button.appendChild(body);
+      button.addEventListener("click", function () { play(item, button); });
+      return { button: button, cover: cover };
+    }
+
+    function getJSON(url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
       });
-      order.sort(function (a, b) { return a.localeCompare(b, "ru", { numeric: true }); });
-      order.forEach(function (key) {
-        if (order.length > 1) {
-          var name = key === "/" ? "Разное" : key.split("/").pop();
-          list.appendChild(el("h3", "film-group", name));
+    }
+
+    // Обложки остаются прежними. Основной список и плеер работают независимо
+    // от ответа API Яндекс Диска.
+    function setPreviews(items, cards) {
+      var folder = root.getAttribute("data-film-previews");
+      if (!folder) return;
+      var api = "https://cloud-api.yandex.net/v1/disk/public/resources";
+      var query = "?public_key=" + encodeURIComponent(folder) +
+        "&limit=100&preview_size=L&preview_crop=false&fields=_embedded.items.name,_embedded.items.preview";
+      getJSON(api + query).then(function (response) {
+        var previews = new Map((response._embedded.items || []).map(function (item) {
+          return [item.name.replace(/\.mp4$/i, "").normalize(), item.preview];
+        }));
+        items.forEach(function (item, index) {
+          item.preview = previews.get(item.title.normalize());
+          addPreview(cards[index].cover, item.preview);
+        });
+      }).catch(function () {});
+    }
+
+    getJSON(root.getAttribute("data-films"))
+      .then(function (items) {
+        if (!items.length) {
+          status.textContent = "В подборке пока нет видео.";
+          return;
         }
         var grid = el("div", "film-grid");
-        groups[key].sort(byName).forEach(function (item) { grid.appendChild(card(item)); });
+        var cards = items.map(card);
+        cards.forEach(function (entry) { grid.appendChild(entry.button); });
         list.appendChild(grid);
-      });
-      status.hidden = true;
-    }
-
-    collect("/", 0, 0, [])
-      .then(render)
+        status.hidden = true;
+        setPreviews(items, cards);
+      })
       .catch(function () {
-        status.textContent = "Не удалось получить список фильмов с Яндекс Диска. " +
-          "Если включён VPN — выключите его и обновите страницу: " +
-          "через VPN Яндекс не отвечает.";
+        status.textContent = "Не удалось получить список фильмов. Обновите страницу.";
         status.classList.add("is-error");
       });
   }
@@ -451,7 +377,7 @@
   }
 
   initCoverFallback();
-  initYandexFilms();
+  initFilms();
   initBackLink();
   initPhonePlaceholders();
   initTelegramApp();

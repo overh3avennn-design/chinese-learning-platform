@@ -37,21 +37,18 @@
               <p class="title-pinyin"><b lang="zh-Latn">diànyǐng</b><span lang="zh-CN">电影</span></p>
             </div>
             <p class="hero-meta">документальные фильмы об истории и культуре Китая</p>
-            <p class="lead">Выберите фильм — он откроется в плеере на этой странице. Сами видео хранятся на Яндекс Диске, список подгружается оттуда при открытии страницы.</p>
+            <p class="lead">Выберите фильм — он откроется в плеере на этой странице. Видео хранятся в Yandex Object Storage и загружаются при запуске плеера.</p>
             <span class="sun" aria-hidden="true"></span>
           </div>
         </section>
         <!-- /hero -->
         <p class="note" role="note">
           <svg class="note__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.4v.1"/></svg>
-          <span><b>Смотрите фильмы с выключенным VPN.</b> Видео хранятся на Яндекс Диске, а Яндекс не пускает подключения через VPN: с включённым VPN список фильмов не загрузится и плеер не запустится. Выключите VPN и обновите страницу.</span>
+          <span><b>Смотрите фильмы с выключенным VPN.</b> При включённом VPN соединение с Yandex Object Storage может не установиться. Если видео не запускается, выключите VPN и обновите страницу.</span>
         </p>
 
-        <!-- Список фильмов собирает js/main.js (initYandexFilms): берёт
-             публичную папку из data-yadisk-public, читает её через API
-             Яндекс Диска и раскладывает видео строками. Новые фильмы достаточно
-             положить в эту папку на Диске — править страницу не нужно. -->
-        <section class="section films" data-yadisk-public="https://yadi.sk/d/me9PgNIJYJZhpQ">
+        <section class="section films" id="films" data-films="../../data/films.json"
+                 data-film-previews="https://yadi.sk/d/me9PgNIJYJZhpQ">
           <h2 class="section-label">фильмы</h2>
           <div class="film-player" hidden>
             <video controls playsinline preload="metadata"></video>
@@ -61,11 +58,11 @@
             </div>
           </div>
 
-          <p class="film-status" role="status">Загружаю список фильмов с Яндекс Диска…</p>
+          <p class="film-status" role="status">Загружаю список фильмов…</p>
           <div class="film-list"></div>
 
           <p class="film-source">
-            Не открывается? <a href="https://yadi.sk/d/me9PgNIJYJZhpQ" target="_blank" rel="noopener">Открыть папку на Яндекс Диске</a>
+            Не открывается? <a href="#films">Вернуться к списку фильмов</a>
           </p>
         </section>
 

@@ -38,6 +38,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from generate_pages import private_materials
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUT = os.path.join(BASE, "data", "yadisk-layout.json")
 LINKS = os.path.join(BASE, "data", "links.json")
@@ -203,6 +205,10 @@ def save_links(links):
     os.replace(tmp, LINKS)
 
 
+def is_disk_url(url):
+    return bool(url) and urllib.parse.urlsplit(url).hostname in ("disk.yandex.ru", "disk.yandex.com", "yadi.sk")
+
+
 def mb(size):
     return f"{size / 1048576:.1f} МБ"
 
@@ -220,8 +226,10 @@ def main(argv):
         with open(LINKS, encoding="utf-8") as f:
             links = json.load(f)
 
-    missing = [rel for rel in layout if not os.path.isfile(os.path.join(BASE, rel))]
-    todo = [(rel, f"{DISK_ROOT}/{dest}") for rel, dest in layout.items() if rel not in missing]
+    legacy = {rel: dest for rel, dest in layout.items()
+              if rel not in private_materials() and (rel not in links or is_disk_url(links[rel]))}
+    missing = [rel for rel in legacy if not os.path.isfile(os.path.join(BASE, rel))]
+    todo = [(rel, f"{DISK_ROOT}/{dest}") for rel, dest in legacy.items() if rel not in missing]
     if args.limit:
         todo = todo[:args.limit]
     total = sum(os.path.getsize(os.path.join(BASE, rel)) for rel, _ in todo)
@@ -231,6 +239,8 @@ def main(argv):
         for rel, dest in todo:
             print(f"  {rel}\n    → {dest}")
         return 0
+    if not todo:
+        return int(bool(missing))
 
     token = load_token()
     if not token:
