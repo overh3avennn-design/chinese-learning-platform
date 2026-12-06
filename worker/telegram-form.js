@@ -30,7 +30,7 @@ export default {
         text: WELCOME,
         parse_mode: "HTML",
         reply_markup: {
-          inline_keyboard: [[{ text: "Открыть Chineasy", url: env.SITE_URL }]],
+          inline_keyboard: [[{ text: "Открыть Chineasy", web_app: { url: env.SITE_URL } }]],
         },
       }),
     }).catch(() => null);
