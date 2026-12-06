@@ -1,0 +1,12 @@
+# Настройки Cloudflare Worker для вебхука Telegram-бота Chineasy.
+# Выкладка: npx wrangler deploy (из папки worker/).
+# Токен бота и пароль вебхука сюда не пишем — они лежат в секретах воркера:
+#   npx wrangler secret put BOT_TOKEN
+#   npx wrangler secret put WEBHOOK_SECRET
+name = "chinese-form"
+main = "telegram-form.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Адрес кнопки «Открыть Chineasy».
+SITE_URL = "https://overh3avennn-design.github.io/chinese-learning-platform/"
