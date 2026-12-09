@@ -1,0 +1,38 @@
+[
+  {
+    "source": "Gorelov_Grammatika.pdf",
+    "key": "grammar/gorelov-grammar.pdf",
+    "md5": "d8d7514a900dfb69d0242685407eddea",
+    "size": 12377403
+  },
+  {
+    "source": "RU-CH.pdf",
+    "key": "grammar/kurdyumov-theoretical-grammar.pdf",
+    "md5": "78ee49cfb665cbf50ae9568414cc585b",
+    "size": 86011622
+  },
+  {
+    "source": "rukodelnikova_tetrad_5.pdf",
+    "key": "textbooks/rukodelnikova/workbook-5.pdf",
+    "md5": "275e8fe6cee51432d41756644314a5d0",
+    "size": 15440962
+  },
+  {
+    "source": "рабочая тетрадь.pdf",
+    "key": "textbooks/sizova/workbook-7.pdf",
+    "md5": "e1baab491082925e5ee7bac8430bc726",
+    "size": 22534479
+  },
+  {
+    "source": "Учебник Сизова 10 класс (ВУК).pdf",
+    "key": "textbooks/sizova/textbook-10.pdf",
+    "md5": "6fcaeba4db80a6331cfa9a301f2a667b",
+    "size": 47558399
+  },
+  {
+    "source": "Учебник Сизова 11 класс (ВУК).pdf",
+    "key": "textbooks/sizova/textbook-11.pdf",
+    "md5": "9af146128daa317f43521eb91558cc1a",
+    "size": 46710610
+  }
+]
