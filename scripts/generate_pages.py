@@ -1146,10 +1146,15 @@ def check(content, pages):
     for rel_path in [p for p in html_pages() if p not in pages]:
         is_home = rel_path == HOME_PAGE
         text = read(rel_path)
-        if rel_path == "library/textbooks/exam-tickets.html":
-            target = "materials.html#exam-tickets"
+        redirects = {
+            "library/textbooks/exam-tickets.html": "materials.html#exam-tickets",
+            "library/textbooks/time-to-learn-chinese.html": "rukodelnikova.html#time-to-learn-chinese",
+        }
+        if rel_path in redirects:
+            target = redirects[rel_path]
+            page, anchor = target.split("#", 1)
             if (f'content="0; url={target}"' not in text or f'href="{target}"' not in text or
-                    'id="exam-tickets"' not in read("library/textbooks/materials.html")):
+                    f'id="{anchor}"' not in read("library/textbooks/" + page)):
                 print(f"  ✗ {rel_path}: нарушено перенаправление")
                 problems += 1
             continue
