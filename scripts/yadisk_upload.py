@@ -38,7 +38,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from generate_pages import private_materials
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUT = os.path.join(BASE, "data", "yadisk-layout.json")
@@ -226,8 +225,10 @@ def main(argv):
         with open(LINKS, encoding="utf-8") as f:
             links = json.load(f)
 
+    from library_catalog import load, published
+    public = {f["path"] for r in published(load()) if r["access"] == "public" for f in r["files"]}
     legacy = {rel: dest for rel, dest in layout.items()
-              if rel not in private_materials() and (rel not in links or is_disk_url(links[rel]))}
+              if rel in public and (rel not in links or is_disk_url(links[rel]))}
     missing = [rel for rel in legacy if not os.path.isfile(os.path.join(BASE, rel))]
     todo = [(rel, f"{DISK_ROOT}/{dest}") for rel, dest in legacy.items() if rel not in missing]
     if args.limit:

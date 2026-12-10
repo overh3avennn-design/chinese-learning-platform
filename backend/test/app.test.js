@@ -356,3 +356,25 @@ function setupPublisher() {
   const tg = (id) => call("POST", "/auth/telegram-miniapp", { initData: signInitData({ user: { id, first_name: "U" + id }, auth_date: String(Math.floor(base.now() / 1000)) }, TOKEN) });
   return { call, tg, tick: base.tick, store: base.store };
 }
+
+test("закрытый файл: JWT и явное разрешение на опубликованный файл", async () => {
+  const ref = Object.keys(require("../src/library-files.json"))[0];
+  const library = {
+    grants: {}, bindings: { [ref]: { bucket: "chineasy-private", key: "fixture.pdf" } },
+    credentials: { accessKeyId: "fixture", secretAccessKey: "fixture" }
+  };
+  const { call, tg } = setup({ config: { botToken: TOKEN, jwtSecret: "a".repeat(48), library } });
+  const reader = (await tg(1)).data;
+  const path = "/library/" + ref;
+  assert.equal((await call("POST", path)).status, 401);
+  assert.equal((await call("POST", path, { key: "fixture.pdf" }, reader.token)).status, 403);
+  library.grants[ref] = [reader.user.id];
+  const allowed = await call("POST", path, { download: true }, reader.token);
+  assert.equal(allowed.status, 200);
+  const url = new URL(allowed.data.url);
+  assert.equal(url.searchParams.get("X-Amz-Expires"), "60");
+  assert.equal(url.searchParams.get("response-content-disposition"), "attachment");
+  assert.ok(url.searchParams.get("X-Amz-Signature"));
+  assert.equal(allowed.headers["Cache-Control"], "no-store");
+  assert.equal((await call("POST", "/library/missing/main", {}, reader.token)).status, 403);
+});

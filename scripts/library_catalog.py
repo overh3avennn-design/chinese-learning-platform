@@ -1,0 +1,222 @@
+"""Model and build projections for the Chineasy library (Python standard library)."""
+import argparse
+import contextlib
+import fcntl
+import json
+import re
+from collections import defaultdict
+from datetime import date
+from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qsl, quote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "_catalog/materials.json"
+PRIVATE_BINDINGS = ROOT / "library/.object-storage-migration/private-bindings.json"
+ID = re.compile(r"[a-z0-9][a-z0-9-]{0,99}\Z")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def public_url(file):
+    storage = file.get("storage")
+    if storage:
+        return "https://storage.yandexcloud.net/" + storage["bucket"] + "/" + quote(storage["key"], safe="/")
+    return None
+
+
+def load():
+    document = json.loads(CATALOG.read_text(encoding="utf-8"))
+    validate(document)
+    return document["materials"]
+
+
+def validate(document):
+    require(document["version"] == 1, "Неизвестная версия каталога")
+    ids, paths, urls, digests = set(), set(), set(), set()
+    for r in document["materials"]:
+        mid = r["id"]
+        require(ID.fullmatch(mid) and mid not in ids, f"Некорректный или повторный ID {mid}")
+        ids.add(mid)
+        require(r["access"] in ("private", "public") and r["status"] in
+                ("draft", "published", "archived"), f"{mid}: доступ или статус")
+        require(isinstance(r["tags"], list) and all(isinstance(t, str) for t in r["tags"]), f"{mid}: теги")
+        require(r["title"].strip() and r["category"] and r["subcategory"], f"{mid}: описание материала")
+        require(set(r["standards"]) <= {"2.0", "3.0"}, f"{mid}: версия HSK")
+        require(date.fromisoformat(r["added"]) <= date.fromisoformat(r["updated"]), f"{mid}: даты")
+        for field in ("description", "author", "source", "cover", "tags", "levels", "placements"):
+            require(field in r, f"{mid}: отсутствует {field}")
+        if r.get("cover"):
+            cover = PurePosixPath(r["cover"])
+            require(not cover.is_absolute() and ".." not in cover.parts and cover.parts and cover.parts[0] == "images", f"{mid}: обложка")
+        href = r.get("url")
+        if href:
+            require(r["access"] == "public" and urlsplit(href).scheme in ("http", "https")
+                    and urlsplit(href).hostname and href not in urls and not r["files"], f"{mid}: адрес ресурса")
+            url = urlsplit(href)
+            require(url.username is None and url.password is None and
+                    url.hostname != "storage.yandexcloud.net" and not url.hostname.endswith(".storage.yandexcloud.net")
+                    and not any(k.lower().startswith("x-amz-") for k, _ in parse_qsl(url.query)),
+                    f"{mid}: адрес объекта или подписанная ссылка в поле внешнего ресурса")
+            urls.add(href)
+        require(r["status"] != "published" or href or r["files"], f"{mid}: отсутствует содержимое")
+        file_ids = set()
+        for f in r["files"]:
+            fid, path = f["id"], PurePosixPath(f["path"])
+            require(ID.fullmatch(fid) and fid not in file_ids, f"{mid}: ID файла")
+            file_ids.add(fid)
+            require(path.parts and path.parts[0] in ("library", "films", "data") and
+                    ".." not in path.parts and str(path) == f["path"] and str(path) not in paths, f"{mid}: путь файла")
+            paths.add(str(path))
+            require(f["format"] == path.suffix[1:].lower() and f["format"], f"{mid}: формат")
+            if r["status"] == "published":
+                digest = f["checksum"]
+                length = {"md5": 32, "sha256": 64}.get(digest["algorithm"])
+                require(length and re.fullmatch(f"[a-f0-9]{{{length}}}", digest["value"])
+                        and type(f["size"]) is int and f["size"] >= 0, f"{mid}: размер или сумма")
+                identity = (f["size"], digest["algorithm"], digest["value"])
+                require(identity not in digests, f"{mid}: повторное содержимое файла")
+                digests.add(identity)
+            if f.get("storage"):
+                s = f["storage"]
+                require(r["access"] == "public" and s["bucket"] == "chineasy-public"
+                        and re.fullmatch(r"[a-zA-Z0-9_./-]+", s["key"])
+                        and ".." not in s["key"].split("/") and not s["key"].startswith("/"), f"{mid}: адрес объекта")
+                url = public_url(f)
+                require(url not in urls, f"{mid}: повторный объект")
+                urls.add(url)
+            elif r["access"] == "public" and r["status"] == "published":
+                require((ROOT / path).is_file() and path.suffix.lower() in (".jpg", ".png", ".csv"),
+                        f"{mid}: публичный файл без проверенного объекта")
+        require(len({p["section"] for p in r["placements"]}) == len(r["placements"]), f"{mid}: повторное размещение")
+
+
+def published(records):
+    return [r for r in records if r["status"] == "published"]
+
+
+def placements(records):
+    sections = defaultdict(list)
+    for r in published(records):
+        for p in r["placements"]:
+            sections[p["section"]].append((p, r))
+    for group in sections.values():
+        group.sort(key=lambda pair: pair[0]["order"])
+    return sections
+
+
+def items(entries):
+    rows = []
+    for p, r in entries:
+        base = dict(label=p.get("title", r["title"]), desc=p.get("description", r["description"]),
+                    type=p.get("badge", r.get("badge", "")))
+        if r.get("cover"):
+            base["preview"] = r["cover"]
+        if r.get("url"):
+            rows.append(dict(base, url=r["url"]))
+        for f in r["files"]:
+            row = dict(base, file=f["path"])
+            if len(r["files"]) > 1 and (f != r["files"][0] or not row["type"]):
+                row["type"] = f["format"].upper()
+            rows.append(row)
+    return rows
+
+
+def fill_layout(content, sections):
+    targets = {"films", "resources"}
+    for level, l in content["levels"].items():
+        for std, block in l["standards"].items():
+            for section in content["hsk_sections"]:
+                sub = section["id"]
+                key = f"{level}/{std}/{sub}"
+                targets.add(key)
+                if key in sections:
+                    block["sections"].setdefault(sub, {})["items"] = items(sections[key])
+    for group in ("additional", "practice"):
+        for entry in content[group]:
+            key = group + "/" + entry["slug"]
+            targets.add(key)
+            entry["items"] = items(sections.get(key, []))
+    invalid = [key for key in sections if key not in targets and not key.startswith("library/")]
+    require(not invalid, f"Неизвестные разделы: {invalid}")
+    return content
+
+
+def resource_entry(r):
+    return dict(r["resource"], id=r["id"], title=r["title"], note=r["description"],
+                 author=r["author"], url=r["url"], levels=r["levels"], standards=r["standards"])
+
+
+def resources(records):
+    return [resource_entry(r) for p, r in placements(records).get("resources", []) if r["access"] == "public"
+            and r["resource"]["status"] == "ok"]
+
+
+def projections(records):
+    links, private, server = {}, [], {}
+    for r in published(records):
+        for f in r["files"]:
+            if r["access"] == "private":
+                private.append(f["path"])
+                server[r["id"] + "/" + f["id"]] = dict(size=f["size"], checksum=f["checksum"], format=f["format"])
+            elif public_url(f) and not f["path"].startswith("films/"):
+                links[f["path"]] = public_url(f)
+    films = []
+    for _, material in placements(records).get("films", []):
+        for file in material["files"]:
+            require(file["format"] == "mp4", "Для плеера требуется MP4")
+            film = dict(title=material["title"], size=file["size"])
+            if material["access"] == "private":
+                film["privateFile"] = material["id"] + "/" + file["id"]
+            else:
+                film["url"] = public_url(file)
+            if material.get("cover"):
+                film["preview"] = "../../" + material["cover"]
+            films.append(film)
+    return {"data/links.json": links, "data/private-materials.json": sorted(private),
+            "data/films.json": films, "data/resources.json": resources(records),
+            "backend/src/library-files.json": server}
+
+
+@contextlib.contextmanager
+def write_lock():
+    work = PRIVATE_BINDINGS.parent
+    work.mkdir(parents=True, exist_ok=True)
+    with (work / "migration.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def verify_existing(rows, results):
+    """Match previously published batches to the catalog without moving objects."""
+    files = {f["storage"]["key"]: f for r in published(load()) for f in r["files"] if f.get("storage")}
+    for key, size, md5 in rows:
+        result = results[key]
+        file = files[key]
+        digest = file["checksum"]
+        require(result["remote_size"] == size == file["size"] and result["remote_md5"] == md5
+                and result[digest["algorithm"]] == digest["value"]
+                and result["open"] == public_url(file), f"Не совпадает запись каталога для {key}")
+
+def main():
+    parser = argparse.ArgumentParser(description="Поиск материалов по метаданным каталога")
+    parser.add_argument("--query", default="")
+    for field in ("category", "subcategory", "status", "access", "level", "standard", "tag"):
+        parser.add_argument("--" + field)
+    args = parser.parse_args()
+    for material in load():
+        if any(value and material[field] != value for field, value in vars(args).items()
+               if field in ("category", "subcategory", "status", "access")):
+            continue
+        if any(value and value not in material[field] for field, value in
+               (("levels", args.level), ("standards", args.standard), ("tags", args.tag))):
+            continue
+        text = " ".join([material["id"], material["title"], material["description"], material["author"] or "", *material["tags"]])
+        if args.query.casefold() in text.casefold():
+            print(material["id"], material["status"], material["title"], sep="\t")
+
+
+if __name__ == "__main__":
+    main()

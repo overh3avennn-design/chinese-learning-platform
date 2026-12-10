@@ -25,9 +25,9 @@ def log(message):
         print(line, file=stream)
 
 
-def wait():
+def wait(notify=log):
     probe = m.Storage("chineasy", timeout=3, read_timeout=4, attempts=1)
-    log("Ожидание Object Storage. Теперь можно отключить HAPP VPN.")
+    notify("Ожидание Object Storage. Теперь можно отключить HAPP VPN.")
     while True:
         services = subprocess.check_output(["/usr/sbin/scutil", "--nc", "list"], text=True)
         if not any("su.ffg.happ" in line and any(s in line for s in ("(Connected)", "(Connecting)"))
@@ -68,7 +68,7 @@ def run(rows, source):
                 for row in rows:
                     key = row["key"]
                     item = m.Material(str(source / row["source"]), "", key, "public")
-                    result = m.transfer(storage, BUCKETS, listed, sizes, item, {}, Path(work))
+                    result = m.transfer(storage, BUCKETS, listed, sizes, item, {}, Path(work), reuse_only=True)
                     if result["download"] != remote_download_href(result["open"]):
                         raise ValueError(f"Не подтверждена ссылка скачивания: {key}")
                     meta = listed["public"][key]
@@ -85,6 +85,8 @@ def run(rows, source):
                                                   first_status=first, checked=m.now())
                     state("transferring")
                     log(f"{result['status']} {key} {size} байт MD5 {remote_md5}")
+            from library_catalog import verify_existing
+            verify_existing([(row["key"], row["size"], row["md5"]) for row in rows], report["results"])
             state("finished")
             log("Все объекты и ссылки проверены. Можно включить HAPP VPN.")
             return

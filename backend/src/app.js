@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const { libraryFile } = require("./library");
 const { chatRoute } = require("./chat");
 
 function createApp(options) {
@@ -128,6 +129,14 @@ function createApp(options) {
       if (!linking) return issue(await store.login(identity, now()));
       const res = await store.link(userId, identity, limits, now());
       return { user: userOut(res.user), merged: res.merged };
+    }
+
+    const file = /^\/library\/([a-z0-9-]+\/[a-z0-9-]+)$/.exec(path);
+    if (file) {
+      if (m !== "POST") throw new HttpError(405, "method_not_allowed");
+      const user = await store.getUser(authUserId(req));
+      if (!user) throw unauthorized("user_gone");
+      return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {});
     }
 
     if (path === "/me") {

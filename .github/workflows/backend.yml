@@ -127,6 +127,10 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
+          LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
+          LIBRARY_GRANTS: ${{ secrets.LIBRARY_GRANTS }}
+          LIBRARY_ACCESS_KEY_ID: ${{ secrets.LIBRARY_ACCESS_KEY_ID }}
+          LIBRARY_SECRET_ACCESS_KEY: ${{ secrets.LIBRARY_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           for name in TELEGRAM_BOT_TOKEN GOOGLE_CLIENT_ID JWT_SECRET; do
@@ -136,6 +140,15 @@ jobs:
           # запятую, поэтому несколько id — через «|».
           PUBLISHERS=$(printf '%s' "$PUBLISHER_TELEGRAM_IDS" | tr -c '0-9' '|' | tr -s '|' | sed 's/^|//; s/|$//')
           ENV_VARS="TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
+          for name in LIBRARY_BINDINGS LIBRARY_GRANTS; do
+            if [ -n "${!name}" ]; then
+              encoded=$(printf '%s' "${!name}" | base64 -w0)
+              ENV_VARS="$ENV_VARS,${name}_B64=$encoded"
+            fi
+          done
+          if [ -n "$LIBRARY_ACCESS_KEY_ID" ] && [ -n "$LIBRARY_SECRET_ACCESS_KEY" ]; then
+            ENV_VARS="$ENV_VARS,LIBRARY_ACCESS_KEY_ID=$LIBRARY_ACCESS_KEY_ID,LIBRARY_SECRET_ACCESS_KEY=$LIBRARY_SECRET_ACCESS_KEY"
+          fi
           if [ -n "$PUBLISHERS" ]; then
             ENV_VARS="$ENV_VARS,PUBLISHER_TELEGRAM_IDS=$PUBLISHERS"
             echo "Издателей общих папок: $(printf '%s' "$PUBLISHERS" | tr '|' '\n' | grep -c .)"

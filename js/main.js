@@ -118,7 +118,16 @@
       var size = Math.round(item.size / 1048576);
       body.appendChild(el("span", "film-meta", "MP4 · " + size + " МБ"));
       button.appendChild(body);
-      button.addEventListener("click", function () { play(item, button); });
+      button.addEventListener("click", function () {
+        if (item.privateFile) {
+          requestPrivateFile(item.privateFile, false, function (url) {
+            play(Object.assign({}, item, {url: url}), button);
+          });
+        } else {
+          play(item, button);
+        }
+      });
+      if (item.preview) addPreview(cover, item.preview);
       return { button: button, cover: cover };
     }
 
@@ -142,6 +151,7 @@
           return [item.name.replace(/\.mp4$/i, "").normalize(), item.preview];
         }));
         items.forEach(function (item, index) {
+          if (item.preview) return;
           item.preview = previews.get(item.title.normalize());
           addPreview(cards[index].cover, item.preview);
         });
@@ -377,6 +387,29 @@
   }
 
   initCoverFallback();
+  function openPrivateFile(event) {
+    var button = event.target.closest("[data-library-file]");
+    if (!button || (event.type === "keydown" && !["Enter", " "].includes(event.key))) return;
+    event.preventDefault();
+    requestPrivateFile(button.dataset.libraryFile, button.hasAttribute("data-download"), function (url) {
+      location.assign(url);
+    });
+  }
+
+  function requestPrivateFile(ref, download, open) {
+    if (!window.Account || !window.Account.user()) {
+      window.alert("Войдите в аккаунт, чтобы открыть закрытый материал.");
+      return;
+    }
+    window.Account.api("POST", "/library/" + ref, { download: download }).then(function (data) {
+      open(data.url);
+    }).catch(function (error) {
+      window.alert(error.status === 403 ? "У аккаунта нет доступа к этому материалу." :
+        "Не удалось открыть материал. Проверьте соединение и попробуйте ещё раз.");
+    });
+  }
+  document.addEventListener("click", openPrivateFile);
+  document.addEventListener("keydown", openPrivateFile);
   initFilms();
   initBackLink();
   initPhonePlaceholders();

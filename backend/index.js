@@ -50,6 +50,14 @@ async function getDriver() {
 const app = createApp({
   store: createYdbStore(getDriver),
   config: {
+    library: {
+      bindings: JSON.parse(Buffer.from(process.env.LIBRARY_BINDINGS_B64 || "", "base64").toString() || "{}"),
+      grants: JSON.parse(Buffer.from(process.env.LIBRARY_GRANTS_B64 || "", "base64").toString() || "{}"),
+      credentials: {
+        accessKeyId: process.env.LIBRARY_ACCESS_KEY_ID,
+        secretAccessKey: process.env.LIBRARY_SECRET_ACCESS_KEY
+      }
+    },
     botToken: process.env.TELEGRAM_BOT_TOKEN,
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     jwtSecret: process.env.JWT_SECRET,

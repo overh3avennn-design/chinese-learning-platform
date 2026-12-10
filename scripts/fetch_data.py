@@ -300,8 +300,10 @@ def write_vocab(levels):
 def check_links():
     with open(SOURCES, encoding="utf-8") as f:
         manifest = json.load(f)
-    with open(RESOURCES, encoding="utf-8") as f:
-        resources = json.load(f)
+    import library_catalog as catalog
+    from object_storage_migrate import save_json
+    from generate_pages import main as generate
+    resources = [catalog.resource_entry(r) for r in catalog.load() if "resource" in r and r["access"] == "public"]
     client = Client(manifest["user_agent"], max(1.0, manifest["delay_seconds"]))
     today = datetime.date.today().isoformat()
     for res in resources:
@@ -320,8 +322,17 @@ def check_links():
             res["status"] = "unreachable"
         res["checked"] = checked
         print(f"  {res['status']:<12} {checked['code'] or '—':<4} {url}")
-    with open(RESOURCES, "w", encoding="utf-8", newline="\n") as f:
-        f.write(dump_resources(resources))
+    checks = {r["id"]: r for r in resources}
+    with catalog.write_lock():
+        document = json.loads(catalog.CATALOG.read_text())
+        for material in document["materials"]:
+            checked = checks.get(material["id"])
+            if checked and material.get("url") == checked["url"]:
+                material["resource"].update(status=checked["status"], checked=checked["checked"])
+                material["updated"] = today
+        catalog.validate(document)
+        save_json(catalog.CATALOG, document)
+        generate([])
     bad = [r["id"] for r in resources if r["status"] != "ok"]
     print(f"\nПроверено {len(resources)}, недоступны: {', '.join(bad) or 'нет'}")
     return 1 if bad else 0

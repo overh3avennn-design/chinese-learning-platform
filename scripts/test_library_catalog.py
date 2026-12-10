@@ -1,0 +1,92 @@
+"""Offline publication and migration regressions. Run python3 scripts/test_library_catalog.py."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import generate_pages as pages
+import library_catalog as catalog
+import object_storage_migrate as storage
+import resume
+
+
+class CatalogTests(unittest.TestCase):
+    def test_file_appears_only_after_batch_verification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "materials.json"
+            files = [dict(id=name, format="pdf", path=f"library/demo/{name}.pdf") for name in ("book", "answers")]
+            draft = dict(id="fixture", title="Тестовый материал", description="", category="hsk",
+                         subcategory="grammar", levels=["hsk-1"], standards=["3.0"], author=None, source=None,
+                         tags=[], cover=None, added="2020-01-01", updated="2020-01-01", access="public",
+                         status="draft", files=files, placements=[dict(section="hsk-1/3.0/grammar", order=0)])
+            storage.save_json(path, dict(version=1, materials=[draft]))
+            for f in files:
+                local = root / f["path"]
+                local.parent.mkdir(exist_ok=True, parents=True)
+                local.write_bytes(b"%PDF-1.4\n" + f["id"].encode())
+
+            with patch.object(catalog, "ROOT", root), patch.object(catalog, "CATALOG", path):
+                resume.prepare("fixture", root)
+                queue = resume.read(root / "queue.json")
+                self.assertEqual(catalog.published(catalog.load()), [])
+                results = {}
+                for row in queue["rows"]:
+                    url = storage.object_url("chineasy-public", row["key"])
+                    results[row["file"]] = dict(row, open=url, download=pages.remote_download_href(url),
+                                                download_method="url")
+                before = path.read_bytes()
+                with self.assertRaises(KeyError):
+                    resume.publish(queue, {"book": results["book"]})
+                self.assertEqual(path.read_bytes(), before)
+                invalid = copy.deepcopy(results)
+                invalid["answers"]["md5"] = "0" * 32
+                with self.assertRaises(ValueError):
+                    resume.publish(queue, invalid)
+                self.assertEqual(path.read_bytes(), before)
+                resume.publish(queue, results)
+                with patch.object(pages, "records", catalog.load):
+                    pages.disk_links.cache_clear()
+                    pages.private_materials.cache_clear()
+                    html = pages.build_all(pages.load_content())
+                    for key in ("library/hsk-1/3.0/grammar.html", "library/hsk-1/index.html"):
+                        self.assertIn(draft["title"], html[key])
+                        for file in results.values():
+                            self.assertIn(file["open"], html[key])
+                with self.assertRaises(ValueError):
+                    resume.publish(queue, results)
+                data = resume.read(path)
+                data["materials"][0]["status"] = "archived"
+                self.assertEqual(catalog.projections(data["materials"])["data/links.json"], {})
+                pages.disk_links.cache_clear()
+                pages.private_materials.cache_clear()
+
+    def test_duplicate_identity_and_private_storage_are_rejected(self):
+        material = next(r for r in catalog.load() if r["files"] and r["files"][0].get("storage"))
+        with self.assertRaises(ValueError):
+            catalog.validate(dict(version=1, materials=[material, material]))
+        with self.assertRaises(ValueError):
+            catalog.validate(dict(version=1, materials=[dict(material, access="private")]))
+
+    def test_existing_object_is_reused(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.pdf"
+            path.write_bytes(b"%PDF-1.4\nfixture")
+            digest = storage.digests(path)
+            item = storage.Material(str(path), "", "fixture.pdf", "public")
+            meta = dict(Size=digest["size"], ContentLength=digest["size"], ETag=digest["md5"],
+                        ContentType="application/pdf", ContentDisposition='inline; filename="fixture.pdf"')
+            s3 = Mock()
+            s3.call.return_value = meta
+            with patch.object(storage, "public_delivery", return_value={}):
+                result = storage.transfer(s3, resume.BUCKETS, {"public": {item.key: meta}}, {},
+                                          item, {}, path.parent, reuse_only=True)
+            self.assertEqual(result["status"], "already_verified")
+            self.assertEqual([call.args[0] for call in s3.call.call_args_list], ["head-object"])
+
+
+if __name__ == "__main__":
+    unittest.main()

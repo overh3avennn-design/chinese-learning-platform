@@ -461,7 +461,7 @@ def private_source_file(storage, bucket, item, directory):
     return fetched, expected, "private-bucket"
 
 
-def transfer(storage, buckets, objects, by_size, item, originals, directory, from_private=False):
+def transfer(storage, buckets, objects, by_size, item, originals, directory, from_private=False, *, reuse_only=False):
     if from_private:
         path, expected, source_check = private_source_file(storage, buckets["private"], item, directory)
     else:
@@ -490,6 +490,8 @@ def transfer(storage, buckets, objects, by_size, item, originals, directory, fro
             raise MigrationError("У существующего объекта с этим ключом другое содержимое")
     state = "already_verified"
     if not metadata or metadata.get("ContentType") != mime or metadata.get("ContentDisposition") != disposition:
+        if metadata and reuse_only:
+            raise MigrationError("Содержимое найдено, но HTTP-заголовки отличаются. Проверьте метаданные объекта.")
         condition = ["--if-match", metadata["ETag"]] if metadata else ["--if-none-match", "*"]
         user_metadata = dict(metadata.get("Metadata", {}) if metadata else {}, sha256=expected["sha256"])
         state = "metadata_updated" if metadata else "uploaded"

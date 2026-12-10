@@ -1,86 +1,9 @@
 #!/usr/bin/env python3
-"""Генератор однотипных страниц библиотеки из content.json.
-
-Что делает
-    Читает content.json из корня проекта (а также data/resources.json и
-    словари data/vocab/, которые собирает scripts/fetch_data.py) и собирает
-    по шаблонам ниже:
-        library/hsk-N/index.html                обзор уровня   (levels)
-        library/hsk-N/<стандарт>/<раздел>.html  разделы        (levels × standards × hsk_sections)
-        library/additional/<slug>.html          доп. материалы (additional)
-        library/practice/<slug>.html            практика       (practice)
-
-    Уровень живёт в двух стандартах экзамена — HSK 2.0 (старый) и HSK 3.0
-    (новый), см. ключ "standards". Разделы у каждого стандарта свои и лежат
-    в своей папке: library/hsk-1/2.0/phonetics.html. Обзор уровня — главная
-    страница уровня: на ней сразу лежат все материалы обоих стандартов,
-    разложенные по заголовкам разделов, так что выбирать раздел, чтобы
-    увидеть его содержимое, не нужно. Страницы разделов остаются как
-    отдельные адреса, на них ведут эти заголовки. Ступень 7–9 есть только
-    в HSK 3.0, так что стандарты уровня нужно перебирать через
-    level_standards(), а не по всему списку standards.
-    Шапка — общий компонент components/site-header: страница подключает его
-    стили в <head> и скрипт первой строкой <body>, разметку и меню вставляет
-    скрипт. Каркас страницы (боковые поля темы v2 и <main class="page">) ставит
-    shell(), стили темы — css/theme.css. Футер одинаковый на всех страницах
-    (у словаря и ИИ-помощника своя третья ячейка); относительные ссылки
-    считаются от глубины страницы (depth_prefix). Файл перезаписывается,
-    только если его содержимое изменилось, поэтому повторный запуск
-    ничего не меняет.
-
-Как запускать (из любой папки)
-    python3 scripts/generate_pages.py           собрать страницы
-    python3 scripts/generate_pages.py --check   ничего не записывая, сверить <head>,
-                                                подключение шапки и футер ручных страниц
-                                                с шаблоном и показать устаревшие
-                                                сгенерированные
-
-Что НЕ трогает
-    Всё, чего нет в content.json: главную (index.html), library/index.html,
-    library/roadmap.html, library/textbooks/, library/materials/, library/journals/, library/grammar/, library/culture/,
-    library/additional/index.html, library/practice/index.html,
-    library/practice/speaking.html, support/, flashcards/, assistant/, а также css/, js/, images/ и файлы
-    материалов. Страницы, убранные из content.json, не удаляются — удалите сами.
-    Правки вручную в сгенерированных страницах будут затёрты: меняйте content.json.
-
-Пункты (items) в content.json
-    {"label": "...", "file": "library/hsk-1/x.pdf"}  строка файла: название открывает файл,
-                                                     рядом кнопки «открыть» и «скачать».
-                                                     Внешние адреса файлов берутся из data/links.json.
-                                                     У закрытых файлов нет ссылок на открытие и скачивание.
-    {"label": "...", "url": "https://..."}          внешняя ссылка: строка нажимается целиком,
-                                                     открывается в новой вкладке
-    {"label": "...", "type": "Статья"}              заготовка: на сайт не выводится
-    "type" — метка в строке (у url по умолчанию «внешняя ссылка», у файла — его
-    расширение), "desc" — короткое описание под названием. Пустой список
-    items — заглушка. Поля "link_text" и "preview" остались от прежнего
-    оформления: их можно не убирать, на страницу они не влияют.
-
-    Свои файлы и внешние ссылки выводятся разными блоками: файлы — строками
-    под меткой «содержание раздела», ссылки — списком под меткой «полезные
-    ссылки по теме» ниже. Обложек у материалов в теме v2 нет
-    (scripts/make_previews.py страницам больше не нужен).
-    Пункт без url и file — заготовка на будущее (см. has_link): в «Содержание
-    раздела» он не попадает, а сам раздел на обзоре уровня уходит в строку
-    «Пока пусто» одной ссылкой. Если открыть в разделе нечего, на его странице
-    вместо пустого списка стоит заглушка «Раздел в процессе наполнения». Такие пункты остаются в
-    content.json и перечислены в конце вывода --check, чтобы не забыть про них.
-    Текст экранируется: HTML-теги в content.json выводятся как текст.
-
-Словарь уровня и внешние ссылки
-    "data": "data/vocab/hsk-1-2.0.csv" и "pdf": "library/hsk-1/….pdf" у раздела
-    "vocabulary" внутри стандарта — на странице появятся ссылки на список слов
-    (PDF для печати и CSV для Anki) и пометка о том, что перевод машинный.
-    В CSV лежат новые слова этого уровня, а не весь словарь до него. Сами файлы
-    собирают scripts/fetch_data.py и scripts/make_vocab_pdf.py; пока PDF не
-    собран, ссылки на него нет, а --check про него напоминает.
-    Ссылки из data/resources.json подставляются в разделы, указанные в их полях
-    "levels" и "sections", и, если у записи есть "standards", только в тот
-    стандарт; запись с "resources": true в content.json
-    собирает весь каталог на одной странице. Недоступные ссылки (status не
-    "ok") на сайт не попадают.
+"""Build library HTML and compatibility indexes from _catalog/materials.json.
+Run with --check to compare every generated output without writing files.
+content.json defines site navigation and level/section layout.
 """
-
+import library_catalog as catalog
 import csv
 import difflib
 import functools
@@ -155,6 +78,8 @@ MANUAL_PAGES = [
     "library/practice/index.html",
     "library/practice/speaking.html",
     "support/contacts.html",
+    "support/privacy.html",
+    "support/terms.html",
     "flashcards/index.html",
     "assistant/index.html",
     "dictionary/index.html",
@@ -210,21 +135,20 @@ def depth_prefix(rel_depth):
     return "../" * rel_depth
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=1)
+def records():
+    return catalog.load()
+
+
+@functools.lru_cache(maxsize=1)
 def disk_links():
-    """Публичные адреса файлов из data/links.json."""
-    if not os.path.exists(LINKS):
-        return {}
-    with open(LINKS, encoding="utf-8") as f:
-        return json.load(f)
+    return catalog.projections(records())["data/links.json"]
 
 
-@functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=1)
 def private_materials():
-    if not os.path.exists(PRIVATE_MATERIALS):
-        return frozenset()
-    with open(PRIVATE_MATERIALS, encoding="utf-8") as f:
-        return frozenset(json.load(f))
+    return {f["path"]: r["id"] + "/" + f["id"] for r in catalog.published(records())
+            if r["access"] == "private" for f in r["files"]}
 
 
 def is_object_storage(url):
@@ -233,7 +157,7 @@ def is_object_storage(url):
 
 def remote_download_href(url):
     """Для PDF запросить заголовок attachment у Object Storage."""
-    if is_object_storage(url) and urlsplit(url).path.endswith(".pdf"):
+    if is_object_storage(url) and urlsplit(url).path.endswith((".pdf", ".mp3", ".m4a", ".wav", ".ogg", ".aac", ".flac")):
         filename = os.path.basename(urlsplit(url).path)
         return url + "?" + urlencode({"response-content-disposition": f"attachment; filename={filename}"})
     return url
@@ -364,7 +288,7 @@ def material_access_note(text):
         return STORAGE_NOTE
     if False in sources:
         return DISK_NOTE
-    return PRIVATE_NOTE if PRIVATE_LINK in text else ""
+    return PRIVATE_NOTE if "data-library-file=" in text else ""
 
 
 def has_link(item):
@@ -528,7 +452,9 @@ def render_material(item, depth, num):
     new_tab = ' target="_blank" rel="noopener"'
     if path in private_materials():
         title = f'<span class="row__title">{label}</span>'
-        opening = download = PRIVATE_LINK
+        ref = attr(private_materials()[path])
+        opening = f' role="button" tabindex="0" data-library-file="{ref}"'
+        download = opening + ' data-download=""'
     else:
         url = file_href(path, depth)
         href = attr(url)
@@ -541,6 +467,8 @@ def render_material(item, depth, num):
     ext = os.path.splitext(item["file"])[1].lstrip(".").upper()
     badge = item.get("type") or ext
     tag = f'<span class="tag">{esc(badge)}</span>' if badge else ""
+    if item.get("preview"):
+        title = f'<img src="{attr(depth_prefix(depth) + item["preview"])}" alt="" width="48" loading="lazy"> ' + title
     return f'''
           <li class="row mat">
             <span class="row__num">{num:02d}</span>
@@ -599,15 +527,7 @@ def content_blocks(items, depth, note_html="", placeholder=None):
 # ------------------------------------------------- каталог внешних ресурсов
 
 def load_resources():
-    """Записи data/resources.json, которые доступны (status == "ok").
-
-    Битые и недоступные остаются в каталоге, но на сайт не идут: иначе
-    на страницах появятся ссылки, которые не открываются.
-    """
-    if not os.path.exists(RESOURCES):
-        return []
-    with open(RESOURCES, encoding="utf-8") as f:
-        return [res for res in json.load(f) if res.get("status") == "ok"]
+    return catalog.resources(records())
 
 
 def resource_item(res):
@@ -902,6 +822,7 @@ def collection_page(content, group, entry, resources=()):
 def load_content():
     with open(CONTENT, encoding="utf-8") as f:
         content = json.load(f)
+    catalog.fill_layout(content, catalog.placements(records()))
     errors = validate(content)
     if errors:
         sys.exit("content.json: ошибки\n  " + "\n  ".join(errors))
@@ -1113,7 +1034,7 @@ def html_pages():
     for path in glob.glob(os.path.join(BASE, "**", "*.html"), recursive=True):
         rel_path = os.path.relpath(path, BASE).replace(os.sep, "/")
         parts = rel_path.split("/")
-        if parts[0] in ("data", "scripts", "design") or any(p.startswith((".", "__")) for p in parts):
+        if parts[0] in ("data", "scripts", "design", "backend", "_catalog") or any(p.startswith((".", "__")) for p in parts):
             continue
         found.append(rel_path)
     return sorted(found)
@@ -1199,16 +1120,40 @@ def placeholder_items(content):
     return found
 
 
+def shared_chrome(block, path):
+    """Compare shared markup while retaining each hand-written page's own additions."""
+    if path in ("flashcards/index.html", "library/index.html"):
+        block = re.sub(r"<style>.*?</style>", "", block, flags=re.S)
+    if path.startswith("support/"):
+        block = re.sub(r'<meta name="description" content="[^"]*">', "", block)
+    if path in ("assistant/index.html", "flashcards/index.html"):
+        block = re.sub(r'<link rel="stylesheet" href="[^"]*/(?:assistant|home-screen)\.css">', "", block)
+    if path in ("assistant/index.html", "dictionary/index.html", "support/terms.html", "support/privacy.html"):
+        # The last column credits sources or links to legal documents on these pages.
+        block = re.sub(r'<div(?: class="site-footer__source")?>\s*<small>(?:источник ответов|источники|документы|платформа)</small>'
+                       r'\s*<span>.*?</span>\s*</div>(?=\s*</footer>)', "", block, flags=re.S)
+        block = re.sub(r'<script src="[^"]*/(?:ai|assistant|hanzi-window|dict-extra|own-decks|dict-card-dialog|dictionary|handwriting)\.js"></script>', "", block)
+    return canonical(block, path)
+
+
 def check(content, pages):
     problems = 0
 
     print("Ручные страницы: <head>, подключение шапки и футер против шаблона")
     for rel_path in [p for p in html_pages() if p not in pages]:
         is_home = rel_path == HOME_PAGE
-        actual = chrome_blocks(read(rel_path), is_home)
+        text = read(rel_path)
+        if rel_path == "library/textbooks/exam-tickets.html":
+            target = "materials.html#exam-tickets"
+            if (f'content="0; url={target}"' not in text or f'href="{target}"' not in text or
+                    'id="exam-tickets"' not in read("library/textbooks/materials.html")):
+                print(f"  ✗ {rel_path}: нарушено перенаправление")
+                problems += 1
+            continue
+        actual = chrome_blocks(text, is_home)
         diffs = []
         for name, block in expected_chrome(content, rel_path).items():
-            want, got = canonical(block, rel_path), canonical(actual[name], rel_path)
+            want, got = shared_chrome(block, rel_path), shared_chrome(actual[name], rel_path)
             if want != got:
                 diff = difflib.unified_diff(want, got, "шаблон", rel_path, n=0, lineterm="")
                 diffs.append((name, [line for line in diff if not line.startswith("@@")]))
@@ -1285,12 +1230,67 @@ def check(content, pages):
     return problems
 
 
+def manual_blocks(content):
+    sections = catalog.placements(records())
+    seen = set()
+    pages = {}
+    for path in MANUAL_PAGES:
+        if not path.startswith("library/"):
+            continue
+        def block(match):
+            section = path + "#" + match[1]
+            seen.add(section)
+            rows = sections.get(section, [])
+            if rows and rows[0][0].get("style") == "figure":
+                markup = "".join(f'<img class="lib-figure" src="{attr(file_href(f["path"], path.count("/")))}" '
+                                 f'alt="{attr(r["title"])}" loading="lazy">' for p,r in rows
+                                 if r["access"] == "public" for f in r["files"])
+            else:
+                files, links = split_items(catalog.items(rows))
+                markup = render_materials(files, path.count("/")) + render_items(links, path.count("/"), len(files) + 1)
+            return f"<!-- catalog:{match[1]} -->{markup}\n<!-- /catalog -->"
+        actual = read(path)
+        updated = re.sub(r"<!-- catalog:(\d+) -->.*?<!-- /catalog -->", block, actual, flags=re.S)
+        for group in COLLECTIONS:
+            if path != f"library/{group}/index.html":
+                continue
+            for entry in content[group]:
+                empty = not (entry["items"] or entry.get("resources"))
+                def overview(m):
+                    label = m[2].removesuffix(" · пока пусто")
+                    return ('<a class="row row--plain' + (' is-empty' if empty else '') + m[1]
+                            + label + (' · пока пусто' if empty else '') + '</span>')
+                pattern = (r'<a class="row row--plain(?: is-empty)?(" href="' + re.escape(entry["slug"])
+                           + r'\.html">.*?class="row__text">)(.*?)</span>')
+                updated = re.sub(pattern, overview, updated, flags=re.S)
+        if actual != updated:
+            pages[path] = updated
+    unknown = {k for k in sections if k.startswith("library/")} - seen
+    catalog.require(not unknown, f"Не найдены блоки HTML: {unknown}")
+    return pages
+
+
 def main(argv):
+    records.cache_clear()
+    disk_links.cache_clear()
+    private_materials.cache_clear()
     content = load_content()
     pages = build_all(content)
+    outputs = manual_blocks(content)
+    for path, data in catalog.projections(records()).items():
+        outputs[path] = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if "--check-catalog" in argv:
+        outputs.update(pages)
+        stale = [p for p, text in outputs.items() if not os.path.isfile(os.path.join(BASE, p)) or read(p) != text]
+        print("Устарели: " + ", ".join(stale) if stale else "Страницы и индексы каталога актуальны.")
+        return int(bool(stale))
     if "--check" in argv:
-        return 1 if check(content, pages) else 0
+        stale = [p for p,t in outputs.items() if not os.path.isfile(os.path.join(BASE,p)) or read(p) != t]
+        if stale:
+            print("Устарели: " + ", ".join(stale))
+        return int(bool(check(content, pages) or stale))
 
+    pages.update(outputs)
     changed = [p for p, text in pages.items() if write_if_changed(p, text)]
     for rel_path in changed:
         print(f"  обновлено: {rel_path}")
