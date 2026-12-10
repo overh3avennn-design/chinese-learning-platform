@@ -5887,10 +5887,10 @@
       "title": "Грамматика китайского языка — В. И. Горелов",
       "description": "Справочник для 8–10 классов школ с преподаванием предметов на китайском языке. Второе издание, 1982 год.",
       "category": "textbooks",
-      "subcategory": "textbooks",
+      "subcategory": "gorelov-grammar",
       "levels": [],
       "standards": [],
-      "author": null,
+      "author": "В. И. Горелов",
       "source": null,
       "cover": null,
       "tags": [],
@@ -5916,7 +5916,7 @@
       ],
       "placements": [
         {
-          "section": "library/textbooks/index.html#2",
+          "section": "library/textbooks/gorelov-grammar.html#1",
           "order": 0
         }
       ],
@@ -6115,10 +6115,10 @@
       "title": "Курс китайского языка. Теоретическая грамматика",
       "description": "В. А. Курдюмов. Углублённый курс для изучающих грамматический строй китайского языка.",
       "category": "textbooks",
-      "subcategory": "textbooks",
+      "subcategory": "kurdyumov-theoretical-grammar",
       "levels": [],
       "standards": [],
-      "author": null,
+      "author": "В. А. Курдюмов",
       "source": null,
       "cover": null,
       "tags": [],
@@ -6144,8 +6144,8 @@
       ],
       "placements": [
         {
-          "section": "library/textbooks/index.html#2",
-          "order": 1
+          "section": "library/textbooks/kurdyumov-theoretical-grammar.html#1",
+          "order": 0
         }
       ],
       "badge": "291 стр. файла · PDF"
@@ -6823,10 +6823,10 @@
       "title": "Китайский язык — 10 класс",
       "description": "«Время учить китайский!» Тексты, диалоги и задания для старшей школы.",
       "category": "textbooks",
-      "subcategory": "textbooks",
+      "subcategory": "time-to-learn-chinese",
       "levels": [],
       "standards": [],
-      "author": null,
+      "author": "А. А. Сизова и соавторы",
       "source": null,
       "cover": null,
       "tags": [],
@@ -6852,7 +6852,7 @@
       ],
       "placements": [
         {
-          "section": "library/textbooks/index.html#1",
+          "section": "library/textbooks/time-to-learn-chinese.html#1",
           "order": 1
         }
       ],
@@ -6863,10 +6863,10 @@
       "title": "Китайский язык — 11 класс",
       "description": "«Время учить китайский!» Чтение, обсуждение текстов и расширение словарного запаса.",
       "category": "textbooks",
-      "subcategory": "textbooks",
+      "subcategory": "time-to-learn-chinese",
       "levels": [],
       "standards": [],
-      "author": null,
+      "author": "А. А. Сизова и соавторы",
       "source": null,
       "cover": null,
       "tags": [],
@@ -6892,7 +6892,7 @@
       ],
       "placements": [
         {
-          "section": "library/textbooks/index.html#1",
+          "section": "library/textbooks/time-to-learn-chinese.html#1",
           "order": 2
         }
       ],
@@ -6903,10 +6903,10 @@
       "title": "Рабочая тетрадь — 7 класс",
       "description": "«Время учить китайский!» Задания на лексику, построение фраз и перевод.",
       "category": "textbooks",
-      "subcategory": "textbooks",
+      "subcategory": "time-to-learn-chinese",
       "levels": [],
       "standards": [],
-      "author": null,
+      "author": "А. А. Сизова и соавторы",
       "source": null,
       "cover": null,
       "tags": [],
@@ -6932,7 +6932,7 @@
       ],
       "placements": [
         {
-          "section": "library/textbooks/index.html#1",
+          "section": "library/textbooks/time-to-learn-chinese.html#1",
           "order": 0
         }
       ],
