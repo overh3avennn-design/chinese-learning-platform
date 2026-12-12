@@ -70,6 +70,7 @@
       });
     }).then(function (result) {
       cleanup();
+      window.ChineasyAnalytics?.record("ai");
       return result;
     }, function (err) {
       cleanup();

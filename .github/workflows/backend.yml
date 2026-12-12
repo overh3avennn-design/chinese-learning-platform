@@ -147,6 +147,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           AI_PRICE_CAPS: ${{ vars.AI_PRICE_CAPS }}
+          TELEGRAM_ANALYTICS_KEY: ${{ secrets.TELEGRAM_ANALYTICS_KEY }}
           AI_SERVICE_KEY: ${{ secrets.AI_SERVICE_KEY }}
           INVENTORY_KEY_ID: ${{ secrets.INVENTORY_KEY_ID }}
           INVENTORY_SECRET_KEY: ${{ secrets.INVENTORY_SECRET_KEY }}
@@ -216,6 +217,7 @@ jobs:
           mkdir -p backend/src/editor-assets/flashcards
           cp -R flashcards/decks backend/src/editor-assets/flashcards/
           python3 -c 'from pathlib import Path; import json; print(json.dumps(sorted(str(p) for p in Path("images").rglob("*") if p.is_file() and p.suffix.lower() in {".png",".jpg",".jpeg",".webp"})))' > backend/src/editor-assets/covers.json
+          python3 backend/scripts/analytics-pages.py > backend/src/analytics-pages.json
           cp _catalog/materials.json backend/src/materials.json
           (cd backend && zip -qr "$RUNNER_TEMP/function.zip" index.js src package.json package-lock.json)
           echo "Архив: $(du -h "$RUNNER_TEMP/function.zip" | cut -f1)"

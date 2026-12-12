@@ -1457,6 +1457,7 @@
   }
 
   function answer(known) {
+    window.ChineasyAnalytics?.record("cards");
     var word = session.queue[0];
     session.history.push({
       queue: session.queue.slice(),

@@ -5,7 +5,7 @@ const WELCOME = [
 ].join("\n\n");
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     if (request.method === "GET" && new URL(request.url).pathname === "/health")
       return Response.json({ ready: Boolean(env.BOT_TOKEN && env.WEBHOOK_SECRET && env.SITE_URL) }, { headers: { "Cache-Control": "no-store" } });
     if (new URL(request.url).pathname !== "/telegram") {
@@ -24,6 +24,17 @@ export default {
       return new Response(null, { status: 200 });
     }
 
+    if (env.TELEGRAM_ANALYTICS_KEY && Number.isSafeInteger(update.update_id)) {
+      context.waitUntil(fetch("https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/internal/activity/telegram",{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({update:update.update_id,serviceKey:env.TELEGRAM_ANALYTICS_KEY})
+      }).catch(() => {}));
+    }
+    const appUrl = new URL(env.SITE_URL);
+    appUrl.searchParams.set("utm_source","telegram");
+    appUrl.searchParams.set("utm_medium","bot");
+    appUrl.searchParams.set("cl_link","telegram-bot");
+
     const sent = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -32,7 +43,7 @@ export default {
         text: WELCOME,
         parse_mode: "HTML",
         reply_markup: {
-          inline_keyboard: [[{ text: "Открыть Chineasy", web_app: { url: env.SITE_URL } }]],
+          inline_keyboard: [[{ text: "Открыть Chineasy", web_app: { url: appUrl.href } }]],
         },
       }),
     }).catch(() => null);

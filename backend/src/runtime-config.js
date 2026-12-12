@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const credentials = (env,id,key) => ({accessKeyId:env[id],secretAccessKey:env[key]});
 function deploymentValues(env) {
   return {
-    releaseApp:JSON.parse(env.RELEASE_APP || "{}"), aiServiceKey:env.AI_SERVICE_KEY,
+    releaseApp:JSON.parse(env.RELEASE_APP || "{}"), aiServiceKey:env.AI_SERVICE_KEY, telegramAnalyticsKey:env.TELEGRAM_ANALYTICS_KEY,
     aiPriceCaps:JSON.parse(env.AI_PRICE_CAPS || "{}"),
     backupCredentials:credentials(env,"BACKUP_KEY_ID","BACKUP_SECRET_KEY"),
     publisherCredentials:credentials(env,"STORAGE_PUBLISH_ID","STORAGE_PUBLISH_SECRET"),

@@ -994,6 +994,7 @@
       .then(function () { return search(q); })
       .then(function (list) {
         if (token !== run) return;
+        window.ChineasyAnalytics?.record("dictionary");
         queue = list;
         if (list.parse) {
           showParse(list.parse);

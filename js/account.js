@@ -343,6 +343,16 @@
       out.addEventListener("click", logout);
       nodes.push(out);
     }
+    if (window.ChineasyAnalytics && !window.ChineasyAnalytics.privacy()) {
+      var analytics = window.ChineasyAnalytics;
+      var consent = el("label", {"class":"account__text"});
+      var check = el("input",{type:"checkbox"});
+      check.checked = analytics.enabled();
+      check.addEventListener("change",function () { analytics.setConsent(check.checked); });
+      consent.append(check,document.createTextNode(" Делиться статистикой посещений"));
+      nodes.push(consent);
+      nodes.push(el("p",{"class":"account__text account__text--muted",text:"Случайный ключ браузера помогает считать посещения. Сбор можно отключить здесь."}));
+    }
     if (errorText) nodes.push(el("p", { "class": "account__error", role: "alert", text: errorText }));
     return nodes;
   }

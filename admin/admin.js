@@ -1,6 +1,7 @@
 "use strict";
 
 const statusLine = document.getElementById("status");
+const sectionTitle = document.querySelector("h1");
 const workspace = document.getElementById("workspace");
 const nav = document.querySelector("nav");
 let generation = 0;
@@ -23,6 +24,7 @@ async function refresh() {
   workspace.replaceChildren();
   nav.hidden = menu.hidden = true;
   closeMenu();
+  sectionTitle.textContent = "Управление платформой";
   statusLine.textContent = "Для входа выберите аккаунт Chineasy.";
   if (!Account.user()) return;
   try {
@@ -37,17 +39,24 @@ async function refresh() {
       ["Обзор",openOverview,true],
       ["Библиотека",library,canEdit],
       ["Пользователи",() => accounts(role),canAdminister],
-      ["Управление доступом",accessPanel,canAdminister],
+      ["Права доступа",accessPanel,canAdminister],
       ["Аналитика",analytics,["owner","observer","administrator"].includes(role)],
       ["AI-помощник",aiSettings,canAdminister],
       ["Карточки и колоды",deckPanel,["owner","moderator"].includes(role)],
-      ["Object Storage",storage,canEdit],
-      ["Публикации и история",releasesPanel,canPublish],
+      ["Хранилище",storage,canEdit],
+      ["Публикации",releasesPanel,canPublish],
       ["Состояние системы",systemHealth,true],
-      ["Настройки платформы",platformSettings,canAdminister]
+      ["Настройки",platformSettings,canAdminister]
     ];
-    nav.replaceChildren(...sections.filter(([, , visible]) => visible).map(([label,open]) => button(label,() => open())));
-    await openOverview();
+    nav.replaceChildren(...sections.filter(([, , visible]) => visible).map(([label,open]) => button(label,() => {
+      nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      const active = [...nav.children].find(node => node.textContent === label);
+      active.setAttribute("aria-current","page");
+      sectionTitle.textContent = label;
+      if (matchMedia("(max-width: 760px)").matches) sectionTitle.focus();
+      open();
+    })));
+    nav.firstElementChild.click();
   } catch (error) {
     if (request === generation) statusLine.textContent = error.status === 403
       ? "У аккаунта нет административных прав." : "Не удалось проверить сессию. Обновите страницу для повторной попытки.";
@@ -76,6 +85,7 @@ function button(label, action) {
 }
 function field(parent, label, input) {
   const wrapper = element("label", label + " ");
+  input.setAttribute("aria-label",label);
   wrapper.append(input);
   parent.append(wrapper);
   return input;
@@ -234,37 +244,45 @@ async function panel(title, endpoint, render) {
   } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
 }
 
+const releaseNames = {queued:"Ожидает сборки",build:"Сборка",review:"Готов к проверке",failed:"Сбой",deploying:"Выкладка",published:"Опубликован"};
+
+function detailsBlock(title,...children) {
+  const box = element("details");
+  box.append(element("summary",title),...children);
+  return box;
+}
+
 function overview(role) {
   return panel("Обзор платформы", "overview", data => {
-    workspace.append(element("p", "Опубликовано материалов · " + data.published),
-      element("p", "Черновики в каталоге · " + data.drafts));
-    if (data.registrations != null) workspace.append(element("p","Регистрации за 7 дней · " + data.registrations));
-    if (data.release) workspace.append(element("p","Последний выпуск · " + data.release.state + " · " + data.release.created));
+    const metrics = element("div");
+    metrics.className = "metric-grid";
+    for (const [label,value] of [["Материалы на сайте",data.published],["Черновики",data.drafts],
+      ["Новые аккаунты за неделю",data.registrations],["Правки к выпуску",data.saved]]) {
+      const cell = element("div");
+      cell.className = "metric";
+      cell.append(element("span",label),element("strong",count(value)));
+      metrics.append(cell);
+    }
+    workspace.append(metrics);
+    if (data.release) workspace.append(element("p","Последний выпуск · " + (releaseNames[data.release.state] || "Обновление")));
     const actions = element("div");
     actions.className = "quick-actions";
     if (["owner","editor"].includes(role)) actions.append(button("Новый материал",() => createContent("material")),button("Проверить файлы",storage));
     if (["owner","publisher"].includes(role)) actions.append(button("Открыть выпуски",() => releasesPanel()));
     if (actions.children.length) workspace.append(actions);
-    if (data.saved != null) workspace.append(element("p","Сохранённые правки к выпуску · " + data.saved));
-    if (data.actions.length) workspace.append(element("h2", "Последние действия"));
-    for (const row of data.actions) workspace.append(element("p", row.recorded + " · " + row.action + " · " + row.target));
-  });
-}
-function analytics(days = 7) {
-  return panel("Аналитика · последние " + days + " дн.", "analytics?days=" + days, data => {
-    for (const d of [1,7,30]) workspace.append(button(d + " дн.", () => analytics(d)));
-    workspace.append(element("p", "Регистрации · " + data.registrations), element("p", "Активные аккаунты · " + data.active),
-      element("p", "Вернулись из предыдущего периода · " + data.returned + " из " + data.cohort));
-    for (const row of data.counts) workspace.append(element("p", (({page:"Просмотры страниц",download_click:"Переходы к файлам",document_delivery:"Закрытые документы, выданные через API"}[row.kind] || row.kind)) + " · " + row.total));
-    if (data.popular.length) workspace.append(element("h2", "Популярные материалы"));
-    for (const row of data.popular) workspace.append(element("p", (row.title || row.material) + " · " + row.total));
+    if (data.actions.length) workspace.append(detailsBlock("Последние действия",
+      ...data.actions.map(row => element("p",row.recorded + " · " + row.action + " · " + row.target))));
+
   });
 }
 function storage() {
-  return panel("Object Storage · файловый индекс каталога", "storage", data => {
+  return panel("Файлы каталога", "storage", data => {
     uploadForm(workspace);
-    scanControls(workspace);
-    bucketInventoryControls(workspace);
+    const details = element("details");
+    details.append(element("summary","Проверка загрузок и использование хранилища"));
+    scanControls(details);
+    bucketInventoryControls(details);
+    workspace.append(details);
     workspace.append(element("p", data.indexed + " вложений · " + data.bytes.toLocaleString("ru") + " учтённых байт"));
     const search = field(workspace, "Название или контрольная сумма", element("input"));
     const duplicates = field(workspace, "Только дубликаты", element("input"));
@@ -404,7 +422,7 @@ function deckPanel() {
 
 function releasesPanel(rollback) {
   const target = typeof rollback === "string" ? rollback : "";
-  return panel("Публикации и история", "releases" + (target ? "?rollback=" + encodeURIComponent(target) : ""), data => {
+  return panel("История выпусков", "releases" + (target ? "?rollback=" + encodeURIComponent(target) : ""), data => {
     workspace.append(element("h2","Изменения к выпуску"));
     const preview = data.preview;
     for (const change of preview.changes) {
@@ -428,11 +446,14 @@ function releasesPanel(rollback) {
     } else workspace.append(element("p","Сохранённых правок для выпуска нет."));
     workspace.append(element("h2","История"));
     for (const item of data.history) {
-      const row = element("p",item.created + " · " + item.state + " · " + item.base.slice(0,7) + " ");
+      const row = element("article");
+      row.append(element("p",fullDate(item.created) + " · " + (releaseNames[item.state] || "Обновление")));
+      const technical = detailsBlock("Сведения о сборке",element("p","Версия " + item.base.slice(0,7)));
+      row.append(technical);
       if (/^\d+$/.test(item.run)) {
         const link = element("a","Запуск Actions");
         link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + item.run;
-        row.append(link);
+        technical.append(link);
       }
       if (item.promotion) row.append(button("Сверить версию сайта и API",async () => {
         try {

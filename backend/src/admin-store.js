@@ -167,6 +167,36 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return { recorded: true };
       });
     },
+    audienceNow(since) {
+      return tx("audienceNow",RO,async session => {
+        const [rows] = await run(session,`DECLARE $since AS Timestamp;
+          SELECT CAST(COUNT(DISTINCT subject) AS Utf8) AS total FROM activity_events VIEW idx_recorded
+          WHERE recorded >= $since AND subject != "" AND kind LIKE "aud_%";`,{$since:V.timestamp(new Date(since))});
+        return Number(rows[0].total);
+      });
+    },
+    audienceReport(range, now) {
+      return tx("audienceReport",RO,async session => {
+        const {DAY,aggregate} = require("./audience");
+        const floor = Math.max(now - 90*DAY, Math.min(range.start,range.previousStart ?? range.start,now-300000)-1800000);
+        const params = {$floor:V.timestamp(new Date(floor)), $start:V.timestamp(new Date(range.start)),
+          $end:V.timestamp(new Date(range.end)), $pstart:V.timestamp(new Date(range.previousStart ?? 0)),
+          $pend:V.timestamp(new Date(range.previousEnd ?? 0)),  $now:V.timestamp(new Date(now)), $live:V.timestamp(new Date(now - 300000))};
+        const [rows, first, registrations] = await run(session,`DECLARE $floor AS Timestamp; DECLARE $start AS Timestamp; DECLARE $end AS Timestamp;
+          DECLARE $pstart AS Timestamp; DECLARE $pend AS Timestamp; DECLARE $now AS Timestamp; DECLARE $live AS Timestamp;
+          SELECT kind,subject,material,CAST(recorded AS Utf8) AS recorded
+          FROM activity_events VIEW idx_recorded WHERE recorded >= $floor AND recorded <= $now AND (recorded < $end OR recorded >= $live) AND kind LIKE "aud_%"
+          ORDER BY recorded LIMIT 40001;
+          SELECT CAST(recorded AS Utf8) AS recorded FROM activity_events VIEW idx_recorded
+          WHERE kind="aud_page" ORDER BY recorded LIMIT 1;
+          SELECT CAST(COUNT_IF(created_at >= $start AND created_at < $end) AS Utf8) AS registrations,
+            CAST(COUNT_IF(created_at >= $pstart AND created_at < $pend) AS Utf8) AS previous
+          FROM users WHERE created_at < $end;`, params);
+        const counts = {registrations:Number(registrations[0].registrations),previous:range.previousStart===null ? null : Number(registrations[0].previous)};
+        if (rows.length > 40000) return {range,started:first[0]?.recorded || null,tooMany:true,totals:{registrations:counts.registrations}};
+        return aggregate(rows,range,counts,now,first[0]?.recorded);
+      });
+    },
     metrics(start, end) {
       return tx("metrics", RO, async session => {
         const params = { $start: V.timestamp(start), $end: V.timestamp(end), $previous: V.timestamp(new Date(+start - (end - start))) };

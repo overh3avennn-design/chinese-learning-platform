@@ -36,6 +36,7 @@ const confirmation = require("./admin-confirm");
 const decks = require("./admin-decks");
 const ai = require("./admin-ai");
 const platform = require("./admin-settings");
+const audience = require("./audience");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
 const { libraryFile, libraryDelivery } = require("./library");
@@ -154,13 +155,25 @@ function createApp(options) {
       const { value } = await store.getConfig("platform", platform.defaults);
       if (value.maintenance || (path === "/cards" && !value.submissions)) throw new HttpError(503, "maintenance");
     }
-    if (path === "/activity" && m === "POST") {
+    if (path === "/internal/activity/telegram" && m === "POST") {
       const body = readJson(req);
-      if (!/^[a-f0-9-]{36}$/.test(body.event || "") || !["page", "download_click"].includes(body.kind)) throw badRequest("invalid_event");
-      const material = body.kind === "download_click" ? insights.materialForLink(body.href) : null;
-      if (body.kind === "download_click" && !material) throw badRequest("invalid_material");
-      const subject = req.headers.authorization ? insights.analyticsSubject(await activeId(req), config.jwtSecret) : null;
-      return store.recordActivity(body.event, body.kind, subject, material);
+      const event = audience.botEvent(body,body.serviceKey,config.telegramAnalyticsKey,config.jwtSecret);
+      return store.recordActivity(event.id,event.kind,event.subject,event.data);
+    }
+    if (path === "/activity" && m === "POST") {
+      if (/bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
+      let entered = false;
+      if (req.headers.authorization) {
+        const id = authUserId(req);
+        const state = await store.getAccountState(id);
+        if (id === config.adminOwnerId || state.role !== "member" || state.status !== "active" || !await store.getUser(id))
+          return {recorded:false};
+        entered = true;
+      }
+      const body = readJson(req);
+      if (body.kind === "delivery") throw badRequest("invalid_event");
+      const event = audience.event(body,config.jwtSecret,entered);
+      return store.recordActivity(event.id,event.kind,event.subject,event.data);
     }
     if (path.startsWith("/admin/v1/")) {
       const id = authUserId(req);
@@ -209,13 +222,12 @@ function createApp(options) {
         return { published:rows.filter(r => r.status === "published").length,
           drafts:rows.filter(r => r.status === "draft").length,saved,registrations,release,actions };
       }
+      if (path === "/admin/v1/analytics/now" && m === "GET" && ["owner","observer","administrator"].includes(role))
+        return { total:await store.audienceNow(now() - 300000) };
       if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
-        const days = Number(req.query?.days || 7);
-        if (![1,7,30].includes(days)) throw badRequest("invalid_range");
-        const end = new Date(now());
-        const result = await store.metrics(new Date(+end - days * 86400000),end);
-        const titles = new Map(inventory().map(row => [row.id,row.title]));
-        return {...result,popular:result.popular.map(row => ({...row,title:titles.get(row.material) || null}))};
+        const current = now();
+        const report = await store.audienceReport(audience.period(req.query || {},current),current);
+        return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
       }
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());
@@ -270,9 +282,14 @@ function createApp(options) {
       const signed = libraryFile(file[1],user.id,body.download === true,config.library || {},grant?.allowed);
       if (body.download !== true || body.relay !== true) return signed;
       const result = await libraryDelivery(file[1],signed,options.libraryFetch);
-      if (result.data && typeof body.event === "string" && /^[a-f0-9-]{36}$/.test(body.event)) {
-        const subject = insights.analyticsSubject(user.id,config.jwtSecret);
-        await store.recordActivity(body.event,"document_delivery",subject,file[1].split("/")[0]).catch(() => {});
+      if (result.data && body.analytics && user.id !== config.adminOwnerId) {
+        try {
+          const state = await store.getAccountState(user.id);
+          if (state.role === "member") {
+            const event = audience.event({...body.analytics,kind:"delivery",material:file[1].split("/")[0]},config.jwtSecret,true);
+            await store.recordActivity(event.id,event.kind,event.subject,event.data);
+          }
+        } catch { /* Analytics must not prevent delivery. */ }
       }
       return result;
     }

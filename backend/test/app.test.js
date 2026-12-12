@@ -448,3 +448,27 @@ test("document relay authenticates before fetching and rejects bytes with a mism
   assert.equal((await call("POST",path,input,reader.token)).data.error,"library_checksum_mismatch");
   assert.equal(calls,1);
 });
+
+test("analytics rejects delivery claims, excludes admin sessions and accepts only authorized bot updates",async () => {
+  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),telegramAnalyticsKey:"b".repeat(48)};
+  const {call,tg,store} = setup({config});
+  const owner = (await tg(31)).data;
+  const reader = (await tg(32)).data;
+  config.adminOwnerId = owner.user.id;
+  const saved = new Map();
+  store.recordActivity = async (id,kind,subject,data) => {
+    if (!saved.has(id)) saved.set(id,{kind,subject,data});
+    return {recorded:true};
+  };
+  const draft = {event:crypto.randomUUID(),visitor:crypto.randomUUID(),visit:crypto.randomUUID(),kind:"page",page:"/",consent:true};
+  assert.equal((await call("POST","/activity",draft,owner.token)).data.recorded,false);
+  assert.equal((await call("POST","/activity",{...draft,consent:false},reader.token)).status,400);
+  assert.equal((await call("POST","/activity",{...draft,kind:"delivery"},reader.token)).status,400);
+  assert.equal((await call("POST","/activity",draft,reader.token)).status,200);
+  assert.equal(JSON.parse(saved.get(draft.event).data).entered,true);
+  const bot = {update:100,serviceKey:config.telegramAnalyticsKey};
+  assert.equal((await call("POST","/internal/activity/telegram",{...bot,serviceKey:"bad"})).status,403);
+  await call("POST","/internal/activity/telegram",bot);
+  await call("POST","/internal/activity/telegram",bot);
+  assert.equal(saved.size,2);
+});

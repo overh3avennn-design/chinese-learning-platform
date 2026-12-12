@@ -401,8 +401,10 @@
       window.alert("Войдите в аккаунт, чтобы открыть закрытый материал.");
       return;
     }
-    var eventId = download && navigator.doNotTrack !== "1" ? window.crypto?.randomUUID?.() : undefined;
-    window.Account.api("POST", "/library/" + ref, { download: download, relay: download, event: eventId }).then(function (data) {
+    var material = ref.split("/")[0];
+    window.ChineasyAnalytics?.record(download ? "download_click" : "open_file",{material:material});
+    var analytics = download ? window.ChineasyAnalytics?.payload("delivery") : undefined;
+    window.Account.api("POST", "/library/" + ref, { download: download, relay: download, analytics: analytics }).then(function (data) {
       if (!data.data) { open(data.url); return; }
       var bytes = Uint8Array.from(atob(data.data), function (char) { return char.charCodeAt(0); });
       var url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
