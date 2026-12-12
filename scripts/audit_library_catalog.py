@@ -70,5 +70,5 @@ def audit(revision):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--revision", default="62fadb8ddb4c0fa3ce0b7127360d6541ca70d298")
+    parser.add_argument("--revision", default="f8c81ee6d01a234adde052e3dd4be90db05c2da6")
     audit(parser.parse_args().revision)

@@ -70,6 +70,21 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(dict(version=1, materials=[dict(material, access="private")]))
 
+    def test_textbook_pages_and_cards_use_catalog(self):
+        specs = pages.textbook_pages()
+        slug = "gorelov-grammar"
+        specs[slug]["author"] = "Автор из каталога"
+        content = pages.load_content()
+        with patch.object(pages, "textbook_pages", return_value=specs):
+            built = pages.build_all(content)
+            self.assertIn(specs[slug]["author"], built[pages.textbook_path(slug)])
+            updates = pages.manual_blocks(content)
+            for overview in ("library/index.html", "library/textbooks/index.html"):
+                self.assertIn(specs[slug]["author"], updates[overview])
+            school = built[pages.textbook_path("rukodelnikova")]
+            self.assertIn('id="time-to-learn-chinese"', school)
+            self.assertEqual(school.count('<li class="row mat">'), 9)
+
     def test_existing_object_is_reused(self):
         from unittest.mock import Mock
         with tempfile.TemporaryDirectory() as directory:

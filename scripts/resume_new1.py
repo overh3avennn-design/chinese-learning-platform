@@ -25,13 +25,17 @@ def log(message):
         print(line, file=stream)
 
 
+def happ_active():
+    services = subprocess.check_output(["/usr/sbin/scutil", "--nc", "list"], text=True)
+    return any("su.ffg.happ" in line and any(s in line for s in ("(Connected)", "(Connecting)"))
+               for line in services.splitlines())
+
+
 def wait(notify=log):
     probe = m.Storage("chineasy", timeout=3, read_timeout=4, attempts=1)
     notify("Ожидание Object Storage. Теперь можно отключить HAPP VPN.")
     while True:
-        services = subprocess.check_output(["/usr/sbin/scutil", "--nc", "list"], text=True)
-        if not any("su.ffg.happ" in line and any(s in line for s in ("(Connected)", "(Connecting)"))
-                   for line in services.splitlines()):
+        if not happ_active():
             try:
                 for bucket in BUCKETS.values():
                     probe.call("head-bucket", "--bucket", bucket)

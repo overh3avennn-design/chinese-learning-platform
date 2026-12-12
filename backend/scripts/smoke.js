@@ -20,6 +20,7 @@ const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
 const { signInitData, signWidget } = require("../test/sign");
+const libraryFiles = require("../src/library-files.json");
 
 const FUNCTION_URL = (process.env.FUNCTION_URL || "").replace(/\/+$/, "");
 const IAM = process.env.YC_IAM_TOKEN || "";
@@ -189,7 +190,7 @@ async function main() {
   check("Google с мусорным токеном → 401", (await call("POST", "/auth/google", { credential: "a.b.c" })).status === 401);
 
   const a = await login(9000000000001);
-  check("вход Mini App (пользователь A) → 200", a.status === 200 && a.data && a.data.token, "status " + a.status + " " + JSON.stringify(a.data));
+  check("вход Mini App (пользователь A) → 200", a.status === 200 && a.data && a.data.token, "status " + a.status);
   const b = await login(9000000000002);
   check("вход Mini App (пользователь B) → 200", b.status === 200 && b.data && b.data.token, "status " + b.status);
   const w = await call("POST", "/auth/telegram-widget", { user: asWidget });
@@ -197,6 +198,15 @@ async function main() {
   if (!a.data || !a.data.token || !b.data || !b.data.token) throw new Error("login failed, stopping");
   const A = a.data;
   const B = b.data;
+
+  for (const ref of Object.keys(libraryFiles)) {
+    const route = "/library/" + ref;
+    const anon = await call("POST", route, {});
+    check(route + " без сессии → 401", anon.status === 401 && anon.data?.error === "no_token", "HTTP " + anon.status);
+    const denied = await call("POST", route, {}, A.token);
+    check(route + " без права на файл → 403",
+      denied.status === 403 && denied.data?.error === "library_access_denied", "HTTP " + denied.status);
+  }
 
   const stamp = Date.now();
   const deck = { title: "smoke A " + stamp, words: [{ hanzi: "测试", pinyin: "cè shì", translation: "тест" }] };

@@ -57,6 +57,16 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
 
+      - name: Проверка доступа к закрытым файлам перед выкладкой
+        if: ${{ !inputs.only_check }}
+        working-directory: backend
+        env:
+          LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
+          LIBRARY_GRANTS: ${{ secrets.LIBRARY_GRANTS }}
+          LIBRARY_ACCESS_KEY_ID: ${{ secrets.LIBRARY_ACCESS_KEY_ID }}
+          LIBRARY_SECRET_ACCESS_KEY: ${{ secrets.LIBRARY_SECRET_ACCESS_KEY }}
+        run: node scripts/check-library-config.js
+
       - name: Установка yc
         run: |
           curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
@@ -272,7 +282,10 @@ jobs:
         if: success()
         run: |
           {
-            echo "## API выложено"
+            echo "## Результат проверки API"
+            if [ "${{ inputs.only_check }}" != "true" ]; then
+              echo "- Выложен коммит: $GITHUB_SHA"
+            fi
             echo ""
             echo "- Адрес API для сайта: **$FUNCTION_URL**"
             echo "- Функция: $FUNCTION_NAME ($FUNCTION_ID), среда nodejs22; база: $DB_NAME"

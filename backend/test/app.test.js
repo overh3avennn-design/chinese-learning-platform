@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const { createApp } = require("../src/app");
+const { requestFromEvent } = require("../src/event");
 const { createMemoryStore } = require("./memory-store");
 const { signInitData, signWidget, makeGoogleSigner } = require("./sign");
 
@@ -363,15 +364,20 @@ test("закрытый файл: JWT и явное разрешение на о�
     grants: {}, bindings: { [ref]: { bucket: "chineasy-private", key: "fixture.pdf" } },
     credentials: { accessKeyId: "fixture", secretAccessKey: "fixture" }
   };
-  const { call, tg } = setup({ config: { botToken: TOKEN, jwtSecret: "a".repeat(48), library } });
+  const { app, call, tg } = setup({ config: { botToken: TOKEN, jwtSecret: "a".repeat(48), library } });
   const reader = (await tg(1)).data;
   const path = "/library/" + ref;
   assert.equal((await call("POST", path)).status, 401);
   assert.equal((await call("POST", path, { key: "fixture.pdf" }, reader.token)).status, 403);
   library.grants[ref] = [reader.user.id];
-  const allowed = await call("POST", path, { download: true }, reader.token);
+  // Тот же формат вызова Cloud Functions, который использует браузер.
+  const allowed = await app(requestFromEvent({
+    httpMethod: "POST",
+    queryStringParameters: { r: path },
+    body: JSON.stringify({ download: true, _token: reader.token })
+  }));
   assert.equal(allowed.status, 200);
-  const url = new URL(allowed.data.url);
+  const url = new URL(JSON.parse(allowed.body).url);
   assert.equal(url.searchParams.get("X-Amz-Expires"), "60");
   assert.equal(url.searchParams.get("response-content-disposition"), "attachment");
   assert.ok(url.searchParams.get("X-Amz-Signature"));

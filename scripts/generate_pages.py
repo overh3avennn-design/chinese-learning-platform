@@ -61,13 +61,10 @@ MANUAL_PAGES = [
     "library/index.html",
     "library/roadmap.html",
     "library/textbooks/index.html",
-    "library/textbooks/rukodelnikova.html",
     "library/textbooks/practical-course.html",
     "library/textbooks/hanyu-jiaocheng.html",
     "library/textbooks/koshkin-elementary-grammar.html",
     "library/textbooks/time-to-learn-chinese.html",
-    "library/textbooks/gorelov-grammar.html",
-    "library/textbooks/kurdyumov-theoretical-grammar.html",
     "library/textbooks/spoken-chinese.html",
     "library/textbooks/materials.html",
     "library/textbooks/exam-tickets.html",
@@ -354,7 +351,7 @@ def crumbs(trail):
     </nav>'''
 
 
-def hero(title, lead, zh=None, meta="", side=""):
+def hero(title, lead, zh=None, meta="", side="", long=False):
     """Первый экран страницы: панель с заголовком слева и списком справа.
 
     zh — (иероглифы, пиньинь) названия страницы, meta — строка над абзацем,
@@ -362,7 +359,7 @@ def hero(title, lead, zh=None, meta="", side=""):
     <!-- /hero -->: под неё встаёт плашка про VPN (with_disk_note и
     scripts/apply_disk_links.py).
     """
-    long_title = " page-title--long" if len(title) > 16 else ""
+    long_title = " page-title--long" if long or len(title) > 16 else ""
     pinyin = f'''
           <p class="title-pinyin"><b lang="zh-Latn">{zh[1]}</b><span lang="zh-CN">{zh[0]}</span></p>''' if zh else ""
     meta_line = f'''
@@ -920,6 +917,65 @@ def validate(content):
     return errors
 
 
+def textbook_pages():
+    with open(catalog.CATALOG, encoding="utf-8") as stream:
+        return json.load(stream).get("textbookPages", {})
+
+
+def textbook_path(slug):
+    catalog.require(catalog.ID.fullmatch(slug), "Недопустимый адрес страницы пособия")
+    return f"library/textbooks/{slug}.html"
+
+
+def textbook_detail(content, path, spec, sections):
+    title = esc(spec["title"])
+    trail = [("главная", "../../index.html"), ("библиотека", "../index.html"),
+             ("учебники", "index.html"), (esc(spec.get("crumb", spec["title"])), None)]
+    rows = []
+    for row in spec.get("sidebar", []):
+        text = esc(row["note"])
+        if row.get("zh"):
+            text = f'<span lang="zh-CN">{text}</span>'
+        rows.append((esc(row["title"]), text, attr(row.get("href", "")), "href" not in row))
+    side = side_list("учебники", rows) if rows else ""
+    main = crumbs(trail) + hero(title, esc(spec["lead"]), list(map(esc, spec.get("zh", []))),
+                               esc(spec["author"]), side, long=True)
+    for index, group in enumerate(spec["groups"], 1):
+        anchor = f' id="{attr(group["anchor"])}"' if group.get("anchor") else ""
+        intro = f'<p>{esc(group["intro"])}</p>' if group.get("intro") else ""
+        entries = catalog.items(sections.get(f"{path}#{index}", []))
+        files, links = split_items(entries)
+        body = render_materials(files, 2) + render_items(links, 2, len(files) + 1)
+        main += f'''
+    <section class="section"{anchor}>
+      <h2 class="section-label">{esc(group["title"])}</h2>{intro}
+      <ul class="list rows">{body}
+      </ul>
+    </section>'''
+    main += '\n    <nav class="nav-next"><a href="index.html" class="btn btn--outline">← учебники</a></nav>'
+    return page(content, path, spec["title"], main)
+
+
+def textbook_card(slug, spec, library):
+    card = spec["card"]
+    number = f'{card["number"]:02d}'
+    title, author, meta = map(esc, (card["title"], spec["author"], card["meta"]))
+    if library:
+        arrow = icon('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', size=16).replace('stroke-width="1.6"', 'stroke-width="1.8"')
+        return f'''<a class="book" href="textbooks/{slug}.html?from=library">
+              <span class="book__top"><span class="book__num">{number}</span><span class="tag">{esc(card["tag"])}</span></span>
+              <span class="book__body"><span class="book__title">{title}</span>
+                <span class="book__text">{esc(card.get("description", spec["author"]))}</span>
+                <span class="book__meta"><span>{meta}</span>{arrow}</span>
+              </span>
+            </a>'''
+    return f'''<a class="row row--plain" href="{slug}.html">
+              <span class="row__num">{number}</span>
+              <span class="row__body"><span class="row__title">{title}</span><span class="row__text">{author} · {meta}</span></span>
+              {ARROW}
+            </a>'''
+
+
 def build_all(content):
     """Все генерируемые страницы: {путь от корня: html}."""
     resources = load_resources()
@@ -935,6 +991,11 @@ def build_all(content):
         for entry in content[group]:
             path, text = collection_page(content, group, entry, resources)
             pages[path] = text
+
+    sections = catalog.placements(records())
+    for slug, spec in textbook_pages().items():
+        path = textbook_path(slug)
+        pages[path] = textbook_detail(content, path, spec, sections)
 
     clash = sorted(set(pages) & set(MANUAL_PAGES))
     if clash:
@@ -1240,7 +1301,9 @@ def check(content, pages):
 
 def manual_blocks(content):
     sections = catalog.placements(records())
-    seen = set()
+    books = textbook_pages()
+    seen = {f"{textbook_path(slug)}#{i}" for slug, spec in books.items()
+            for i in range(1, len(spec["groups"]) + 1)}
     pages = {}
     for path in MANUAL_PAGES:
         if not path.startswith("library/"):
@@ -1259,6 +1322,15 @@ def manual_blocks(content):
             return f"<!-- catalog:{match[1]} -->{markup}\n<!-- /catalog -->"
         actual = read(path)
         updated = re.sub(r"<!-- catalog:(\d+) -->.*?<!-- /catalog -->", block, actual, flags=re.S)
+        if path in ("library/index.html", "library/textbooks/index.html"):
+            def book_cards(match):
+                slot = match[1]
+                cards = [textbook_card(slug, spec, path == "library/index.html")
+                         for slug, spec in sorted(books.items(), key=lambda entry: entry[1]["card"]["number"])
+                         if spec["card"]["slot"] == slot and any(
+                             sections.get(f"{textbook_path(slug)}#{i}") for i in range(1, len(spec["groups"]) + 1))]
+                return f"<!-- textbook-cards:{slot} -->" + "\n            ".join(cards) + "<!-- /textbook-cards -->"
+            updated = re.sub(r"<!-- textbook-cards:(\w+) -->.*?<!-- /textbook-cards -->", book_cards, updated, flags=re.S)
         for group in COLLECTIONS:
             if path != f"library/{group}/index.html":
                 continue
