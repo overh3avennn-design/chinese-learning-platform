@@ -1,0 +1,68 @@
+name: Проверенный артефакт Pages
+on:
+  workflow_run:
+    workflows: [backend]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verified-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: vars.APPROVED_PAGES_RELEASES == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INCLUDE_ADMIN: ${{ vars.APPROVED_ADMIN_SECURITY_REVIEW }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$sha" ]]
+          python3 scripts/test_library_catalog.py
+          python3 scripts/generate_pages.py --check
+          args=()
+          [[ "$INCLUDE_ADMIN" != true ]] || args+=(--include-admin)
+          python3 scripts/admin_pages.py "$RUNNER_TEMP/public-site" "$sha" "${args[@]}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/public-site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Проверить текущую версию
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" == workflow ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$EXPECTED" ]]
+      - uses: actions/deploy-pages@v4
+      - name: Сверить выданную версию
+        env:
+          EXPECTED: ${{ needs.build.outputs.sha }}
+        run: |
+          for attempt in {1..12}; do
+            sha=$(curl -fsS --max-time 10 "https://overh3avennn-design.github.io/chinese-learning-platform/release.json?v=$EXPECTED" | jq -r .sha) || true
+            [[ "$sha" != "$EXPECTED" ]] || exit 0
+            sleep 5
+          done
+          exit 1

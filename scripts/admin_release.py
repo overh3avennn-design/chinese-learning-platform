@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 from urllib import request
 
@@ -108,7 +109,10 @@ def job(step):
     token_request = request.Request(url, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
     with request.urlopen(token_request, timeout=10) as res:
         token = json.load(res)["value"]
-    data = json.dumps({"id": os.environ["RELEASE_ID"], "oidc": token, "step": step}).encode()
+    payload = {"id": os.environ["RELEASE_ID"], "oidc": token, "step": step}
+    if step == "review":
+        payload["candidate"] = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    data = json.dumps(payload).encode()
     api = request.Request("https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/internal/release", data=data,
                           headers={"Content-Type": "application/json"})
     with request.urlopen(api, timeout=20) as res:

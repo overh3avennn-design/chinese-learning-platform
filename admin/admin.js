@@ -346,8 +346,9 @@ function deckPanel() {
   });
 }
 
-function releasesPanel() {
-  return panel("Публикации и история", "releases", data => {
+function releasesPanel(rollback) {
+  const target = typeof rollback === "string" ? rollback : "";
+  return panel("Публикации и история", "releases" + (target ? "?rollback=" + encodeURIComponent(target) : ""), data => {
     workspace.append(element("h2","Изменения к выпуску"));
     const preview = data.preview;
     for (const change of preview.changes) {
@@ -363,7 +364,7 @@ function releasesPanel() {
       workspace.append(button("Подготовить выпуск в GitHub Actions",async () => {
         if (!confirm("Передать показанные правки в ветку выпуска и создать запрос на слияние?")) return;
         try {
-          await Account.api("POST","/admin/v1/releases",{ id,digest:preview.digest });
+          await Account.api("POST","/admin/v1/releases",{ id,digest:preview.digest,rollback:target });
           if (view === generation) releasesPanel();
         } catch (e) { if (view === generation) statusLine.textContent = e.code === "release_not_configured" ?
           "Не настроено серверное подключение GitHub App." : failure(e); }
@@ -376,6 +377,16 @@ function releasesPanel() {
         const link = element("a","Запуск Actions");
         link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + item.run;
         row.append(link);
+      }
+      if (item.state === "review") {
+        row.append(button("Опубликовать проверенную версию",async () => {
+          if (!confirm("Продвинуть проверенный выпуск в main и на Pages?")) return;
+          try {
+            await Account.api("POST","/admin/v1/releases",{id:item.id,promote:true});
+            statusLine.textContent = "Выпуск принят. Идёт проверка выкладки.";
+          } catch (e) { statusLine.textContent = e.code === "production_approval_required" ?
+            "Публикация ожидает согласования защиты production." : failure(e); }
+        }),button("Предпросмотр отката",() => releasesPanel(item.id)));
       }
       workspace.append(row);
     }

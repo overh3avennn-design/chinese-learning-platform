@@ -28,7 +28,7 @@ async function verifyJob(token, getKey = jwk, now = Date.now()) {
   } catch { throw new HttpError(403, "job_denied"); }
 }
 
-async function github(config) {
+async function github(config, permissions = {actions:"write",contents:"read"}) {
   const app = config.releaseApp;
   if (!app?.key || !/^\d+$/.test(app.installation) || !/^\d+$/.test(app.id)) throw new HttpError(503, "release_not_configured");
   const seconds = Math.floor(Date.now()/1000);
@@ -42,7 +42,7 @@ async function github(config) {
     return r.status === 204 ? {} : r.json();
   }
   const install = await send("/app/installations/" + app.installation + "/access_tokens",claims + "." + signature,"POST",
-    { repositories:["chinese-learning-platform"],permissions:{ actions:"write",contents:"read" } });
+    { repositories:["chinese-learning-platform"],permissions });
   return (path, method, data) => send("/repos/" + repository + path,install.token,method,data);
 }
 
@@ -59,15 +59,61 @@ async function proposal(store) {
   return { ...spec, digest:digest(spec) };
 }
 
+async function promote(id,actor,store,config) {
+  if (!config.enablePromotion) throw new HttpError(503,"production_approval_required");
+  const release = await store.getRelease(id);
+  const marker = await store.getConfig("release_candidate:" + id,null);
+  if (!release || release.state !== "review" || !marker.value) throw new HttpError(409,"release_not_ready");
+  const client = await github(config,{ contents:"write",pages:"read",pull_requests:"read",actions:"read" });
+  const sha = marker.value;
+  const [head,pages,commit,run] = await Promise.all([client("/git/ref/heads/main"),client("/pages"),
+    client("/git/commits/" + sha),client("/actions/runs/" + release.run)]);
+  if (pages.build_type !== "workflow" || run.conclusion !== "success") throw new HttpError(409,"release_checks_pending");
+  if (commit.parents.length !== 1 || commit.parents[0].sha !== release.base) throw new HttpError(409,"release_changed");
+  if (head.object.sha !== sha) {
+    if (head.object.sha !== release.base) throw new HttpError(409,"release_changed");
+    const live = await fetch("https://overh3avennn-design.github.io/chinese-learning-platform/release.json", {
+      cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4000) });
+    if (!live.ok || (await live.json()).sha !== release.base) throw new HttpError(409,"live_base_unverified");
+    // Record intent first. Git rejects non-fast-forward changes and protected branch rules remain effective.
+    await store.saveConfig("release_promotion:" + id,{ sha,base:release.base },0,actor);
+    await client("/git/refs/heads/main","PATCH",{ sha,force:false });
+  }
+  return { state:"deploying",sha };
+}
+
+async function rollbackPreview(id,store) {
+  const prior = await store.getRelease(id);
+  if (!prior || prior.state !== "review") throw new HttpError(409,"release_not_ready");
+  const changes = prior.manifest.changes.map(c => {
+    if (c.create || Object.hasOwn(c.after,"audience") || Object.hasOwn(c.after,"access"))
+      throw new HttpError(409,"rollback_requires_editor");
+    const current = sourceFor(c.id);
+    if (!current || Object.keys(c.after).some(k => JSON.stringify(current[k] ?? null) !== JSON.stringify(c.after[k])))
+      throw new HttpError(409,"rollback_conflict");
+    return { id:c.id,before:c.after,after:c.before,revision:c.revision };
+  });
+  const spec = { catalogVersion,changes,restores:id };
+  return {...spec,digest:digest(spec)};
+}
+
 async function releases(req, actor, store, config, readJson) {
-  if (req.method === "GET") return { preview:await proposal(store), history:await store.releaseHistory() };
+  if (req.method === "GET") {
+    const rollback = req.query?.rollback;
+    if (rollback && !/^[a-f0-9-]{36}$/.test(rollback)) throw badRequest("invalid_release");
+    return { preview:rollback ? await rollbackPreview(rollback,store) : await proposal(store), history:await store.releaseHistory() };
+  }
   if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
   const input = readJson(req);
+  if (input.promote === true) {
+    if (!/^[a-f0-9-]{36}$/.test(input.id || "")) throw badRequest("invalid_release");
+    return promote(input.id,actor,store,config);
+  }
   if (!/^[a-f0-9-]{36}$/.test(input.id || "") || !/^[a-f0-9]{64}$/.test(input.digest || "")) throw badRequest("invalid_release");
   const existing = await store.getRelease(input.id);
   if (existing && (existing.actor !== actor || existing.digest !== input.digest)) throw new HttpError(409,"release_changed");
   if (existing && existing.state !== "queued") return { state:existing.state, run:existing.run };
-  const manifest = await proposal(store);
+  const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store);
   if (input.digest !== manifest.digest || !manifest.changes.length) throw new HttpError(409,"release_changed");
   const client = await github(config);
   const head = await client("/git/ref/heads/main");
@@ -87,6 +133,10 @@ async function releaseJob(body,store,config) {
   const state = await store.getAccountState(r.actor);
   if (state.status !== "active" || (r.actor !== config.adminOwnerId && state.role !== "publisher")) throw new HttpError(403,"publisher_denied");
   if (!["build","review","failed"].includes(body.step)) throw badRequest("invalid_step");
+  if (body.step === "review") {
+    if (!/^[a-f0-9]{40}$/.test(body.candidate || "") || r.run !== run) throw badRequest("invalid_candidate");
+    await store.saveConfig("release_candidate:" + body.id,body.candidate,0,r.actor);
+  }
   await store.advanceRelease(body.id,run,body.step);
   return body.step === "build" ? { base:r.base,manifest:r.manifest } : { recorded:true };
 }
