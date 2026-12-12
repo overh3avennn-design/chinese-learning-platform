@@ -60,6 +60,27 @@ async function attachFile(body,actor,store) {
   const patch = draft?.patch.create ? {create:{...item,files,access}} : {...draft?.patch,files,access};
   return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
 }
+async function setCover(body,actor,store) {
+  const { material,id,revision } = body;
+  if (!/^[a-z0-9-]{1,100}$/.test(material || "") || (id && !uuid.test(id)) ||
+    !Number.isSafeInteger(revision) || revision < 0) throw badRequest("invalid_attachment");
+  const draft = await store.getAdminDraft(material);
+  if (draft && draft.base !== catalogVersion) throw new HttpError(409,"catalog_changed");
+  const original = sourceFor(material) || draft?.patch.create;
+  if (!original) throw new HttpError(404,"not_found");
+  let coverAsset = null;
+  if (id) {
+    const upload = await store.getUpload(id);
+    if (!upload || upload.actor !== actor || upload.state !== "verified") throw new HttpError(409,"verification_required");
+    if (!["png","jpg","jpeg"].includes(upload.format) || upload.size > 2 * 1024 * 1024)
+      throw badRequest("invalid_cover");
+    coverAsset = {format:upload.format,size:upload.size,sha256:upload.sha256};
+  }
+  const cover = coverAsset ? null : original.cover;
+  const patch = draft?.patch.create ? {create:{...draft.patch.create,cover,coverAsset}} : {...draft?.patch,cover,coverAsset};
+  return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
+}
+
 async function detachFile(body,actor,store) {
   const { material,file,revision } = body;
   if (!/^[a-z0-9-]{1,100}$/.test(material || "") || !/^[a-z0-9-]{1,100}$/.test(file || "") ||
@@ -76,4 +97,4 @@ async function detachFile(body,actor,store) {
   const patch = draft?.patch.create ? {create:{...item,files,status}} : {...draft?.patch,files,status};
   return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
 }
-module.exports = {scanUpload,scanResult,attachFile,detachFile};
+module.exports = {scanUpload,scanResult,attachFile,detachFile,setCover};

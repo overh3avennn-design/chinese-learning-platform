@@ -220,6 +220,7 @@ function createApp(options) {
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());
         if (path === "/admin/v1/uploads/attach") return require("./admin-files").attachFile(readJson(req),id,store);
+        if (path === "/admin/v1/uploads/cover") return require("./admin-files").setCover(readJson(req),id,store);
         if (path === "/admin/v1/uploads/detach") return require("./admin-files").detachFile(readJson(req),id,store);
         const storage = require("./upload-storage").createUploadStorage(config.uploadCredentials);
         return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());

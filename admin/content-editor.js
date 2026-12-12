@@ -150,6 +150,21 @@ async function editMaterial(id) {
         } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
       }));
       workspace.append(box);
+      const coverBox = element("fieldset");
+      coverBox.append(element("legend","Обложка из проверенной загрузки"));
+      if (item.coverAsset) coverBox.append(element("p","Подготовлено изображение · SHA-256 " + item.coverAsset.sha256));
+      const coverUpload = field(coverBox,"ID загрузки PNG или JPEG до 2 МиБ",element("input"));
+      coverBox.append(button("Выбрать обложку",() => changeCover(coverUpload.value.trim())));
+      if (item.coverAsset) coverBox.append(button("Убрать загруженную обложку",() => changeCover("")));
+      async function changeCover(uploadId) {
+        if (!uploadId && !item.coverAsset) return;
+        if (!confirm(uploadId ? "Добавить изображение как публичную обложку следующего выпуска?" : "Убрать обложку из следующего выпуска?")) return;
+        try {
+          await adminApi("POST","/admin/v1/uploads/cover",{material:id,id:uploadId,revision});
+          if (generation === view) editMaterial(id);
+        } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+      }
+      workspace.append(coverBox);
     }
     if (item.requiresRebase) {
       workspace.prepend(element("p","Каталог обновился после начала редактирования. Сверьте текущие значения с черновиком."));

@@ -9,7 +9,7 @@ from urllib import request
 
 import library_catalog as catalog
 
-FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements", "audience", "files","access","levels","standards","tags","source","badge"}
+FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements", "audience", "files","access","levels","standards","tags","source","badge","coverAsset"}
 
 
 def edit_page(page, before, after):
@@ -121,7 +121,7 @@ def apply_manifest(document_path, manifest):
         for field, value in after.items():
             if record.get(field) != before[field]:
                 raise ValueError("Конфликт версий")
-            if field not in {"placements","files","levels","standards","tags"} and value is not None and (not isinstance(value, str) or len(value) > 12000 or "<" in value or ">" in value):
+            if field not in {"placements","files","levels","standards","tags","coverAsset"} and value is not None and (not isinstance(value, str) or len(value) > 12000 or "<" in value or ">" in value):
                 raise ValueError("Недопустимое значение поля")
         record.update(after)
     catalog.validate(document)

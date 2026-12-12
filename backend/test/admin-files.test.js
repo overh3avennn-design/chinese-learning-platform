@@ -31,3 +31,17 @@ test("detaching the only published file archives the material and preserves stor
   assert.deepEqual(patch,{files:[],status:"archived"});
   assert.equal(item.files.length,1);
 });
+test("an uploaded cover must be a verified image owned by the editor", async () => {
+  const {setCover} = require("../src/admin-files");
+  const material = require("../src/admin-library").inventory()[0].id;
+  const id = crypto.randomUUID();
+  const upload = {actor:"editor",format:"jpg",size:123,state:"quarantined",sha256:"a".repeat(64)};
+  let patch;
+  const store = {getUpload:async () => upload,getAdminDraft:async () => null,
+    saveAdminDraft:async (...args) => { patch=args[4]; }};
+  await assert.rejects(setCover({material,id,revision:0},"editor",store),{status:409});
+  upload.state = "verified";
+  await assert.rejects(setCover({material,id,revision:0},"other",store),{status:409});
+  await setCover({material,id,revision:0},"editor",store);
+  assert.deepEqual(patch,{cover:null,coverAsset:{format:"jpg",size:123,sha256:upload.sha256}});
+});

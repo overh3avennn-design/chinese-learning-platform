@@ -116,7 +116,7 @@ async function libraryAdmin(req, store, actor, readJson) {
       ? Object.entries(draft.patch.create).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
     const attachments = (draft?.patch.files || record.files || []).map(({id,format,size,checksum}) => ({id,format,size,checksum}));
-    return { id, attachments, lists, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
+    return { id, attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
       covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
@@ -133,6 +133,8 @@ async function libraryAdmin(req, store, actor, readJson) {
   for (const k of ["files","access"]) {
     if (draft?.patch[k] !== undefined && JSON.stringify(record[k]) !== JSON.stringify(draft.patch[k])) patch[k] = draft.patch[k];
   }
+  if (patch.cover) patch.coverAsset = null;
+  else if (draft?.patch.coverAsset !== undefined) patch.coverAsset = draft.patch.coverAsset;
   if (draft?.patch.audience && draft.patch.audience !== record.audience) patch.audience = draft.patch.audience;
   return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create && !sourceFor(id) ? { create:{ ...record,...patch } } : patch,draft?.base);
 }

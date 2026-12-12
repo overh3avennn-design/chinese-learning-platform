@@ -53,6 +53,11 @@ def validate(document):
         if r.get("cover"):
             cover = PurePosixPath(r["cover"])
             require(not cover.is_absolute() and ".." not in cover.parts and cover.parts and cover.parts[0] == "images", f"{mid}: обложка")
+        image = r.get("coverAsset")
+        if image is not None:
+            require(not r.get("cover") and set(image) == {"format","size","sha256"} and image["format"] in ("png","jpg","jpeg") and
+                    type(image["size"]) is int and 0 < image["size"] <= 2*1024*1024 and re.fullmatch(r"[a-f0-9]{64}", image["sha256"]),
+                    f"{mid}: непроверенная обложка")
         href = r.get("url")
         if href:
             require(r["access"] == "public" and urlsplit(href).scheme in ("http", "https")
@@ -99,6 +104,13 @@ def published(records):
     return [r for r in records if r["status"] == "published"]
 
 
+def material_cover(record, prefix=""):
+    asset = record.get("coverAsset")
+    if asset:
+        return "https://storage.yandexcloud.net/chineasy-public/catalog/" + asset["sha256"] + "." + asset["format"]
+    return prefix + record["cover"] if record.get("cover") else None
+
+
 def placements(records):
     sections = defaultdict(list)
     for r in published(records):
@@ -114,8 +126,8 @@ def items(entries):
     for p, r in entries:
         base = dict(label=p.get("title", r["title"]), desc=p.get("description", r["description"]),
                     type=p.get("badge", r.get("badge", "")))
-        if r.get("cover"):
-            base["preview"] = r["cover"]
+        if material_cover(r):
+            base["preview"] = material_cover(r)
         if r.get("url"):
             rows.append(dict(base, url=r["url"]))
         for f in r["files"]:
@@ -178,8 +190,8 @@ def projections(records):
                 film["privateFile"] = material["id"] + "/" + file["id"]
             else:
                 film["url"] = public_url(file)
-            if material.get("cover"):
-                film["preview"] = "../../" + material["cover"]
+            if material_cover(material):
+                film["preview"] = material_cover(material, "../../")
             films.append(film)
     return {"data/links.json": links, "data/private-materials.json": sorted(private),
             "data/films.json": films, "data/resources.json": resources(records),

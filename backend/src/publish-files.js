@@ -7,6 +7,13 @@ const types = {pdf:"application/pdf",mp4:"video/mp4",png:"image/png",jpg:"image/
 async function publishFiles(manifest,credentials,transport = fetch) {
   const planned = manifest.changes.flatMap(c => (c.after.files || []).filter(f => f.managed && f.storage &&
     !c.before.files?.some(previous => previous.id === f.id && previous.checksum?.value === f.checksum?.value)));
+  for (const change of manifest.changes) {
+    const asset = change.after.coverAsset;
+    if (!asset || asset.sha256 === change.before.coverAsset?.sha256) continue;
+    if (!["png","jpg","jpeg"].includes(asset.format) || asset.size > 2*1024*1024) throw new HttpError(422,"invalid_cover");
+    planned.push({size:asset.size,format:asset.format,checksum:{value:asset.sha256},
+      storage:{bucket:"chineasy-public",key:"catalog/" + asset.sha256 + "." + asset.format}});
+  }
   if (!planned.length) return;
   if (!credentials?.accessKeyId || !credentials.secretAccessKey) throw new HttpError(503,"publisher_storage_unconfigured");
   const host = "storage.yandexcloud.net";
