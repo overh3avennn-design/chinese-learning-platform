@@ -104,6 +104,19 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return { accepted: true };
       });
     },
+    resolveDeckReports(key,actor) {
+      return tx("resolveDeckReports",RW,async session => {
+        const params = {$deck:V.utf8(key)};
+        const [rows] = await run(session,`DECLARE $deck AS Utf8;
+          SELECT CAST(COUNT(*) AS Utf8) AS total FROM deck_reports WHERE deck=$deck;`,params);
+        const total = Number(rows[0].total);
+        if (total) {
+          await run(session,"DECLARE $deck AS Utf8; DELETE FROM deck_reports WHERE deck=$deck;",params);
+          await audit(session,actor,"resolve_deck_reports_" + total,key);
+        }
+        return {resolved:total};
+      });
+    },
     deckReports() {
       return tx("deckReports", RO, async session => {
         const [rows] = await run(session, "SELECT deck,reason,CAST(COUNT(*) AS Utf8) AS total FROM deck_reports GROUP BY deck,reason;");

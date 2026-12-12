@@ -16,7 +16,12 @@ async function deckRoute(req, store, actor, limits, publishers, readJson) {
     decks: publicDecks.map(d => ({ title: d.title, key: d.moderationKey, count: d.words.length, hidden: view.value.includes(d.moderationKey) })),
     reports: await store.deckReports() };
   if (req.method !== "PUT") throw new HttpError(405, "method_not_allowed");
-  const { key, hidden, revision } = readJson(req);
+  const body = readJson(req);
+  if (body.resolve === true) {
+    if (typeof body.key !== "string" || !/^[a-f0-9]{64}$/.test(body.key)) throw badRequest("invalid_decision");
+    return store.resolveDeckReports(body.key,actor);
+  }
+  const { key, hidden, revision } = body;
   if (!exists(key) || typeof hidden !== "boolean" || !Number.isSafeInteger(revision)) throw badRequest("invalid_decision");
   const next = new Set(view.value);
   if (hidden) next.add(key); else next.delete(key);

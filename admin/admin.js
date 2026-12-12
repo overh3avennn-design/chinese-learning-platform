@@ -347,11 +347,29 @@ function deckPanel() {
   return panel("Модерация публичных колод", "decks", data => {
     const view = generation;
     if (!data.decks.length) workspace.append(element("p","Публичных колод пока нет."));
+    const openReports = new Map();
+    for (const report of data.reports) {
+      if (!openReports.has(report.deck)) openReports.set(report.deck,[]);
+      openReports.get(report.deck).push(report);
+    }
+    function reportsFor(parent,key) {
+      const reports = openReports.get(key) || [];
+      if (!reports.length) return;
+      const reasons = { incorrect:"Ошибка в карточках",spam:"Спам",inappropriate:"Недопустимое содержание" };
+      for (const report of reports) parent.append(element("p","Жалобы · " + reasons[report.reason] + " · " + report.total));
+      parent.append(button("Закрыть рассмотренные жалобы",async () => {
+        if (!confirm("Закрыть жалобы на эту колоду?")) return;
+        try {
+          await adminApi("PUT","/admin/v1/decks",{key,resolve:true});
+          if (generation === view) deckPanel();
+        } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+      }));
+      openReports.delete(key);
+    }
     for (const deck of data.decks) {
       const row = element("article");
       row.append(element("h2",deck.title), element("p", deck.count + " карточек"));
-      for (const report of data.reports.filter(r => r.deck === deck.key))
-        row.append(element("p","Жалобы · " + report.reason + " · " + report.total));
+      reportsFor(row,deck.key);
       const label = deck.hidden ? "Вернуть в публичный каталог" : "Скрыть из публичного каталога";
       row.append(button(label,async () => {
         if (!confirm(label + "?")) return;
@@ -360,6 +378,12 @@ function deckPanel() {
           if (view === generation) deckPanel();
         } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
       }));
+      workspace.append(row);
+    }
+    for (const key of [...openReports.keys()]) {
+      const row = element("article");
+      row.append(element("h2","Колода отсутствует в текущей публичной выдаче"));
+      reportsFor(row,key);
       workspace.append(row);
     }
   });
