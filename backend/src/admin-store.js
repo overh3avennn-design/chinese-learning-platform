@@ -161,15 +161,26 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
       });
     },
     getAccountState: id => tx("accountState", RO, session => state(session, id)),
-    async listAccounts(query, after, ownerId) {
+    touchAccount(id, now) {
+      return tx("touchAccount",RW,async s => {
+        const key = {$id:V.utf8(id)};
+        const [recent] = await run(s,`DECLARE $id AS Utf8; DECLARE $since AS Timestamp;
+          SELECT user_id FROM account_activity WHERE user_id=$id AND seen>$since;`,
+          {...key,$since:V.timestamp(new Date(now - 300000))});
+        if (!recent.length) await run(s,`DECLARE $id AS Utf8; UPSERT INTO account_activity (user_id,seen) VALUES ($id,CurrentUtcTimestamp());`,key);
+      });
+    },
+    async listAccounts(query, after, ownerId, role, status) {
       return tx("listAccounts", RO, async session => {
-        const [rows] = await run(session, `DECLARE $q AS Utf8; DECLARE $after AS Utf8;
-          SELECT u.id AS id,u.name AS name,CAST(u.created_at AS Utf8) AS created,s.role AS role,s.status AS status,s.revision AS revision
+        const [rows] = await run(session, `DECLARE $q AS Utf8; DECLARE $after AS Utf8; DECLARE $role AS Utf8; DECLARE $status AS Utf8; DECLARE $owner AS Utf8;
+          SELECT CAST(a.seen AS Utf8) AS seen,u.id AS id,u.name AS name,CAST(u.created_at AS Utf8) AS created,s.role AS role,s.status AS status,s.revision AS revision
           FROM users AS u LEFT JOIN account_admin_state AS s ON u.id=s.user_id
-          WHERE u.id > $after AND ($q="" OR u.id=$q OR String::Contains(COALESCE(u.name,""),$q))
-          ORDER BY u.id LIMIT 41;`, { $q: V.utf8(query), $after: V.utf8(after) });
+          LEFT JOIN account_activity AS a ON u.id=a.user_id
+          WHERE ($status="" OR $status=COALESCE(s.status,"active")) AND ($role="" OR $role=IF(u.id=$owner,"owner",COALESCE(s.role,"member")))
+          AND u.id > $after AND ($q="" OR u.id=$q OR String::Contains(COALESCE(u.name,""),$q))
+          ORDER BY u.id LIMIT 41;`, { $q: V.utf8(query), $after: V.utf8(after),$owner:V.utf8(ownerId),$role:V.utf8(role),$status:V.utf8(status) });
         const items = rows.slice(0, 40).map(r => ({
-          id: r.id, name: r.name, created: r.created, role: r.id === ownerId ? "owner" : r.role || "member",
+          id: r.id, name: r.name, created: r.created, seen:r.seen || null, role: r.id === ownerId ? "owner" : r.role || "member",
           status: r.status || "active", revision: r.revision || 0
         }));
         return { items, next: rows.length > 40 ? items.at(-1).id : null };

@@ -112,7 +112,7 @@ async function library(search = "", filter = "", offset = 0) {
 Account.onChange(refresh);
 refresh();
 
-async function accounts(operator, q = "", after = "") {
+async function accounts(operator, q = "", after = "", roleFilter = "", statusFilter = "") {
   const view = ++generation;
   workspace.replaceChildren();
   statusLine.textContent = "Загрузка аккаунтов…";
@@ -120,16 +120,19 @@ async function accounts(operator, q = "", after = "") {
   const search = field(form, "Имя или ID пользователя", element("input"));
   search.value = q;
   form.append(element("button", "Найти"));
-  form.onsubmit = e => { e.preventDefault(); accounts(operator, search.value); };
+  const roleFilterInput = field(form,"Отбор по роли",choice([["","Все"],["owner","Владелец"],["member","Участник"],["editor","Редактор"],
+    ["observer","Наблюдатель"],["moderator","Модератор"],["publisher","Издатель"],["administrator","Администратор"]],roleFilter));
+  const statusFilterInput = field(form,"Отбор по статусу",choice([["","Все"],["active","Активные"],["blocked","Заблокированные"]],statusFilter));
+  form.onsubmit = e => { e.preventDefault(); accounts(operator, search.value,"",roleFilterInput.value,statusFilterInput.value); };
   workspace.append(form);
   try {
-    const data = await Account.api("GET", "/admin/v1/users?" + new URLSearchParams({ q, after }));
+    const data = await Account.api("GET", "/admin/v1/users?" + new URLSearchParams({ q, after,role:roleFilter,status:statusFilter }));
     if (view !== generation) return;
     statusLine.textContent = "Аккаунты · " + data.items.length + " на странице";
     for (const user of data.items) {
       const row = element("article");
       row.append(element("h2", user.name || user.id), element("small", user.id),
-        element("p", "Регистрация · " + user.created));
+        element("p", "Регистрация · " + user.created), element("p","Последняя активность · " + (user.seen || "нет наблюдений")));
       const role = field(row, "Роль", element("select"));
       const roles = { owner: "Владелец", member: "Участник", observer: "Наблюдатель", editor: "Редактор",
         moderator: "Модератор", publisher: "Издатель", administrator: "Администратор" };
@@ -155,7 +158,7 @@ async function accounts(operator, q = "", after = "") {
       }));
       workspace.append(row);
     }
-    if (data.next) workspace.append(button("Далее", () => accounts(operator, q, data.next)));
+    if (data.next) workspace.append(button("Далее", () => accounts(operator, q, data.next,roleFilter,statusFilter)));
   } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
 }
 
@@ -321,6 +324,7 @@ function aiSettings() {
       } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
     };
     workspace.append(form);
+    individualAILimit(workspace);
     for (const r of data.errors) workspace.append(element("p", r.error + " · " + r.total));
   });
 }
@@ -402,3 +406,30 @@ function releasesPanel(rollback) {
 }
 
 function displayValue(v) { return v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v); }
+
+function individualAILimit(parent) {
+  const box = element("fieldset");
+  box.append(element("legend","Индивидуальный месячный лимит"));
+  const user = field(box,"ID аккаунта",element("input"));
+  const output = element("div");
+  box.append(button("Найти лимит",async () => {
+    const id = user.value.trim();
+    const url = "/admin/v1/ai/limits/" + encodeURIComponent(id);
+    try {
+      const current = await Account.api("GET",url);
+      if (user.value.trim() !== id) return;
+      output.replaceChildren();
+      const limit = field(output,"Копейки · пустое поле возвращает общий лимит",element("input"));
+      limit.type = "number"; limit.min = 0; limit.value = current.value ?? "";
+      output.append(button("Сохранить лимит",async () => {
+        if (user.value.trim() !== id || !confirm("Изменить лимит выбранного аккаунта?")) return;
+        try {
+          await Account.api("PUT",url,{ revision:current.revision,confirmed:true,value:limit.value === "" ? null : limit.valueAsNumber });
+          output.textContent = "Лимит сохранён.";
+        } catch (e) { output.textContent = failure(e); }
+      }));
+    } catch (e) { output.textContent = failure(e); }
+  }),output);
+  user.oninput = () => output.replaceChildren();
+  parent.append(box);
+}

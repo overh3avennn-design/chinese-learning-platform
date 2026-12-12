@@ -6,9 +6,10 @@ async function accountAdmin(req, store, actor, ownerId, readJson) {
   const { path, method, query } = req;
   const root = "/admin/v1/users";
   if (path === root && method === "GET") {
-    const { q = "", after = "" } = query || {};
+    const { q = "", after = "", role = "", status = "" } = query || {};
     if (typeof q !== "string" || q.length > 100 || typeof after !== "string" || after.length > 80) throw badRequest("invalid_query");
-    return store.listAccounts(q.trim(), after, ownerId);
+    if ((role && ![...roles,"owner"].includes(role)) || (status && !["active","blocked"].includes(status))) throw badRequest("invalid_filter");
+    return store.listAccounts(q.trim(), after, ownerId,role,status);
   }
   const id = path.slice(root.length + 1);
   if (!path.startsWith(root + "/") || !/^[a-f0-9-]{36}$/.test(id)) throw new HttpError(404, "not_found");

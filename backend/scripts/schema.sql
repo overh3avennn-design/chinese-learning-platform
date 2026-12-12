@@ -151,3 +151,9 @@ CREATE TABLE IF NOT EXISTS admin_releases (
   created Timestamp,
   PRIMARY KEY (id)
 );
+
+CREATE TABLE IF NOT EXISTS account_activity (
+  user_id Utf8 NOT NULL,
+  seen Timestamp,
+  PRIMARY KEY (user_id)
+);

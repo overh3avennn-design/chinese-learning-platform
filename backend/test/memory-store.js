@@ -55,6 +55,7 @@ function createMemoryStore() {
       grants.set(ref + user, row);
       return row;
     },
+    async touchAccount() {},
     getConfig(name, value) { return { value, revision: 0 }; },
     async getAccountState() { return { role: "member", status: "active", revision: 0 }; },
     async getUser(id) {

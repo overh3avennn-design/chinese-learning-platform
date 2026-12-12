@@ -107,6 +107,7 @@ function createApp(options) {
   async function activeId(req) {
     const id = authUserId(req);
     await activeState(id);
+    await store.touchAccount(id,now());
     return id;
   }
 
@@ -162,6 +163,18 @@ function createApp(options) {
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path.startsWith("/admin/v1/ai/limits/") && ["owner","administrator"].includes(role)) {
+        const user = path.split("/").pop();
+        if (!/^[a-f0-9-]{36}$/.test(user) || !await store.getUser(user)) throw new HttpError(404,"user_not_found");
+        const name = "ai_limit:" + user;
+        if (m === "GET") return store.getConfig(name,null);
+        if (m === "PUT") {
+          const { value,revision,confirmed } = readJson(req);
+          if (!Number.isSafeInteger(revision) || revision < 0 || !confirmed || (value !== null &&
+            (!Number.isSafeInteger(value) || value < 0 || value > 1000000000))) throw badRequest("invalid_ai_limit");
+          return store.saveConfig(name,value,revision,id);
+        }
+      }
       if (path === "/admin/v1/ai" && ["owner","administrator"].includes(role)) {
         if (m === "GET") return { ...await store.getConfig("ai", ai.defaults), ...await store.aiSummary(new Date(now()).toISOString().slice(0,7)) };
         if (m === "PUT") {

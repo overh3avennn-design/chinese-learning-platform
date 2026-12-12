@@ -17,14 +17,16 @@ function createAIStore({ tx, run, RW, RO }) {
   return {
     reserveAI(id, subject, task, month, caps) {
       return tx("reserveAI", RW, async s => {
-        const [seen, configs] = await run(s, `DECLARE $id AS Utf8;
+        const [seen, configs] = await run(s, `DECLARE $id AS Utf8; DECLARE $limit AS Utf8;
           SELECT id FROM ai_reservations WHERE id=$id;
-          SELECT name,revision,value FROM platform_settings WHERE name IN ("ai","platform") ORDER BY name,revision DESC;`, { $id: V.utf8(id) });
+          SELECT name,revision,value FROM platform_settings WHERE name IN ("ai","platform",$limit) ORDER BY name,revision DESC;`, { $id: V.utf8(id),$limit:V.utf8("ai_limit:" + subject) });
         if (seen.length) throw new HttpError(409, "already_reserved");
         const config = name => JSON.parse(configs.find(r => r.name === name)?.value || "{}");
         const current = config("platform");
         if (current.ai === false || current.maintenance) throw new HttpError(503, "ai_disabled");
         const value = { ...defaults, ...config("ai") };
+        const override = configs.find(r => r.name === "ai_limit:" + subject);
+        if (override && JSON.parse(override.value) !== null) value.perUser = JSON.parse(override.value);
         const model = task === "notebook-cards" ? value.visionModel : value.model;
         const cap = caps[model];
         if (!cap || !Number.isSafeInteger(cap.kopecks) || cap.kopecks < 1 || !(Date.parse(cap.until) > Date.now()) ||
