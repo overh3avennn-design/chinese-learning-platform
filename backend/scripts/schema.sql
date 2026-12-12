@@ -132,3 +132,10 @@ CREATE TABLE IF NOT EXISTS deck_reports (
   reason Utf8,
   PRIMARY KEY (deck,actor)
 );
+
+CREATE TABLE IF NOT EXISTS admin_uploads (
+  id Utf8 NOT NULL,
+  revision Uint32,
+  value Utf8,
+  PRIMARY KEY (id)
+);

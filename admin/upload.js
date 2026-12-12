@@ -1,0 +1,66 @@
+"use strict";
+
+function uploadForm(parent) {
+  const box = document.createElement("form");
+  const file = field(box, "Файл для закрытой зоны приёма", element("input"));
+  file.type = "file";
+  file.required = true;
+  file.accept = ".pdf,.mp4,.jpg,.jpeg,.png,.docx,.pptx";
+  const send = element("button","Загрузить или продолжить");
+  const result = element("p");
+  result.setAttribute("role","status");
+  box.append(send,result);
+  parent.append(box);
+
+  box.onsubmit = async event => {
+    event.preventDefault();
+    const selected = file.files[0];
+    const account = Account.user()?.id;
+    if (!selected || !account) return;
+    const cache = "admin-upload:" + JSON.stringify([account, selected.name,selected.size,selected.lastModified]);
+    const id = sessionStorage.getItem(cache) || crypto.randomUUID();
+    sessionStorage.setItem(cache,id);
+    const call = (action, data) => {
+      if (Account.user()?.id !== account || !box.isConnected) throw new Error("interrupted");
+      return Account.api("POST","/admin/v1/uploads/" + action,{ ...data,id });
+    };
+    send.disabled = file.disabled = true;
+    try {
+      const session = await call("start",{ size:selected.size,format:selected.name.split(".").pop().toLowerCase() });
+      let direct = true;
+      for (let index = 0; index * session.partSize < selected.size; index++) {
+        const part = selected.slice(index * session.partSize,(index + 1) * session.partSize);
+        const bytes = new Uint8Array(await part.arrayBuffer());
+        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+        const sum = Array.from(hash,b => b.toString(16).padStart(2,"0")).join("");
+        result.textContent = "Проверка части " + (index + 1) + " из " + Math.ceil(selected.size / session.partSize);
+        if (index < session.parts.length) {
+          if (session.parts[index] !== sum) throw new Error("file_changed");
+          continue;
+        }
+        if (direct) {
+          const permit = await call("url",{ index,sum });
+          try {
+            const response = await fetch(permit.url,{ method:"PUT",body:part,credentials:"omit",redirect:"error",signal:AbortSignal.timeout(20000) });
+            if (!response.ok) throw new Error("direct_failed");
+          } catch { direct = false; }
+        }
+        if (!direct) {
+          for (let start = 0; start < bytes.length; start += session.blockSize) {
+            const block = bytes.subarray(start,start + session.blockSize);
+            let str = "";
+            for (let pos = 0; pos < block.length; pos += 8192) str += String.fromCharCode(...block.subarray(pos,pos+8192));
+            await call("block",{ index,sum,block:start / session.blockSize,bytes:btoa(str) });
+          }
+        }
+        await call("verify",{ index,sum,relay:!direct });
+      }
+      await call("finish",{});
+      sessionStorage.removeItem(cache);
+      result.textContent = "Файл помещён в закрытую зону. ID загрузки — " + id;
+    } catch (err) {
+      result.textContent = err.message === "file_changed" ? "Содержимое файла изменилось. Выберите первоначальную версию." :
+        "Загрузка прервана. Можно выбрать тот же файл и продолжить. " + (err.code || "");
+    } finally { send.disabled = file.disabled = false; }
+  };
+}

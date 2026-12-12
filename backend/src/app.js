@@ -184,6 +184,10 @@ function createApp(options) {
         const end = new Date(now());
         return store.metrics(new Date(+end - days * 86400000), end);
       }
+      if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
+        const storage = require("./upload-storage").createUploadStorage(config.uploadCredentials);
+        return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());
+      }
       if (path.startsWith("/admin/v1/storage") && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/storage" && m === "GET") return insights.storageInventory();
         if (path === "/admin/v1/storage/check" && m === "POST") {

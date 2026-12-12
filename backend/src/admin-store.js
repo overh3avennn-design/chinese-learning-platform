@@ -17,6 +17,23 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    getUpload(id) {
+      return tx("getUpload", RO, async s => {
+        const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT value FROM admin_uploads WHERE id=$id;", { $id: V.utf8(id) });
+        return rows[0] ? JSON.parse(rows[0].value) : null;
+      });
+    },
+    saveUpload(value, expected) {
+      return tx("saveUpload", RW, async s => {
+        const key = { $id: V.utf8(value.id) };
+        const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT revision FROM admin_uploads WHERE id=$id;", key);
+        if ((rows[0]?.revision || 0) !== expected) throw new HttpError(409, "upload_changed");
+        await run(s, `DECLARE $id AS Utf8; DECLARE $rev AS Uint32; DECLARE $value AS Utf8;
+          UPSERT INTO admin_uploads (id,revision,value) VALUES ($id,$rev,$value);`,
+          { ...key, $rev: V.uint32(expected + 1), $value: V.utf8(JSON.stringify({ ...value, revision: expected + 1 })) });
+        if (!expected || value.state === "quarantined") await audit(s, value.actor, "upload_" + value.state, value.id);
+      });
+    },
     reportDeck(key, actor, reason) {
       return tx("reportDeck", RW, async session => {
         await run(session, `DECLARE $deck AS Utf8; DECLARE $actor AS Utf8; DECLARE $reason AS Utf8;

@@ -139,6 +139,8 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           AI_PRICE_CAPS: ${{ vars.AI_PRICE_CAPS }}
           AI_SERVICE_KEY: ${{ secrets.AI_SERVICE_KEY }}
+          UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
+          UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
           ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
@@ -154,6 +156,9 @@ jobs:
           # запятую, поэтому несколько id — через «|».
           PUBLISHERS=$(printf '%s' "$PUBLISHER_TELEGRAM_IDS" | tr -c '0-9' '|' | tr -s '|' | sed 's/^|//; s/|$//')
           ENV_VARS="TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
+          if [[ -n "$UPLOAD_KEY_ID" && -n "$UPLOAD_SECRET_KEY" ]]; then
+            ENV_VARS="$ENV_VARS,UPLOAD_KEY_ID=$UPLOAD_KEY_ID,UPLOAD_SECRET_KEY=$UPLOAD_SECRET_KEY"
+          fi
           if [[ -n "$AI_SERVICE_KEY" ]]; then
             [[ "$AI_SERVICE_KEY" =~ ^[a-zA-Z0-9_-]{32,100}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,AI_SERVICE_KEY=$AI_SERVICE_KEY"
