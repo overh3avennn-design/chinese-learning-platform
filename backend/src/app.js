@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const confirmation = require("./admin-confirm");
 const decks = require("./admin-decks");
 const ai = require("./admin-ai");
 const platform = require("./admin-settings");
@@ -163,6 +164,9 @@ function createApp(options) {
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/confirm" && m === "POST")
+        return confirmation.issue(id,role,readJson(req),config.jwtSecret,now());
+      if (confirmation.rolesFor(m,path)) confirmation.check(id,role,{method:m,path},readJson(req),config.jwtSecret,now());
       if (path.startsWith("/admin/v1/ai/limits/") && ["owner","administrator"].includes(role)) {
         const user = path.split("/").pop();
         if (!/^[a-f0-9-]{36}$/.test(user) || !await store.getUser(user)) throw new HttpError(404,"user_not_found");

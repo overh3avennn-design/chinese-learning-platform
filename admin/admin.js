@@ -26,7 +26,7 @@ async function refresh() {
   statusLine.textContent = "Для входа выберите аккаунт Chineasy.";
   if (!Account.user()) return;
   try {
-    const {role} = await Account.api("GET", "/admin/v1/session");
+    const {role} = await adminApi("GET", "/admin/v1/session");
     if (request !== generation) return;
     nav.hidden = menu.hidden = false;
     nav.replaceChildren();
@@ -46,6 +46,15 @@ async function refresh() {
     if (request === generation) statusLine.textContent = error.status === 403
       ? "У аккаунта нет административных прав." : "Не удалось проверить сессию. Обновите страницу для повторной попытки.";
   }
+}
+
+async function adminApi(method,path,body) {
+  const protectedWrite = method === "PUT" && (path.startsWith("/admin/v1/access/") || path.startsWith("/admin/v1/users/") ||
+    path.startsWith("/admin/v1/ai") || path === "/admin/v1/settings" || path === "/admin/v1/decks") ||
+    method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/attach"].includes(path);
+  if (!protectedWrite) return Account.api(method,path,body);
+  const { token } = await Account.api("POST","/admin/v1/confirm",{method,target:path,payload:body});
+  return Account.api(method,path,{...body,confirmation:token});
 }
 
 function element(tag, text) {
@@ -91,7 +100,7 @@ async function library(search = "", filter = "", offset = 0) {
   workspace.append(button("Новый материал",() => createContent("material")),button("Страницы, серии и официальные колоды",structurePanel),form);
   try {
     const params = new URLSearchParams({ q: search, status: filter, offset });
-    const data = await Account.api("GET", materialsUrl + "?" + params);
+    const data = await adminApi("GET", materialsUrl + "?" + params);
     if (generation !== current) return;
     statusLine.textContent = "Материалов по запросу — " + data.total;
     const table = element("table");
@@ -126,7 +135,7 @@ async function accounts(operator, q = "", after = "", roleFilter = "", statusFil
   form.onsubmit = e => { e.preventDefault(); accounts(operator, search.value,"",roleFilterInput.value,statusFilterInput.value); };
   workspace.append(form);
   try {
-    const data = await Account.api("GET", "/admin/v1/users?" + new URLSearchParams({ q, after,role:roleFilter,status:statusFilter }));
+    const data = await adminApi("GET", "/admin/v1/users?" + new URLSearchParams({ q, after,role:roleFilter,status:statusFilter }));
     if (view !== generation) return;
     statusLine.textContent = "Аккаунты · " + data.items.length + " на странице";
     for (const user of data.items) {
@@ -150,7 +159,7 @@ async function accounts(operator, q = "", after = "", roleFilter = "", statusFil
       if (!role.disabled) row.append(button("Применить", async () => {
         if (!confirm("Изменить права аккаунта " + (user.name || user.id) + "?")) return;
         try {
-          const saved = await Account.api("PUT", "/admin/v1/users/" + user.id, { role: role.value,
+          const saved = await adminApi("PUT", "/admin/v1/users/" + user.id, { role: role.value,
             status: active.checked ? "active" : "blocked", revision: user.revision, confirm: user.id });
           user.revision = saved.revision;
           if (view === generation) statusLine.textContent = "Права сохранены.";
@@ -167,7 +176,7 @@ async function accessPanel() {
   workspace.replaceChildren();
   statusLine.textContent = "Права на закрытые документы";
   try {
-    const { files, metadata } = await Account.api("GET", "/admin/v1/access");
+    const { files, metadata } = await adminApi("GET", "/admin/v1/access");
     if (generation !== view) return;
     const form = element("form");
     const file = field(form, "Вложение", element("select"));
@@ -186,14 +195,14 @@ async function accessPanel() {
       const url = "/admin/v1/access/" + file.value;
       const uid = user.value.trim();
       try {
-        const grant = await Account.api("GET", url + "?user=" + encodeURIComponent(uid));
+        const grant = await adminApi("GET", url + "?user=" + encodeURIComponent(uid));
         if (generation !== view || version !== seq) return;
         result.append(element("p", grant.allowed ? "Скачивание разрешено." : "Скачивание закрыто."));
         const label = grant.allowed ? "Отозвать разрешение" : "Выдать разрешение";
         result.append(button(label, async () => {
           if (!confirm(label + " для выбранного аккаунта?")) return;
           try {
-            await Account.api("PUT", url, { user: uid, revision: grant.revision, allowed: !grant.allowed });
+            await adminApi("PUT", url, { user: uid, revision: grant.revision, allowed: !grant.allowed });
             if (generation === view && version === seq) form.requestSubmit();
           } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
         }));
@@ -207,7 +216,7 @@ async function panel(title, endpoint, render) {
   workspace.replaceChildren();
   statusLine.textContent = "Загрузка…";
   try {
-    const data = await Account.api("GET", "/admin/v1/" + endpoint);
+    const data = await adminApi("GET", "/admin/v1/" + endpoint);
     if (generation !== view) return;
     statusLine.textContent = title;
     render(data);
@@ -252,7 +261,7 @@ function storage() {
         const output = element("p");
         card.append(button("Проверить ссылку", async () => {
           try {
-            const result = await Account.api("POST", "/admin/v1/storage/check", { material: row.material, index: row.index });
+            const result = await adminApi("POST", "/admin/v1/storage/check", { material: row.material, index: row.index });
             output.textContent = result.ok ? "Проверка пройдена" : "Требуется проверка · " + (result.http || "сеть");
           } catch (err) { output.textContent = failure(err); }
         }), output);
@@ -290,7 +299,7 @@ function platformSettings() {
     async function apply(value) {
       if (!confirm("Применить настройки ко всей платформе?")) return;
       try {
-        await Account.api("PUT", "/admin/v1/settings", { value, revision: data.revision, confirmed: true });
+        await adminApi("PUT", "/admin/v1/settings", { value, revision: data.revision, confirmed: true });
         if (generation === view) platformSettings();
       } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
     }
@@ -319,7 +328,7 @@ function aiSettings() {
       if (!confirm("Изменить конфигурацию и лимиты расходов ИИ?")) return;
       try {
         const value = Object.fromEntries(Object.entries(inputs).map(([k,input]) => [k,input.type === "number" ? input.valueAsNumber : input.value]));
-        await Account.api("PUT", "/admin/v1/ai", { revision: data.revision, value, confirmed: true });
+        await adminApi("PUT", "/admin/v1/ai", { revision: data.revision, value, confirmed: true });
         if (generation === view) aiSettings();
       } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
     };
@@ -342,7 +351,7 @@ function deckPanel() {
       row.append(button(label,async () => {
         if (!confirm(label + "?")) return;
         try {
-          await Account.api("PUT","/admin/v1/decks",{ key:deck.key,hidden:!deck.hidden,revision:data.revision });
+          await adminApi("PUT","/admin/v1/decks",{ key:deck.key,hidden:!deck.hidden,revision:data.revision });
           if (view === generation) deckPanel();
         } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
       }));
@@ -369,7 +378,7 @@ function releasesPanel(rollback) {
       workspace.append(button("Подготовить выпуск в GitHub Actions",async () => {
         if (!confirm("Передать показанные правки в ветку выпуска и создать запрос на слияние?")) return;
         try {
-          await Account.api("POST","/admin/v1/releases",{ id,digest:preview.digest,rollback:target });
+          await adminApi("POST","/admin/v1/releases",{ id,digest:preview.digest,rollback:target });
           if (view === generation) releasesPanel();
         } catch (e) { if (view === generation) statusLine.textContent = e.code === "release_not_configured" ?
           "Не настроено серверное подключение GitHub App." : failure(e); }
@@ -385,7 +394,7 @@ function releasesPanel(rollback) {
       }
       if (item.promotion) row.append(button("Сверить версию сайта и API",async () => {
         try {
-          const live = await Account.api("GET","/admin/v1/releases?verify=" + item.id);
+          const live = await adminApi("GET","/admin/v1/releases?verify=" + item.id);
           statusLine.textContent = "Публикация подтверждена · " + live.sha.slice(0,7);
         } catch { statusLine.textContent = "Совпадение версий сайта и API пока не подтверждено."; }
       }));
@@ -393,7 +402,7 @@ function releasesPanel(rollback) {
         row.append(button("Опубликовать проверенную версию",async () => {
           if (!confirm("Продвинуть проверенный выпуск в main и на Pages?")) return;
           try {
-            await Account.api("POST","/admin/v1/releases",{id:item.id,promote:true});
+            await adminApi("POST","/admin/v1/releases",{id:item.id,promote:true});
             statusLine.textContent = "Выпуск принят. Идёт проверка выкладки.";
           } catch (e) { statusLine.textContent = e.code === "production_approval_required" ?
             "Публикация ожидает согласования защиты production." : failure(e); }
@@ -416,7 +425,7 @@ function individualAILimit(parent) {
     const id = user.value.trim();
     const url = "/admin/v1/ai/limits/" + encodeURIComponent(id);
     try {
-      const current = await Account.api("GET",url);
+      const current = await adminApi("GET",url);
       if (user.value.trim() !== id) return;
       output.replaceChildren();
       const limit = field(output,"Копейки · пустое поле возвращает общий лимит",element("input"));
@@ -424,7 +433,7 @@ function individualAILimit(parent) {
       output.append(button("Сохранить лимит",async () => {
         if (user.value.trim() !== id || !confirm("Изменить лимит выбранного аккаунта?")) return;
         try {
-          await Account.api("PUT",url,{ revision:current.revision,confirmed:true,value:limit.value === "" ? null : limit.valueAsNumber });
+          await adminApi("PUT",url,{ revision:current.revision,confirmed:true,value:limit.value === "" ? null : limit.valueAsNumber });
           output.textContent = "Лимит сохранён.";
         } catch (e) { output.textContent = failure(e); }
       }));

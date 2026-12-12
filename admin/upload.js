@@ -22,7 +22,7 @@ function uploadForm(parent) {
     sessionStorage.setItem(cache,id);
     const call = (action, data) => {
       if (Account.user()?.id !== account || !box.isConnected) throw new Error("interrupted");
-      return Account.api("POST","/admin/v1/uploads/" + action,{ ...data,id });
+      return adminApi("POST","/admin/v1/uploads/" + action,{ ...data,id });
     };
     send.disabled = file.disabled = true;
     try {
@@ -73,7 +73,7 @@ function bucketInventoryControls(parent) {
     const run = button("Измерить " + bucket,async () => {
       run.disabled = true;
       try {
-        const part = await Account.api("GET","/admin/v1/storage/buckets?" + new URLSearchParams({bucket,cursor}));
+        const part = await adminApi("GET","/admin/v1/storage/buckets?" + new URLSearchParams({bucket,cursor}));
         bytes += part.bytes; count += part.count;
         result.textContent = bucket + " · " + count + " объектов · " + bytes.toLocaleString("ru") + " байт · " +
           (part.next ? "частичный результат" : part.checked);
@@ -97,7 +97,7 @@ function scanControls(parent,id = "") {
   const message = element("p");
   section.append(button("Проверить или узнать результат",async () => {
     try {
-      const r = await Account.api("POST","/admin/v1/uploads/scan",{ id:upload.value.trim() });
+      const r = await adminApi("POST","/admin/v1/uploads/scan",{ id:upload.value.trim() });
       message.textContent = r.state === "verified" ? "Проверено · SHA-256 " + r.sha256 :
         "Проверка выполняется. Повторите запрос для просмотра результата.";
     } catch (e) { message.textContent = e.code === "scanner_unconfigured" ? "Изолированный проверяющий обработчик ещё не подключён." : failure(e); }

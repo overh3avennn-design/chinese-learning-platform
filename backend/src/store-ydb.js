@@ -197,7 +197,7 @@ function createYdbStore(getDriver,ownerId) {
             { $id: TypedValues.utf8(id) });
           if (states[0]?.status === "blocked") throw new HttpError(403, "account_blocked");
         }
-        if (owner?.id === ownerId && owner.id !== userId) throw new HttpError(409,"owner_merge_denied");
+        if (owner && owner.id === ownerId && owner.id !== userId) throw new HttpError(409,"owner_merge_denied");
         const action = decideLink(current, owner, identity);
         if (action === "none") return { user: current, merged: false };
         const p = identity.provider;

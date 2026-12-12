@@ -417,9 +417,14 @@ test("owner grants and revokes an indexed document for an existing reader", asyn
   const url = "/admin/v1/access/" + ref;
   const input = { user: reader.user.id, revision: 0, allowed: true };
   assert.equal((await call("PUT", url, input, reader.token)).status, 403);
-  assert.equal((await call("PUT", url, input, owner.token)).status, 200);
+  async function confirmed(payload) {
+    const permit = await call("POST","/admin/v1/confirm",{method:"PUT",target:url,payload},owner.token);
+    return call("PUT",url,{...payload,confirmation:permit.data.token},owner.token);
+  }
+  assert.equal((await call("PUT",url,input,owner.token)).status,409);
+  assert.equal((await confirmed(input)).status, 200);
   assert.equal((await call("POST", "/library/" + ref, { download: true }, reader.token)).status, 200);
   config.library.grants = { [ref]: [reader.user.id] };
-  assert.equal((await call("PUT", url, { ...input, revision: 1, allowed: false }, owner.token)).status, 200);
+  assert.equal((await confirmed({ ...input, revision: 1, allowed: false })).status, 200);
   assert.equal((await call("POST", "/library/" + ref, {}, reader.token)).status, 403);
 });

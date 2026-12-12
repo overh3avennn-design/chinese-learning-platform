@@ -40,7 +40,7 @@ function listEditor(form, label, rows, columns) {
 async function createContent(kind) {
   const view = generation;
   try {
-    const {id} = await Account.api("POST",materialsUrl,{ id:crypto.randomUUID(),kind });
+    const {id} = await adminApi("POST",materialsUrl,{ id:crypto.randomUUID(),kind });
     if (view === generation) editMaterial(id);
   } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
 }
@@ -59,7 +59,7 @@ async function editMaterial(id) {
   statusLine.textContent = "Открываем редактор…";
   try {
     const url = materialsUrl + "/" + encodeURIComponent(id);
-    const item = await Account.api("GET",url);
+    const item = await adminApi("GET",url);
     if (generation !== view) return;
     let revision = item.draft?.revision ?? 0;
     const values = { ...item.fields,...item.draft?.patch };
@@ -113,7 +113,7 @@ async function editMaterial(id) {
       box.append(button("Добавить к черновику",async () => {
         if (!confirm("Прикрепить проверенный файл с выбранным доступом? Сохраните изменения формы перед добавлением.")) return;
         try {
-          await Account.api("POST","/admin/v1/uploads/attach",{ material:id,id:upload.value.trim(),access:visibility.value,revision });
+          await adminApi("POST","/admin/v1/uploads/attach",{ material:id,id:upload.value.trim(),access:visibility.value,revision });
           if (generation === view) editMaterial(id);
         } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
       }));
@@ -129,7 +129,7 @@ async function editMaterial(id) {
       if (item.requiresRebase && !confirm("Применить проверенные различия к текущей версии каталога?")) return;
       save.disabled = true;
       try {
-        const result = await Account.api("PUT",url,{ base:item.base,revision,fields:fields(),rebaseFrom:item.requiresRebase ? item.draft.base : undefined });
+        const result = await adminApi("PUT",url,{ base:item.base,revision,fields:fields(),rebaseFrom:item.requiresRebase ? item.draft.base : undefined });
         if (generation === view) {
           revision = result.revision;
           item.requiresRebase = false;
@@ -149,7 +149,7 @@ function accessPolicyControls(file, metadata) {
     if (!ref) return;
     const url = "/admin/v1/access/" + ref;
     try {
-      const policy = await Account.api("GET", url + "?policy=true");
+      const policy = await adminApi("GET", url + "?policy=true");
       if (ref !== file.value || !box.isConnected) return;
       const options = [["individual","По индивидуальным разрешениям"],["registered","Всем активным аккаунтам"]];
       const mode = field(box,"Режим в следующем выпуске",choice(options,policy.proposed));
@@ -157,7 +157,7 @@ function accessPolicyControls(file, metadata) {
       box.append(button("Сохранить политику в черновик",async () => {
         if (!confirm("Изменить доступ ко всем вложениям материала в следующем выпуске?")) return;
         try {
-          await Account.api("PUT",url,{ policy:true,audience:mode.value,revision:policy.revision,confirmed:true });
+          await adminApi("PUT",url,{ policy:true,audience:mode.value,revision:policy.revision,confirmed:true });
           await render();
         } catch (e) { box.append(element("p",failure(e))); }
       }));
