@@ -36,6 +36,7 @@ permissions:
   contents: read
 
 env:
+  RUNTIME_IAM_REVIEWED: ${{ vars.RUNTIME_IAM_REVIEWED }}
   RUNTIME_SA_ID: ${{ vars.RUNTIME_SA_ID }}
   GATEWAY_SA_ID: ${{ vars.GATEWAY_SA_ID }}
   DB_NAME: chinese-db
@@ -92,6 +93,7 @@ jobs:
           yc config set folder-id "$YC_FOLDER_ID"
           SA_ID=$(jq -r .service_account_id "$RUNNER_TEMP/sa-key.json")
           if [[ "${{ inputs.only_check }}" != true ]]; then
+            [[ "$RUNTIME_IAM_REVIEWED" == true ]] || { echo "Проверьте эффективные права runtime и gateway"; exit 1; }
             [[ "$RUNTIME_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$GATEWAY_SA_ID" =~ ^[a-z0-9]{12,32}$ ]]
             [[ "$RUNTIME_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$RUNTIME_SA_ID" ]]
           fi
