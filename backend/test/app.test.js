@@ -384,3 +384,16 @@ test("закрытый файл: JWT и явное разрешение на о�
   assert.equal(allowed.headers["Cache-Control"], "no-store");
   assert.equal((await call("POST", "/library/missing/main", {}, reader.token)).status, 403);
 });
+
+test("admin session requires configured owner, signed session and existing account", async () => {
+  const config = { botToken: TOKEN, jwtSecret: crypto.randomBytes(48).toString("base64") };
+  const { call, tg } = setup({ config });
+  const a = (await tg(100)).data;
+  const b = (await tg(101)).data;
+  const route = "/admin/v1/session";
+  assert.equal((await call("GET", route)).status, 401);
+  assert.equal((await call("GET", route, {}, a.token)).status, 403);
+  config.adminOwnerId = a.user.id;
+  assert.equal((await call("GET", route, { role: "owner" }, b.token)).status, 403);
+  assert.equal((await call("GET", route, {}, a.token)).data.role, "owner");
+});

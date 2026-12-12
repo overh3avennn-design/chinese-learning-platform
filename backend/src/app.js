@@ -119,6 +119,14 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path.startsWith("/admin/v1/")) {
+      const id = authUserId(req);
+      if (!config.adminOwnerId || id !== config.adminOwnerId) throw new HttpError(403, "admin_denied");
+      if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/session" && m === "GET") return { role: "owner" };
+      throw new HttpError(404, "not_found");
+    }
+
     let auth = /^\/auth\/(link\/)?([a-z-]+)$/.exec(path);
     if (auth) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");

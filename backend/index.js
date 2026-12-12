@@ -50,6 +50,7 @@ async function getDriver() {
 const app = createApp({
   store: createYdbStore(getDriver),
   config: {
+    adminOwnerId: process.env.ADMIN_OWNER_ID,
     library: {
       bindings: JSON.parse(Buffer.from(process.env.LIBRARY_BINDINGS_B64 || "", "base64").toString() || "{}"),
       grants: JSON.parse(Buffer.from(process.env.LIBRARY_GRANTS_B64 || "", "base64").toString() || "{}"),

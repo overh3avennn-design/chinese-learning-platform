@@ -136,6 +136,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
           LIBRARY_GRANTS: ${{ secrets.LIBRARY_GRANTS }}
@@ -150,6 +151,10 @@ jobs:
           # запятую, поэтому несколько id — через «|».
           PUBLISHERS=$(printf '%s' "$PUBLISHER_TELEGRAM_IDS" | tr -c '0-9' '|' | tr -s '|' | sed 's/^|//; s/|$//')
           ENV_VARS="TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
+          if [[ -n "$ADMIN_OWNER_ID" ]]; then
+            [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1
+            ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
+          fi
           for name in LIBRARY_BINDINGS LIBRARY_GRANTS; do
             if [ -n "${!name}" ]; then
               encoded=$(printf '%s' "${!name}" | base64 -w0)

@@ -56,3 +56,20 @@ CREATE TABLE IF NOT EXISTS chat_history (
   data Utf8,
   PRIMARY KEY (user_id)
 );
+
+CREATE TABLE IF NOT EXISTS admin_drafts (
+  id Utf8 NOT NULL,
+  base_sha Utf8,
+  revision Uint32,
+  patch Utf8,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit (
+  event_id Utf8 NOT NULL,
+  actor Utf8,
+  action Utf8,
+  target Utf8,
+  created_at Timestamp,
+  PRIMARY KEY (event_id)
+);

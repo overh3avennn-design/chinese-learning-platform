@@ -1,0 +1,10 @@
+body { margin: 0; font-family: var(--font); color: var(--text); background: var(--bg); }
+header, main { max-width: 1440px; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 4rem); }
+header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); }
+nav { width: 14rem; flex-shrink: 0; }
+main { display: flex; gap: 3rem; }
+section { flex: 1; min-width: 0; }
+input, textarea, select, button { font: inherit; max-width: 100%; }
+button { cursor: pointer; padding: .5rem; }
+label, textarea, nav a { display: block; margin-block: .6rem; }
+@media (max-width: 760px) { main { display: block; } nav { width: 100%; } }
