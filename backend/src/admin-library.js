@@ -99,8 +99,8 @@ async function libraryAdmin(req, store, actor, readJson) {
     const differs = draft && draft.base !== catalogVersion && (draft.patch.create
       ? Object.entries(draft.patch.create).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
-    return { id, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: record.access,
-      covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => k !== "audience")) } : null };
+    return { id, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
+      covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
   const { base, revision, fields: input, rebaseFrom } = readJson(req);
@@ -111,7 +111,11 @@ async function libraryAdmin(req, store, actor, readJson) {
     const applied = Object.entries(delta).every(([k,v]) => JSON.stringify(record[k] ?? null) === JSON.stringify(v));
     if (!applied && (rebaseFrom !== draft.base || Object.hasOwn(delta,"audience"))) throw new HttpError(409,"catalog_changed");
   }
-  const patch = patchFor(record,input);
+  const effective = { ...record,files:draft?.patch.files || record.files,access:draft?.patch.access || record.access };
+  const patch = patchFor(effective,input);
+  for (const k of ["files","access"]) {
+    if (draft?.patch[k] !== undefined && JSON.stringify(record[k]) !== JSON.stringify(draft.patch[k])) patch[k] = draft.patch[k];
+  }
   if (draft?.patch.audience && draft.patch.audience !== record.audience) patch.audience = draft.patch.audience;
   return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create && !sourceFor(id) ? { create:{ ...record,...patch } } : patch,draft?.base);
 }

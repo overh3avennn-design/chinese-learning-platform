@@ -50,9 +50,17 @@ async function getDriver() {
 const app = createApp({
   store: createYdbStore(getDriver),
   config: {
+    invokeScanner: /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
+      const result = await fetch("https://functions.yandexcloud.net/" + process.env.SCANNER_FUNCTION_ID + "?integration=async", {
+        method:"POST",headers:{ Authorization:"Bearer " + auth.token,"Content-Type":"application/json" },
+        body:JSON.stringify(task),redirect:"error",signal:AbortSignal.timeout(6000)
+      });
+      if (result.status !== 202) throw new Error("scan dispatch failed");
+    } : null,
     deployedSha: process.env.DEPLOYED_SHA,
     enablePromotion: process.env.APPROVED_PAGES_RELEASES === "true",
     releaseApp: JSON.parse(Buffer.from(process.env.RELEASE_APP_B64 || "", "base64").toString() || "{}"),
+    publisherCredentials: {accessKeyId:process.env.STORAGE_PUBLISH_ID,secretAccessKey:process.env.STORAGE_PUBLISH_SECRET},
     inventoryCredentials: { accessKeyId: process.env.INVENTORY_KEY_ID, secretAccessKey: process.env.INVENTORY_SECRET_KEY },
     uploadCredentials: { accessKeyId: process.env.UPLOAD_KEY_ID, secretAccessKey: process.env.UPLOAD_SECRET_KEY },
     aiPriceCaps: JSON.parse(Buffer.from(process.env.AI_PRICE_CAPS_B64 || "", "base64").toString() || "{}"),

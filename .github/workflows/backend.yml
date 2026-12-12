@@ -147,6 +147,9 @@ jobs:
           UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
           APPROVED_PAGES_RELEASES: ${{ vars.APPROVED_PAGES_RELEASES }}
           RELEASE_APP: ${{ secrets.RELEASE_APP }}
+          SCANNER_FUNCTION_ID: ${{ vars.SCANNER_FUNCTION_ID }}
+          STORAGE_PUBLISH_ID: ${{ secrets.STORAGE_PUBLISH_ID }}
+          STORAGE_PUBLISH_SECRET: ${{ secrets.STORAGE_PUBLISH_SECRET }}
           ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
@@ -165,12 +168,19 @@ jobs:
           if [[ -n "$INVENTORY_KEY_ID" && -n "$INVENTORY_SECRET_KEY" ]]; then
             ENV_VARS="$ENV_VARS,INVENTORY_KEY_ID=$INVENTORY_KEY_ID,INVENTORY_SECRET_KEY=$INVENTORY_SECRET_KEY"
           fi
+          if [[ -n "$STORAGE_PUBLISH_ID" && -n "$STORAGE_PUBLISH_SECRET" ]]; then
+            ENV_VARS="$ENV_VARS,STORAGE_PUBLISH_ID=$STORAGE_PUBLISH_ID,STORAGE_PUBLISH_SECRET=$STORAGE_PUBLISH_SECRET"
+          fi
           if [[ -n "$UPLOAD_KEY_ID" && -n "$UPLOAD_SECRET_KEY" ]]; then
             ENV_VARS="$ENV_VARS,UPLOAD_KEY_ID=$UPLOAD_KEY_ID,UPLOAD_SECRET_KEY=$UPLOAD_SECRET_KEY"
           fi
           if [[ -n "$AI_SERVICE_KEY" ]]; then
             [[ "$AI_SERVICE_KEY" =~ ^[a-zA-Z0-9_-]{32,100}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,AI_SERVICE_KEY=$AI_SERVICE_KEY"
+          fi
+          if [[ -n "$SCANNER_FUNCTION_ID" ]]; then
+            [[ "$SCANNER_FUNCTION_ID" =~ ^[a-z0-9]{12,32}$ ]] || exit 1
+            ENV_VARS="$ENV_VARS,SCANNER_FUNCTION_ID=$SCANNER_FUNCTION_ID"
           fi
           if [[ -n "$ADMIN_OWNER_ID" ]]; then
             [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1

@@ -1,0 +1,63 @@
+"use strict";
+const crypto = require("node:crypto");
+const { signToken,verifyToken } = require("./jwt");
+const { HttpError,badRequest } = require("./errors");
+const { sourceFor,catalogVersion } = require("./admin-library");
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const scanKey = secret => crypto.createHmac("sha256",secret).update("upload-scan-v1").digest("hex");
+
+async function scanUpload(body, actor, store, config, now) {
+  if (!uuid.test(body.id || "")) throw badRequest("invalid_upload_id");
+  const u = await store.getUpload(body.id);
+  if (!u || u.actor !== actor) throw new HttpError(404,"upload_not_found");
+  if (u.state === "verified") return {state:u.state,sha256:u.sha256};
+  if (u.state === "scanning" && now < u.started + 900000) return {state:u.state};
+  if (!["quarantined","scanning","rejected"].includes(u.state)) throw new HttpError(409,"upload_not_complete");
+  if (!config.invokeScanner) throw new HttpError(503,"scanner_unconfigured");
+  const nonce = crypto.randomUUID();
+  await store.saveUpload({...u,state:"scanning",nonce,started:now},u.revision);
+  const ticket = signToken(u.id + "/" + nonce,scanKey(config.jwtSecret),{now,ttl:900});
+  try {
+    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),token:ticket.token});
+  } catch {
+    // An ambiguous network error can mean the scanner accepted the job. Keep its valid lease.
+    throw new HttpError(503,"scanner_dispatch_unconfirmed");
+  }
+  return {state:"scanning"};
+}
+
+async function scanResult(body,store,config,now) {
+  const sub = verifyToken(body.token,scanKey(config.jwtSecret),{now}).sub;
+  const [id,nonce] = sub.split("/");
+  if (!uuid.test(id) || id !== body.id) throw new HttpError(403,"scan_denied");
+  const u = await store.getUpload(id);
+  if (!u || u.nonce !== nonce) throw new HttpError(409,"scan_replaced");
+  if (u.state !== "scanning") return {recorded:true};
+  if (body.rejected !== true && !/^[a-f0-9]{64}$/.test(body.sha256 || "")) throw badRequest("invalid_scan");
+  await store.saveUpload({...u,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
+  return {recorded:true};
+}
+
+async function attachFile(body,actor,store) {
+  const { material,id,access,revision } = body;
+  if (!uuid.test(id || "") || !/^[a-z0-9-]{1,100}$/.test(material || "") ||
+    !["public","private"].includes(access) || !Number.isSafeInteger(revision) || revision<0)
+    throw badRequest("invalid_attachment");
+  const u = await store.getUpload(id);
+  if (!u || u.actor !== actor || u.state !== "verified") throw new HttpError(409,"verification_required");
+  const draft = await store.getAdminDraft(material);
+  if (draft && draft.base !== catalogVersion) throw new HttpError(409,"catalog_changed");
+  const original = sourceFor(material) || draft?.patch.create;
+  if (!original) throw new HttpError(404,"not_found");
+  const item = {...original,...(draft?.patch.create || draft?.patch)};
+  if (item.url || (item.files.length && item.access !== access)) throw new HttpError(409,"mixed_access");
+  const fileId = "file-" + u.sha256.slice(0,20);
+  const files = item.files.filter(f => f.id !== fileId);
+  const file = { id:fileId,format:u.format,size:u.size,managed:true,checksum:{algorithm:"sha256",value:u.sha256},
+    path:"library/materials/" + material + "/" + fileId + "." + u.format };
+  if (access === "public") file.storage = { bucket:"chineasy-public",key:"catalog/" + u.sha256 + "." + u.format };
+  files.push(file);
+  const patch = draft?.patch.create ? {create:{...item,files,access}} : {...draft?.patch,files,access};
+  return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
+}
+module.exports = {scanUpload,scanResult,attachFile};

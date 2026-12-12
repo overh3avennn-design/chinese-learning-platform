@@ -70,7 +70,7 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         await run(s, `DECLARE $id AS Utf8; DECLARE $rev AS Uint32; DECLARE $value AS Utf8;
           UPSERT INTO admin_uploads (id,revision,value) VALUES ($id,$rev,$value);`,
           { ...key, $rev: V.uint32(expected + 1), $value: V.utf8(JSON.stringify({ ...value, revision: expected + 1 })) });
-        if (!expected || value.state === "quarantined") await audit(s, value.actor, "upload_" + value.state, value.id);
+        if (!expected || ["quarantined","scanning","verified","rejected"].includes(value.state)) await audit(s, value.actor, "upload_" + value.state, value.id);
       });
     },
     reportDeck(key, actor, reason) {

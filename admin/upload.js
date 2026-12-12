@@ -88,3 +88,19 @@ function bucketInventoryControls(parent) {
     parent.append(row);
   }
 }
+
+function scanControls(parent,id = "") {
+  const section = element("fieldset");
+  section.append(element("legend","Проверка содержимого"));
+  const upload = field(section,"ID закрытой загрузки",element("input"));
+  upload.value = id;
+  const message = element("p");
+  section.append(button("Проверить или узнать результат",async () => {
+    try {
+      const r = await Account.api("POST","/admin/v1/uploads/scan",{ id:upload.value.trim() });
+      message.textContent = r.state === "verified" ? "Проверено · SHA-256 " + r.sha256 :
+        "Проверка выполняется. Повторите запрос для просмотра результата.";
+    } catch (e) { message.textContent = e.code === "scanner_unconfigured" ? "Изолированный проверяющий обработчик ещё не подключён." : failure(e); }
+  }),message);
+  parent.append(section);
+}

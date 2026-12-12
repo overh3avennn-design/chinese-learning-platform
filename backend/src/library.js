@@ -7,7 +7,8 @@ const { HttpError } = require("./errors");
 // Bindings and per-file grants exist only in the Function environment.
 function libraryFile(ref, userId, download, config, override) {
   const file = files[ref];
-  const binding = config.bindings?.[ref];
+  const binding = file?.managed && file.checksum.algorithm === "sha256" && /^[a-f0-9]{64}$/.test(file.checksum.value)
+    ? { bucket:"chineasy-private",key:"verified/" + file.checksum.value + "." + file.format } : config.bindings?.[ref];
   const users = config.grants?.[ref];
   if (!file || !binding || !(override ?? (file.audience === "registered" || (Array.isArray(users) && users.includes(userId))))) {
     throw new HttpError(403, "library_access_denied");

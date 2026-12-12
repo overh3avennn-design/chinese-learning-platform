@@ -163,6 +163,8 @@ def projections(records):
             if r["access"] == "private":
                 private.append(f["path"])
                 server[r["id"] + "/" + f["id"]] = dict(size=f["size"], checksum=f["checksum"], format=f["format"])
+                if f.get("managed"):
+                    server[r["id"] + "/" + f["id"]]["managed"] = True
                 if r.get("audience") == "registered":
                     server[r["id"] + "/" + f["id"]]["audience"] = "registered"
             elif public_url(f) and not f["path"].startswith("films/"):

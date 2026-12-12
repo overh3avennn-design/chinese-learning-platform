@@ -77,6 +77,7 @@ async function promote(id,actor,store,config) {
     if (!live.ok || (await live.json()).sha !== release.base) throw new HttpError(409,"live_base_unverified");
     // Record intent first. Git rejects non-fast-forward changes and protected branch rules remain effective.
     await store.saveConfig("release_promotion:" + id,{ sha,base:release.base },0,actor);
+    await require("./publish-files").publishFiles(release.manifest,config.publisherCredentials);
     await client("/git/refs/heads/main","PATCH",{ sha,force:false });
   }
   return { state:"deploying",sha };

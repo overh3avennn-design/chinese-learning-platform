@@ -9,7 +9,7 @@ from urllib import request
 
 import library_catalog as catalog
 
-FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements", "audience"}
+FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements", "audience", "files","access"}
 
 
 def edit_page(page, before, after):
@@ -68,6 +68,22 @@ def edit_deck(root, change):
         index.write_text(index_text[:match.start(1)] + json.dumps(names, indent=2) + index_text[match.end(1):])
 
 
+def check_attachments(files,old,access):
+    import re
+    if files[:len(old)] != old:
+        raise ValueError("Замена опубликованных байтов требует отдельного выпуска")
+    for f in files[len(old):]:
+        sha = f["checksum"]["value"]
+        if not f.get("managed") or f["checksum"]["algorithm"]!="sha256" or not re.fullmatch(r"[a-f0-9]{64}",sha):
+            raise ValueError("Вложение не прошло облачную проверку")
+        if f["format"] not in {"pdf","mp4","docx","pptx","jpg","jpeg","png"}:
+            raise ValueError("Формат закрыт")
+        if access=="public" and f.get("storage")!={"bucket":"chineasy-public","key":"catalog/"+sha+"."+f["format"]}:
+            raise ValueError("Неизвестный публичный объект")
+        if access=="private" and f.get("storage"):
+            raise ValueError("Закрытая привязка попала в Git")
+
+
 def apply_manifest(document_path, manifest):
     original = document_path.read_bytes()
     if hashlib.sha256(original).hexdigest() != manifest["catalogVersion"]:
@@ -87,17 +103,22 @@ def apply_manifest(document_path, manifest):
             edit_page(document["textbookPages"][key[5:]], before, after)
             continue
         if change.get("create"):
-            if key in by_id or key != after["id"] or after["files"] or after["access"] != "public":
+            if key in by_id or key != after["id"] or after["access"] not in {"public","private"}:
                 raise ValueError("Недопустимое создание материала")
+            check_attachments(after.get("files",[]),[],after["access"])
             document["materials"].append(after)
             continue
         if set(after) - FIELDS or set(before) != set(after):
             raise ValueError("Недопустимая операция")
         record = by_id[key]
+        if "files" in after:
+            check_attachments(after["files"],record["files"],after.get("access",record["access"]))
+        if "access" in after and after["access"] != record["access"] and record["files"]:
+            raise ValueError("Смена доступа требует проверки прежних URL")
         for field, value in after.items():
             if record.get(field) != before[field]:
                 raise ValueError("Конфликт версий")
-            if field != "placements" and value is not None and (not isinstance(value, str) or len(value) > 12000 or "<" in value or ">" in value):
+            if field not in {"placements","files"} and value is not None and (not isinstance(value, str) or len(value) > 12000 or "<" in value or ">" in value):
                 raise ValueError("Недопустимое значение поля")
         record.update(after)
     catalog.validate(document)

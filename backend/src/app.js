@@ -136,6 +136,7 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/internal/upload-result" && m === "POST") return require("./admin-files").scanResult(readJson(req),store,config,now());
     if (path === "/internal/release" && m === "POST") return require("./admin-releases").releaseJob(readJson(req),store,config);
     if (path === "/ai/ticket" && m === "POST") return ai.identityTicket(await activeId(req), config, now());
     if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
@@ -188,6 +189,8 @@ function createApp(options) {
         return store.metrics(new Date(+end - days * 86400000), end);
       }
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());
+        if (path === "/admin/v1/uploads/attach") return require("./admin-files").attachFile(readJson(req),id,store);
         const storage = require("./upload-storage").createUploadStorage(config.uploadCredentials);
         return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());
       }

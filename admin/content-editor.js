@@ -104,6 +104,21 @@ async function editMaterial(id) {
     form.append(save);
     workspace.append(form,element("h3","Предпросмотр"),preview);
     statusLine.textContent = revision ? "Черновик · версия " + revision : "Редактирование";
+    if (!item.id.includes(":")) {
+      const box = element("fieldset");
+      box.append(element("legend","Прикрепить проверенный файл"));
+      const upload = field(box,"ID загрузки",element("input"));
+      const visibility = field(box,"Доступ к материалу",choice([["private","Закрытый"],["public","Публичный"]],item.fileCount ? item.access : "private"));
+      visibility.disabled = Boolean(item.fileCount);
+      box.append(button("Добавить к черновику",async () => {
+        if (!confirm("Прикрепить проверенный файл с выбранным доступом? Сохраните изменения формы перед добавлением.")) return;
+        try {
+          await Account.api("POST","/admin/v1/uploads/attach",{ material:id,id:upload.value.trim(),access:visibility.value,revision });
+          if (generation === view) editMaterial(id);
+        } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+      }));
+      workspace.append(box);
+    }
     if (item.requiresRebase) {
       workspace.prepend(element("p","Каталог обновился после начала редактирования. Сверьте текущие значения с черновиком."));
       for (const [k,v] of Object.entries(item.draft.patch)) workspace.append(element("p",k + " · опубликовано: " + displayValue(item.fields[k]) + " · черновик: " + displayValue(v)));
