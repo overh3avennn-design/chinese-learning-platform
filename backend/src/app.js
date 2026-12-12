@@ -200,16 +200,22 @@ function createApp(options) {
       if (path === "/admin/v1/health" && m === "GET") return insights.health({ fetcher:options.healthFetch, store, deployedSha:config.deployedSha });
       if (path === "/admin/v1/overview" && m === "GET") {
         const rows = inventory();
-        const actions = ["owner", "administrator"].includes(role) ? await store.recentAudit() : [];
-        const saved = store.countOpenDrafts ? await store.countOpenDrafts() : null;
+        const [actions,saved,registrations,release] = await Promise.all([
+          ["owner","administrator"].includes(role) && store.recentAudit ? store.recentAudit().catch(() => []) : [],
+          store.countOpenDrafts?.().catch(() => null),
+          store.registrationCount?.(new Date(now() - 7 * 86400000)).catch(() => null),
+          store.latestRelease?.().catch(() => null)
+        ]);
         return { published:rows.filter(r => r.status === "published").length,
-          drafts:rows.filter(r => r.status === "draft").length, saved, actions };
+          drafts:rows.filter(r => r.status === "draft").length,saved,registrations,release,actions };
       }
       if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
         const days = Number(req.query?.days || 7);
         if (![1,7,30].includes(days)) throw badRequest("invalid_range");
         const end = new Date(now());
-        return store.metrics(new Date(+end - days * 86400000), end);
+        const result = await store.metrics(new Date(+end - days * 86400000),end);
+        const titles = new Map(inventory().map(row => [row.id,row.title]));
+        return {...result,popular:result.popular.map(row => ({...row,title:titles.get(row.material) || null}))};
       }
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());

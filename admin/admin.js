@@ -29,19 +29,25 @@ async function refresh() {
     const {role} = await adminApi("GET", "/admin/v1/session");
     if (request !== generation) return;
     nav.hidden = menu.hidden = false;
-    nav.replaceChildren();
-    if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
-    if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
-    if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
-    if (["owner","administrator"].includes(role)) nav.append(button("Настройки платформы", platformSettings));
-    if (["owner","administrator"].includes(role)) nav.append(button("AI-помощник", aiSettings));
-    if (["owner","moderator"].includes(role)) nav.append(button("Карточки и колоды", deckPanel));
-    if (["owner","publisher"].includes(role)) nav.append(button("Публикации и история", releasesPanel));
-    nav.prepend(button("Обзор", overview));
-    nav.append(button("Состояние системы", systemHealth));
-    if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
-    if (["owner","editor"].includes(role)) nav.append(button("Object Storage", storage));
-    await overview();
+    const canEdit = ["owner","editor"].includes(role);
+    const canAdminister = ["owner","administrator"].includes(role);
+    const canPublish = ["owner","publisher"].includes(role);
+    const openOverview = () => overview(role);
+    const sections = [
+      ["Обзор",openOverview,true],
+      ["Библиотека",library,canEdit],
+      ["Пользователи",() => accounts(role),canAdminister],
+      ["Управление доступом",accessPanel,canAdminister],
+      ["Аналитика",analytics,["owner","observer","administrator"].includes(role)],
+      ["AI-помощник",aiSettings,canAdminister],
+      ["Карточки и колоды",deckPanel,["owner","moderator"].includes(role)],
+      ["Object Storage",storage,canEdit],
+      ["Публикации и история",releasesPanel,canPublish],
+      ["Состояние системы",systemHealth,true],
+      ["Настройки платформы",platformSettings,canAdminister]
+    ];
+    nav.replaceChildren(...sections.filter(([, , visible]) => visible).map(([label,open]) => button(label,() => open())));
+    await openOverview();
   } catch (error) {
     if (request === generation) statusLine.textContent = error.status === 403
       ? "У аккаунта нет административных прав." : "Не удалось проверить сессию. Обновите страницу для повторной попытки.";
@@ -228,10 +234,17 @@ async function panel(title, endpoint, render) {
   } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
 }
 
-function overview() {
+function overview(role) {
   return panel("Обзор платформы", "overview", data => {
     workspace.append(element("p", "Опубликовано материалов · " + data.published),
       element("p", "Черновики в каталоге · " + data.drafts));
+    if (data.registrations != null) workspace.append(element("p","Регистрации за 7 дней · " + data.registrations));
+    if (data.release) workspace.append(element("p","Последний выпуск · " + data.release.state + " · " + data.release.created));
+    const actions = element("div");
+    actions.className = "quick-actions";
+    if (["owner","editor"].includes(role)) actions.append(button("Новый материал",() => createContent("material")),button("Проверить файлы",storage));
+    if (["owner","publisher"].includes(role)) actions.append(button("Открыть выпуски",() => releasesPanel()));
+    if (actions.children.length) workspace.append(actions);
     if (data.saved != null) workspace.append(element("p","Сохранённые правки к выпуску · " + data.saved));
     if (data.actions.length) workspace.append(element("h2", "Последние действия"));
     for (const row of data.actions) workspace.append(element("p", row.recorded + " · " + row.action + " · " + row.target));
@@ -244,7 +257,7 @@ function analytics(days = 7) {
       element("p", "Вернулись из предыдущего периода · " + data.returned + " из " + data.cohort));
     for (const row of data.counts) workspace.append(element("p", (({page:"Просмотры страниц",download_click:"Переходы к файлам",document_delivery:"Закрытые документы, выданные через API"}[row.kind] || row.kind)) + " · " + row.total));
     if (data.popular.length) workspace.append(element("h2", "Популярные материалы"));
-    for (const row of data.popular) workspace.append(element("p", row.material + " · " + row.total));
+    for (const row of data.popular) workspace.append(element("p", (row.title || row.material) + " · " + row.total));
   });
 }
 function storage() {

@@ -24,3 +24,4 @@ article, #workspace p, #workspace summary { overflow-wrap: anywhere; }
   nav:not(.open) { display: none; }
   section, article, form { width: 100%; box-sizing: border-box; }
 }
+.quick-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

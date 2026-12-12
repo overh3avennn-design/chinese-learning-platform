@@ -24,6 +24,19 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return rows[0].ciphertext;
       });
     },
+    registrationCount(since) {
+      return tx("registrationCount",RO,async s => {
+        const [rows] = await run(s,`DECLARE $since AS Timestamp;
+          SELECT CAST(COUNT(*) AS Utf8) AS total FROM users WHERE created_at >= $since;`,{$since:V.timestamp(since)});
+        return Number(rows[0].total);
+      });
+    },
+    latestRelease() {
+      return tx("latestRelease",RO,async s => {
+        const [rows] = await run(s,`SELECT state,CAST(created AS Utf8) AS created FROM admin_releases ORDER BY created DESC LIMIT 1;`);
+        return rows[0] || null;
+      });
+    },
     countOpenDrafts() {
       return tx("countOpenDrafts",RO,async s => {
         const base = require("./admin-library").catalogVersion;
