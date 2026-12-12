@@ -23,10 +23,22 @@ def record(records, mid):
     return next((r for r in records if r["id"] == mid), None)
 
 
-def prepare(mid, work):
-    material = record(catalog.load(), mid)
+def prepare(mid, work, reuse_private=None, archive=()):
+    records = catalog.load()
+    material = record(records, mid)
     catalog.require(material and material["status"] == "draft" and material["files"],
                     "Требуется черновик с файлами")
+    location = None
+    if reuse_private:
+        catalog.require(material["access"] == "private" and len(material["files"]) == 1,
+                        "Повторно использовать можно один закрытый файл")
+        location = read(catalog.PRIVATE_BINDINGS).get(reuse_private)
+        catalog.require(location and location["bucket"] == BUCKETS["private"],
+                        "Не найдена привязка к закрытому объекту")
+    for previous in archive:
+        item = record(records, previous)
+        catalog.require(item and item["status"] == "published" and item["access"] == material["access"],
+                        "Заменять можно опубликованный материал с тем же типом доступа")
     path = work / "queue.json"
     old = read(path) if path.exists() else {}
     previous_keys = {row["file"]: row["key"] for row in old.get("rows", [])} if (
@@ -34,14 +46,16 @@ def prepare(mid, work):
     rows = []
     for file in material["files"]:
         key = file.get("storage", {}).get("key", f"materials/{mid}/{file['id']}.{file['format']}")
-        if material["access"] == "private":
+        if location:
+            key = location["key"]
+        elif material["access"] == "private":
             key = previous_keys.get(file["id"], f"materials/{uuid4().hex}.{file['format']}")
         item = storage.Material(file["path"], "", key, material["access"])
         catalog.require(Path(key).suffix in storage.MIMES and Path(key).suffix == "." + file["format"],
                         "Неподдерживаемый тип файла")
         digest = storage.inspect(item, catalog.ROOT / item.local)
         rows.append(dict(file=file["id"], key=key, **digest))
-    storage.save_json(work / "queue.json", dict(material=material, rows=rows))
+    storage.save_json(path, dict(material=material, rows=rows, reuse_private=reuse_private, archive=list(archive)))
 
 
 def publish(queue, results):
@@ -65,11 +79,29 @@ def publish(queue, results):
         else:
             bindings[current["id"] + "/" + file["id"]] = location
         file.update(size=result["size"], checksum=dict(algorithm="sha256", value=result["sha256"]))
-    current.update(status="published", updated=date.today().isoformat())
+    today = date.today().isoformat()
+    for previous in queue.get("archive", []):
+        item = record(document["materials"], previous)
+        catalog.require(item and item["status"] == "published" and item["access"] == current["access"],
+                        "Заменяемый материал изменился, подготовьте очередь заново")
+        item.update(status="archived", updated=today)
+    current.update(status="published", updated=today)
     catalog.validate(document)
     if current["access"] == "private":
         storage.save_json(catalog.PRIVATE_BINDINGS, bindings)
     storage.save_json(catalog.CATALOG, document)
+
+
+def verify_private_reuse(client, ref, item, expected, temp):
+    bucket = BUCKETS["private"]
+    binding = read(catalog.PRIVATE_BINDINGS).get(ref)
+    catalog.require(binding == dict(bucket=bucket, key=item.key), "Привязка изменилась")
+    target = temp / "verified.docx"
+    client.call("get-object", "--bucket", bucket, "--key", item.key, str(target))
+    catalog.require(storage.digests(target) == expected, "Содержимое закрытого объекта отличается от вложения")
+    status, _ = storage.anonymous(storage.object_url(bucket, item.key))
+    catalog.require(status in storage.DENIED, "Закрытый объект доступен без авторизации")
+    return dict(expected, status="already_verified", anonymous_http=status)
 
 
 def run(mid, work):
@@ -91,20 +123,27 @@ def run(mid, work):
         wait(print)
         try:
             s3 = storage.Storage("chineasy")
-            objects = {kind: s3.list(bucket) for kind, bucket in BUCKETS.items()}
-            sizes = defaultdict(list)
-            for kind, entries in objects.items():
-                for key, meta in entries.items():
-                    sizes[meta["Size"]].append((kind, key))
             with tempfile.TemporaryDirectory() as directory:
                 temp = Path(directory)
-                if access == "private":
-                    storage.access_probe(s3, BUCKETS[access], temp, public=False)
+                reuse_private = queue.get("reuse_private")
+                if not reuse_private:
+                    objects = {kind: s3.list(bucket) for kind, bucket in BUCKETS.items()}
+                    sizes = defaultdict(list)
+                    for kind, entries in objects.items():
+                        for key, meta in entries.items():
+                            sizes[meta["Size"]].append((kind, key))
+                    if access == "private":
+                        storage.access_probe(s3, BUCKETS[access], temp, public=False)
                 for file, row in zip(material["files"], queue["rows"], strict=True):
                     item = storage.Material(file["path"], "", row["key"], access)
                     expected = storage.inspect(item, catalog.ROOT / item.local)
                     catalog.require(all(row[k] == v for k,v in expected.items()), "Локальный файл изменился")
-                    result = storage.transfer(s3, BUCKETS, objects, sizes, item, {}, temp, reuse_only=True)
+                    if reuse_private:
+                        catalog.require(access == "private" and len(material["files"]) == 1,
+                                        "Очередь повторного использования должна содержать один закрытый файл")
+                        result = verify_private_reuse(s3, reuse_private, item, expected, temp)
+                    else:
+                        result = storage.transfer(s3, BUCKETS, objects, sizes, item, {}, temp, reuse_only=True)
                     results[file["id"]] = result
                     storage.save_json(work / "progress.json", results)
             publish(queue, results)
@@ -120,12 +159,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["prepare", "run"])
     parser.add_argument("id")
+    parser.add_argument("--reuse-private", metavar="MATERIAL/FILE", help="проверить уже загруженный закрытый объект")
+    parser.add_argument("--archive", action="append", default=[], metavar="MATERIAL",
+                        help="архивировать заменяемый материал после сверки")
     args = parser.parse_args()
+    if args.command == "run" and (args.reuse_private or args.archive):
+        parser.error("--reuse-private и --archive задаются при подготовке очереди")
     catalog.require(catalog.ID.fullmatch(args.id), "Некорректный ID")
     work = storage.OUT / "catalog" / args.id
     work.mkdir(parents=True, exist_ok=True)
     with catalog.write_lock():
-        (prepare if args.command == "prepare" else run)(args.id, work)
+        if args.command == "prepare":
+            prepare(args.id, work, args.reuse_private, args.archive)
+        else:
+            run(args.id, work)
 
 
 if __name__ == "__main__":

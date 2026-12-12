@@ -85,6 +85,57 @@ class CatalogTests(unittest.TestCase):
             self.assertIn('id="time-to-learn-chinese"', school)
             self.assertEqual(school.count('<li class="row mat">'), 9)
 
+    def test_verified_private_replacement_archives_old_materials(self):
+        import shutil
+        from unittest.mock import Mock
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "materials.json"
+            bindings = root / "bindings.json"
+            current = dict(title="Билеты", description="", category="textbooks", subcategory="materials",
+                           levels=[], standards=[], author=None, source=None, tags=[], cover=None,
+                           added="2020-01-01", updated="2020-01-01", access="private",
+                           placements=[dict(section="library/textbooks/materials.html#2", order=0)])
+            records = []
+            for mid in ("old", "other", "replacement"):
+                file = dict(id="main", format="docx", path=f"library/{mid}.docx")
+                local = root / file["path"]
+                local.parent.mkdir(exist_ok=True)
+                if mid == "replacement":
+                    shutil.copyfile(root / "library/old.docx", local)
+                else:
+                    with zipfile.ZipFile(local, "w") as archive:
+                        archive.writestr("word/document.xml", mid)
+                digest = storage.digests(local)
+                file.update(size=digest["size"], checksum=dict(algorithm="sha256", value=digest["sha256"]))
+                records.append(dict(current, id=mid, status="draft" if mid == "replacement" else "published",
+                                    files=[file]))
+            storage.save_json(path, dict(version=1, materials=records))
+            binding = dict(bucket=resume.BUCKETS["private"], key="fixture.docx")
+            storage.save_json(bindings, {"old/main": binding})
+            s3 = Mock()
+            s3.call.side_effect = lambda *args: shutil.copyfile(root / "library/old.docx", args[-1])
+            with patch.object(catalog, "ROOT", root), patch.object(catalog, "CATALOG", path), \
+                    patch.object(catalog, "PRIVATE_BINDINGS", bindings), patch.object(resume, "wait"), \
+                    patch.object(storage, "Storage", return_value=s3), patch.object(pages, "main") as generate, \
+                    patch.object(storage, "anonymous", return_value=(200, {})) as anonymous:
+                resume.prepare("replacement", root, "old/main", ("old", "other"))
+                before = path.read_bytes()
+                with self.assertRaisesRegex(ValueError, "без авторизации"):
+                    resume.run("replacement", root)
+                self.assertEqual(path.read_bytes(), before)
+                generate.assert_not_called()
+                anonymous.return_value = (403, {})
+                resume.run("replacement", root)
+                self.assertEqual([r["status"] for r in catalog.load()], ["archived", "archived", "published"])
+                self.assertEqual(resume.read(bindings), {"old/main": binding, "replacement/main": binding})
+                self.assertEqual(list(catalog.projections(catalog.load())["backend/src/library-files.json"]),
+                                 ["replacement/main"])
+                self.assertEqual([call.args[0] for call in s3.call.call_args_list], ["get-object", "get-object"])
+                generate.assert_called_once_with([])
+
     def test_existing_object_is_reused(self):
         from unittest.mock import Mock
         with tempfile.TemporaryDirectory() as directory:

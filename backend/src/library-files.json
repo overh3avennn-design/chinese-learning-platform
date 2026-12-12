@@ -1,17 +1,9 @@
 {
-  "c88c2e55-27c6-5f41-8965-cc927cbe1c92/main": {
+  "exam-tickets-2026-s2/main": {
     "size": 23750,
     "checksum": {
-      "algorithm": "md5",
-      "value": "43dfa961a5e66d550f3ac57c63665fbe"
-    },
-    "format": "docx"
-  },
-  "776b12a2-b15d-547e-8f81-452c20c9215f/main": {
-    "size": 10333,
-    "checksum": {
-      "algorithm": "md5",
-      "value": "19a7e6c1e3fa8d28db2fa7b6e3996248"
+      "algorithm": "sha256",
+      "value": "e2d3f8163d7f61a1098eca624460f1991a77852dce3fa2b8ce391921a28b66a5"
     },
     "format": "docx"
   }

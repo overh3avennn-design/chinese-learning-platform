@@ -7071,9 +7071,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-12",
       "access": "private",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "main",
@@ -7095,6 +7095,42 @@
       "badge": "DOCX"
     },
     {
+      "id": "exam-tickets-2026-s2",
+      "title": "Билеты — 2 семестр, 2026",
+      "description": "Комплект билетов второго семестра 2026 года.",
+      "category": "textbooks",
+      "subcategory": "materials",
+      "levels": [],
+      "standards": [],
+      "author": null,
+      "source": "bilety_2_sem_2026.docx",
+      "cover": null,
+      "tags": [],
+      "added": "2026-12-12",
+      "updated": "2026-12-12",
+      "access": "private",
+      "status": "published",
+      "files": [
+        {
+          "id": "main",
+          "format": "docx",
+          "path": "library/textbooks/exam-tickets-2026-s2-replacement.docx",
+          "size": 23750,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "e2d3f8163d7f61a1098eca624460f1991a77852dce3fa2b8ce391921a28b66a5"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "library/textbooks/materials.html#2",
+          "order": 0
+        }
+      ],
+      "badge": "DOCX"
+    },
+    {
       "id": "776b12a2-b15d-547e-8f81-452c20c9215f",
       "title": "Билеты — основной комплект",
       "description": "Тексты с пиньинь-подсказками к сложным словам — для чтения и пересказа на экзамене.",
@@ -7107,9 +7143,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-12",
       "access": "private",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "main",
