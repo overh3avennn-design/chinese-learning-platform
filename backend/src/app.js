@@ -38,7 +38,7 @@ const ai = require("./admin-ai");
 const platform = require("./admin-settings");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
-const { libraryFile } = require("./library");
+const { libraryFile, libraryDelivery } = require("./library");
 const { chatRoute } = require("./chat");
 
 function createApp(options) {
@@ -252,7 +252,15 @@ function createApp(options) {
       const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
       const grant = await store.getFileGrant(file[1], user.id);
-      return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {}, grant?.allowed);
+      const body = readJson(req);
+      const signed = libraryFile(file[1],user.id,body.download === true,config.library || {},grant?.allowed);
+      if (body.download !== true || body.relay !== true) return signed;
+      const result = await libraryDelivery(file[1],signed,options.libraryFetch);
+      if (result.data && typeof body.event === "string" && /^[a-f0-9-]{36}$/.test(body.event)) {
+        const subject = insights.analyticsSubject(user.id,config.jwtSecret);
+        await store.recordActivity(body.event,"document_delivery",subject,file[1].split("/")[0]).catch(() => {});
+      }
+      return result;
     }
 
     if (path === "/me") {

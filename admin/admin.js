@@ -241,7 +241,7 @@ function analytics(days = 7) {
     for (const d of [1,7,30]) workspace.append(button(d + " дн.", () => analytics(d)));
     workspace.append(element("p", "Регистрации · " + data.registrations), element("p", "Активные аккаунты · " + data.active),
       element("p", "Вернулись из предыдущего периода · " + data.returned + " из " + data.cohort));
-    for (const row of data.counts) workspace.append(element("p", (row.kind === "page" ? "Просмотры страниц" : "Переходы к файлам") + " · " + row.total));
+    for (const row of data.counts) workspace.append(element("p", (({page:"Просмотры страниц",download_click:"Переходы к файлам",document_delivery:"Закрытые документы, выданные через API"}[row.kind] || row.kind)) + " · " + row.total));
     if (data.popular.length) workspace.append(element("h2", "Популярные материалы"));
     for (const row of data.popular) workspace.append(element("p", row.material + " · " + row.total));
   });

@@ -428,3 +428,23 @@ test("owner grants and revokes an indexed document for an existing reader", asyn
   assert.equal((await confirmed({ ...input, revision: 1, allowed: false })).status, 200);
   assert.equal((await call("POST", "/library/" + ref, {}, reader.token)).status, 403);
 });
+
+test("document relay authenticates before fetching and rejects bytes with a mismatched checksum", async () => {
+  const fileIndex = require("../src/library-files.json");
+  const ref = Object.keys(fileIndex)[0];
+  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),library:{bindings:{[ref]:{bucket:"chineasy-private",key:"test.docx"}},
+    credentials:{accessKeyId:"test",secretAccessKey:"test"},grants:{}}};
+  let calls = 0;
+  const {call,tg} = setup({config,libraryFetch:async () => {
+    calls++;
+    return new Response(Buffer.alloc(fileIndex[ref].size),{headers:{"content-length":fileIndex[ref].size}});
+  }});
+  const reader = (await tg(71)).data;
+  const path = "/library/" + ref;
+  const input = {download:true,relay:true};
+  assert.equal((await call("POST",path,input,reader.token)).status,403);
+  assert.equal(calls,0);
+  config.library.grants[ref] = [reader.user.id];
+  assert.equal((await call("POST",path,input,reader.token)).data.error,"library_checksum_mismatch");
+  assert.equal(calls,1);
+});
