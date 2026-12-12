@@ -64,6 +64,8 @@ async function promote(id,actor,store,config) {
   const release = await store.getRelease(id);
   const marker = await store.getConfig("release_candidate:" + id,null);
   if (!release || release.state !== "review" || !marker.value) throw new HttpError(409,"release_not_ready");
+  const backup = await store.getConfig("release_backup:" + id,null);
+  if (!backup.value?.ready) throw new HttpError(409,"backup_required");
   const client = await github(config,{ contents:"write",pages:"read",pull_requests:"read",actions:"read" });
   const sha = marker.value;
   const [head,pages,commit,run] = await Promise.all([client("/git/ref/heads/main"),client("/pages"),
@@ -117,6 +119,7 @@ async function releases(req, actor, store, config, readJson) {
   }
   if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
   const input = readJson(req);
+  if (input.backup === true) return require("./admin-backups").backupStep(input.id,actor,store,config);
   if (input.promote === true) {
     if (!/^[a-f0-9-]{36}$/.test(input.id || "")) throw badRequest("invalid_release");
     return promote(input.id,actor,store,config);

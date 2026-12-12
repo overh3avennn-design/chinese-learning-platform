@@ -17,8 +17,8 @@ function canonical(value) {
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));
 }
-function scope(actor,method,path,body) {
-  return crypto.createHash("sha256").update(JSON.stringify([actor,method,path,canonical(body)])).digest("hex");
+function scope(actor,role,method,path,body) {
+  return crypto.createHash("sha256").update(JSON.stringify([actor,role,method,path,canonical(body)])).digest("hex");
 }
 function key(secret) { return crypto.createHmac("sha256",secret).update("confirm-admin-v1").digest("hex"); }
 function issue(actor,role,input,secret,now) {
@@ -26,7 +26,7 @@ function issue(actor,role,input,secret,now) {
   if (typeof target !== "string" || !payload || typeof payload !== "object" || Array.isArray(payload) || Object.hasOwn(payload,"confirmation"))
     throw badRequest("invalid_confirmation");
   if (!rolesFor(method,target)?.includes(role)) throw new HttpError(403,"admin_denied");
-  return signToken(scope(actor,method,target,payload),key(secret),{now,ttl:120});
+  return signToken(scope(actor,role,method,target,payload),key(secret),{now,ttl:120});
 }
 function check(actor,role,req,body,secret,now) {
   const roles = rolesFor(req.method,req.path);
@@ -34,7 +34,7 @@ function check(actor,role,req,body,secret,now) {
   if (!roles.includes(role)) throw new HttpError(403,"admin_denied");
   const {confirmation,...data} = body;
   try {
-    if (verifyToken(confirmation,key(secret),{now}).sub === scope(actor,req.method,req.path,data)) return;
+    if (verifyToken(confirmation,key(secret),{now}).sub === scope(actor,role,req.method,req.path,data)) return;
   } catch { /* Missing, expired and malformed confirmations need the same UI action. */ }
   throw new HttpError(409,"confirmation_required");
 }

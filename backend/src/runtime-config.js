@@ -5,6 +5,7 @@ function deploymentValues(env) {
   return {
     releaseApp:JSON.parse(env.RELEASE_APP || "{}"), aiServiceKey:env.AI_SERVICE_KEY,
     aiPriceCaps:JSON.parse(env.AI_PRICE_CAPS || "{}"),
+    backupCredentials:credentials(env,"BACKUP_KEY_ID","BACKUP_SECRET_KEY"),
     publisherCredentials:credentials(env,"STORAGE_PUBLISH_ID","STORAGE_PUBLISH_SECRET"),
     uploadCredentials:credentials(env,"UPLOAD_KEY_ID","UPLOAD_SECRET_KEY"),
     inventoryCredentials:credentials(env,"INVENTORY_KEY_ID","INVENTORY_SECRET_KEY"),

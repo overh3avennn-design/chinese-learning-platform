@@ -26,13 +26,20 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     },
     releaseDrafts() {
       return tx("releaseDrafts", RO, async s => {
-        const [rows] = await run(s, "SELECT id,revision,base_sha,patch FROM admin_drafts ORDER BY id;");
-        return rows.map(r => ({ id:r.id,revision:r.revision,base:r.base_sha,patch:JSON.parse(r.patch) }));
+        const [rows] = await run(s, "SELECT id,revision,base_sha AS base,patch FROM admin_drafts ORDER BY id;");
+        return rows.map(r => ({ id:r.id,revision:r.revision,base:r.base,patch:JSON.parse(r.patch) }));
       });
     },
     async releaseHistory() {
       return tx("releaseHistory", RO, async s => {
-        const [rows] = await run(s, "SELECT r.id AS id,r.state AS state,r.base AS base,r.run AS run,CAST(r.created AS Utf8) AS created,c.value AS candidate,p.value AS promotion FROM admin_releases AS r LEFT JOIN platform_settings AS c ON c.name = (\"release_candidate:\" || r.id) AND c.revision=1u LEFT JOIN platform_settings AS p ON p.name = (\"release_promotion:\" || r.id) AND p.revision=1u ORDER BY r.created DESC LIMIT 50;");
+        const [rows] = await run(s,"SELECT id,state,base,run,CAST(created AS Utf8) AS created FROM admin_releases ORDER BY created DESC LIMIT 50;");
+        if (rows.length) {
+          const names = rows.map(r => "release_promotion:" + r.id);
+          const [promoted] = await run(s,"DECLARE $names AS List<Utf8>; SELECT name FROM platform_settings WHERE name IN $names AND revision=1u;",
+            {$names:V.list(require("ydb-sdk").Types.UTF8,names)});
+          const ids = new Set(promoted.map(r=>r.name));
+          return rows.map(r=>({...r,promotion:ids.has("release_promotion:" + r.id)}));
+        }
         return rows;
       });
     },
@@ -143,6 +150,12 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     recentAudit() {
       return tx("recentAudit", RO, async session => {
         const [rows] = await run(session, "SELECT action,target,CAST(created_at AS Utf8) AS recorded FROM admin_audit ORDER BY created_at DESC LIMIT 20;");
+        return rows;
+      });
+    },
+    fileGrantsForBackup(ref) {
+      return tx("fileGrantsForBackup",RO,async s => {
+        const [rows] = await run(s,"DECLARE $ref AS Utf8; SELECT user_id AS id,allowed,revision FROM file_grants WHERE ref=$ref;",{$ref:V.utf8(ref)});
         return rows;
       });
     },

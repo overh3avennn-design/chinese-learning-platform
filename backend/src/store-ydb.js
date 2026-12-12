@@ -125,21 +125,21 @@ function createYdbStore(getDriver,ownerId) {
   return {
     async getAdminDraft(id) {
       return tx("getAdminDraft", RO, async session => {
-        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha, revision, patch FROM admin_drafts WHERE id=$id;",
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha AS base, revision, patch FROM admin_drafts WHERE id=$id;",
           { $id: TypedValues.utf8(id) });
         const row = rows[0];
-        return row ? { base: row.base_sha, revision: row.revision, patch: JSON.parse(row.patch) } : null;
+        return row ? { base: row.base, revision: row.revision, patch: JSON.parse(row.patch) } : null;
       });
     },
 
     async saveAdminDraft(id, actor, base, revision, patch, previousBase = base) {
       return tx("saveAdminDraft", RW, async session => {
         const key = { $id: TypedValues.utf8(id) };
-        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha, revision, patch FROM admin_drafts WHERE id=$id;", key);
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha AS base, revision, patch FROM admin_drafts WHERE id=$id;", key);
         const row = rows[0];
         const serialized = JSON.stringify(patch);
-        if (row && row.base_sha === base && row.revision === revision + 1 && row.patch === serialized) return { revision: row.revision };
-        if ((row?.revision ?? 0) !== revision || (row && row.base_sha !== previousBase)) throw new HttpError(409, "draft_changed");
+        if (row && row.base === base && row.revision === revision + 1 && row.patch === serialized) return { revision: row.revision };
+        if ((row?.revision ?? 0) !== revision || (row && row.base !== previousBase)) throw new HttpError(409, "draft_changed");
         await run(session, `DECLARE $id AS Utf8; DECLARE $actor AS Utf8; DECLARE $base AS Utf8;
           DECLARE $rev AS Uint32; DECLARE $patch AS Utf8; DECLARE $event AS Utf8;
           UPSERT INTO admin_drafts (id, base_sha, revision, patch) VALUES ($id, $base, $rev, $patch);

@@ -399,6 +399,17 @@ function releasesPanel(rollback) {
         } catch { statusLine.textContent = "Совпадение версий сайта и API пока не подтверждено."; }
       }));
       if (item.state === "review") {
+        row.append(button("Создать резервную копию",async () => {
+          if (!confirm("Скопировать затронутые объекты в закрытое хранилище?")) return;
+          try {
+            let progress;
+            do {
+              progress = await adminApi("POST","/admin/v1/releases",{id:item.id,backup:true});
+              if (generation !== view) return;
+              statusLine.textContent = progress.ready ? "Резервная копия проверена." : "Скопировано " + progress.index + " из " + progress.total;
+            } while (!progress.ready);
+          } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+        }));
         row.append(button("Опубликовать проверенную версию",async () => {
           if (!confirm("Продвинуть проверенный выпуск в main и на Pages?")) return;
           try {

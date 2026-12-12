@@ -155,6 +155,8 @@ jobs:
           SCANNER_FUNCTION_ID: ${{ vars.SCANNER_FUNCTION_ID }}
           STORAGE_PUBLISH_ID: ${{ secrets.STORAGE_PUBLISH_ID }}
           STORAGE_PUBLISH_SECRET: ${{ secrets.STORAGE_PUBLISH_SECRET }}
+          BACKUP_KEY_ID: ${{ secrets.BACKUP_KEY_ID }}
+          BACKUP_SECRET_KEY: ${{ secrets.BACKUP_SECRET_KEY }}
           ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
