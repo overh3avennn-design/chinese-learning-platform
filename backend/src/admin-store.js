@@ -24,6 +24,15 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return rows[0].ciphertext;
       });
     },
+    countOpenDrafts() {
+      return tx("countOpenDrafts",RO,async s => {
+        const base = require("./admin-library").catalogVersion;
+        const [rows] = await run(s,`DECLARE $base AS Utf8;
+          SELECT CAST(COUNT(*) AS Utf8) AS total FROM admin_drafts WHERE base_sha=$base AND patch!="{}";`,
+          {$base:V.utf8(base)});
+        return Number(rows[0].total);
+      });
+    },
     releaseDrafts() {
       return tx("releaseDrafts", RO, async s => {
         const [rows] = await run(s, "SELECT id,revision,base_sha AS base,patch FROM admin_drafts ORDER BY id;");

@@ -232,6 +232,7 @@ function overview() {
   return panel("Обзор платформы", "overview", data => {
     workspace.append(element("p", "Опубликовано материалов · " + data.published),
       element("p", "Черновики в каталоге · " + data.drafts));
+    if (data.saved != null) workspace.append(element("p","Сохранённые правки к выпуску · " + data.saved));
     if (data.actions.length) workspace.append(element("h2", "Последние действия"));
     for (const row of data.actions) workspace.append(element("p", row.recorded + " · " + row.action + " · " + row.target));
   });
@@ -279,10 +280,9 @@ function storage() {
 }
 function systemHealth() {
   return panel("Состояние системы", "health", data => {
-    workspace.append(element("p", "Проверено · " + data.checked),
-      element("p", "Backend, YDB и авторизация обработали этот защищённый запрос."));
+    workspace.append(element("p", "Проверено · " + data.checked));
     for (const r of data.results) workspace.append(element("p", r.name + " · " +
-      (r.ok ? "доступен" : "проверка не прошла") + " · " + r.ms + " мс"));
+      (r.ok === null ? "нет наблюдений" : r.ok ? "доступен" : "проверка не прошла") + (r.ms != null ? " · " + r.ms + " мс" : "") + (r.observed ? " · " + r.observed : "")));
     workspace.append(button("Повторить проверку", systemHealth));
   });
 }

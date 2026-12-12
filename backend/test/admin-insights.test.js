@@ -25,3 +25,14 @@ test("bucket inventory counts physical bytes and keeps keys private",async () =>
   assert.equal(result.next,"opaque");
   assert.ok(!JSON.stringify(result).includes("private"));
 });
+test("health distinguishes current probes from a missing provider observation", async () => {
+  const {health} = require("../src/admin-insights");
+  const report = await health({deployedSha:"expected",fetcher:async url => {
+    if (url.endsWith("release.json")) return Response.json({sha:"old"});
+    if (url.includes("workers.dev")) return Response.json({ready:true});
+    return new Response(null);
+  }});
+  assert.equal(report.results.find(r=>r.name === "Версия Pages").ok,false);
+  assert.equal(report.results.find(r=>r.name.startsWith("AI API")).ok,null);
+  assert.equal(report.results.find(r=>r.name === "Публичный Object Storage").ok,true);
+});

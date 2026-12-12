@@ -138,6 +138,10 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/version" && m === "GET") {
+      if (!/^[a-f0-9]{40}$/.test(config.deployedSha || "")) throw new HttpError(503,"version_unavailable");
+      return {sha:config.deployedSha};
+    }
     if (path === "/internal/upload-result" && m === "POST") return require("./admin-files").scanResult(readJson(req),store,config,now());
     if (path === "/internal/release" && m === "POST") return require("./admin-releases").releaseJob(readJson(req),store,config);
     if (path === "/ai/ticket" && m === "POST") return ai.identityTicket(await activeId(req), config, now());
@@ -193,11 +197,13 @@ function createApp(options) {
         return require("./admin-releases").releases(req,id,store,config,readJson);
       if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
         return platform.settingsAdmin(req, store, id, readJson);
-      if (path === "/admin/v1/health" && m === "GET") return insights.health();
+      if (path === "/admin/v1/health" && m === "GET") return insights.health({ fetcher:options.healthFetch, store, deployedSha:config.deployedSha });
       if (path === "/admin/v1/overview" && m === "GET") {
         const rows = inventory();
         const actions = ["owner", "administrator"].includes(role) ? await store.recentAudit() : [];
-        return { published: rows.filter(r => r.status === "published").length, drafts: rows.filter(r => r.status === "draft").length, actions };
+        const saved = store.countOpenDrafts ? await store.countOpenDrafts() : null;
+        return { published:rows.filter(r => r.status === "published").length,
+          drafts:rows.filter(r => r.status === "draft").length, saved, actions };
       }
       if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
         const days = Number(req.query?.days || 7);

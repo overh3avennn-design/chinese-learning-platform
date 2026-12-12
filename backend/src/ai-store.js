@@ -57,6 +57,13 @@ function createAIStore({ tx, run, RW, RO }) {
         return { settled: true };
       });
     },
+    latestAIHealth() {
+      return tx("latestAIHealth",RO,async s => {
+        const [rows] = await run(s,`SELECT CAST(recorded AS Utf8) AS observed,error
+          FROM ai_reservations WHERE settled=true ORDER BY recorded DESC LIMIT 1;`);
+        return rows[0] ? {observed:rows[0].observed,ok:!rows[0].error} : null;
+      });
+    },
     aiSummary(month) {
       return tx("aiSummary", RO, async s => {
         const [used, errors, sums] = await run(s, `DECLARE $m AS Utf8;

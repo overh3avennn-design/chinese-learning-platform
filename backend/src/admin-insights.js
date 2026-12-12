@@ -12,13 +12,24 @@ async function probe(name, url, expected, json, fetcher) {
   } catch { return { name, ok: false, ms: Date.now() - started }; }
 }
 
-async function health(fetcher = fetch) {
-  const results = await Promise.all([
-    probe("GitHub Pages", "https://overh3avennn-design.github.io/chinese-learning-platform/", 200, null, fetcher),
-    probe("Telegram Worker", "https://chinese-form.overh3avennn.workers.dev/health", 200, b => b.ready === true, fetcher),
-    probe("AI Worker · конфигурация", "https://chinese-ai.overh3avennn.workers.dev/", 200, b => b.ready === true, fetcher)
+async function health({ fetcher = fetch,store,deployedSha } = {}) {
+  const started = Date.now();
+  const pages = "https://overh3avennn-design.github.io/chinese-learning-platform/";
+  const [results, provider] = await Promise.all([
+    Promise.all([
+      probe("GitHub Pages",pages,200,null,fetcher),
+      probe("Версия Pages",pages + "release.json",200,b => Boolean(deployedSha && b.sha === deployedSha),fetcher),
+      probe("Telegram Worker","https://chinese-form.overh3avennn.workers.dev/health",200,b => b.ready === true,fetcher),
+      probe("AI Worker","https://chinese-ai.overh3avennn.workers.dev/",200,b => b.ready === true,fetcher),
+      probe("Публичный Object Storage","https://storage.yandexcloud.net/chineasy-public/" +
+        inventory().flatMap(r => r.files).find(file => file?.storage?.bucket === "chineasy-public").storage.key,200,null,fetcher)
+    ]),
+    store?.latestAIHealth?.().catch(() => null)
   ]);
-  return { checked: new Date().toISOString(), results };
+  return { checked:new Date().toISOString(),results:[
+    { name:"Backend, YDB, авторизация",ok:true }, ...results,
+    { name:"AI API · последний вызов",ok:provider?.ok ?? null,observed:provider?.observed }
+  ], elapsed:Date.now()-started };
 }
 
 async function inspectFile(id, index, bindings, fetcher = fetch) {

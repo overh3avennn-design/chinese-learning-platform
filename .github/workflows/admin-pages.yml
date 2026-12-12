@@ -29,6 +29,7 @@ jobs:
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$sha" ]]
+          [[ "$(curl -fsS --max-time 12 'https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/version' | jq -r .sha)" == "$sha" ]]
           python3 scripts/test_library_catalog.py
           python3 scripts/generate_pages.py --check
           args=()
@@ -55,6 +56,7 @@ jobs:
           set -euo pipefail
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" == workflow ]]
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$EXPECTED" ]]
+          [[ "$(curl -fsS --max-time 12 'https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/version' | jq -r .sha)" == "$EXPECTED" ]]
       - uses: actions/deploy-pages@v4
       - name: Сверить выданную версию
         env:
