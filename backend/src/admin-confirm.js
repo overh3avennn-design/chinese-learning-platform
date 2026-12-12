@@ -9,7 +9,7 @@ function rolesFor(method,path) {
       path.startsWith("/admin/v1/ai/limits/") || path.startsWith("/admin/v1/access/"))) return ["owner","administrator"];
   if (method === "PUT" && path === "/admin/v1/decks") return ["owner","moderator"];
   if (method === "POST" && path === "/admin/v1/releases") return ["owner","publisher"];
-  if (method === "POST" && path === "/admin/v1/uploads/attach") return ["owner","editor"];
+  if (method === "POST" && ["/admin/v1/uploads/attach","/admin/v1/uploads/detach"].includes(path)) return ["owner","editor"];
   return null;
 }
 function canonical(value) {

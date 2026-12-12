@@ -70,9 +70,12 @@ def edit_deck(root, change):
 
 def check_attachments(files,old,access):
     import re
-    if files[:len(old)] != old:
-        raise ValueError("Замена опубликованных байтов требует отдельного выпуска")
-    for f in files[len(old):]:
+    previous = {f["id"]: f for f in old}
+    for f in files:
+        if f["id"] in previous:
+            if f != previous[f["id"]]:
+                raise ValueError("Содержимое или путь существующего вложения изменились")
+            continue
         sha = f["checksum"]["value"]
         if not f.get("managed") or f["checksum"]["algorithm"]!="sha256" or not re.fullmatch(r"[a-f0-9]{64}",sha):
             raise ValueError("Вложение не прошло облачную проверку")

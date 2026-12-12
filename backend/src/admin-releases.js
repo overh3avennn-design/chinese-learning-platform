@@ -89,12 +89,20 @@ async function rollbackPreview(id,store) {
   const prior = await store.getRelease(id);
   if (!prior || prior.state !== "review") throw new HttpError(409,"release_not_ready");
   const changes = prior.manifest.changes.map(c => {
-    if (c.create || Object.hasOwn(c.after,"audience") || Object.hasOwn(c.after,"access"))
+    if (Object.hasOwn(c.after,"audience") || (!c.create && Object.hasOwn(c.after,"access")))
       throw new HttpError(409,"rollback_requires_editor");
     const current = sourceFor(c.id);
     if (!current || Object.keys(c.after).some(k => JSON.stringify(current[k] ?? null) !== JSON.stringify(c.after[k])))
       throw new HttpError(409,"rollback_conflict");
-    return { id:c.id,before:c.after,after:c.before,revision:c.revision };
+    if (c.create) {
+      if (c.id.startsWith("deck:")) throw new HttpError(409,"rollback_requires_editor");
+      return {id:c.id,before:{status:current.status},after:{status:"archived"},revision:c.revision};
+    }
+    const before = {...c.after};
+    const after = {...c.before};
+    if (Array.isArray(after.files) && after.files.some(f => !before.files.some(now => now.id === f.id)))
+      throw new HttpError(409,"rollback_requires_object_restore");
+    return { id:c.id,before,after,revision:c.revision };
   });
   const spec = { catalogVersion,changes,restores:id };
   return {...spec,digest:digest(spec)};

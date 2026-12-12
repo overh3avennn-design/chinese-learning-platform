@@ -51,7 +51,7 @@ async function refresh() {
 async function adminApi(method,path,body) {
   const protectedWrite = method === "PUT" && (path.startsWith("/admin/v1/access/") || path.startsWith("/admin/v1/users/") ||
     path.startsWith("/admin/v1/ai") || path === "/admin/v1/settings" || path === "/admin/v1/decks") ||
-    method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/attach"].includes(path);
+    method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/attach","/admin/v1/uploads/detach"].includes(path);
   if (!protectedWrite) return Account.api(method,path,body);
   const { token } = await Account.api("POST","/admin/v1/confirm",{method,target:path,payload:body});
   return Account.api(method,path,{...body,confirmation:token});

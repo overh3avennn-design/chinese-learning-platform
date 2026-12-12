@@ -123,10 +123,20 @@ async function editMaterial(id) {
       box.append(element("legend","Вложения"));
       if (item.attachments?.length) {
         const list = element("ul");
-        for (const file of item.attachments) list.append(element("li",[
+        for (const file of item.attachments) {
+          const line = element("li",[
           file.id,file.format,file.size == null ? "размер неизвестен" : file.size.toLocaleString("ru")+" байт",
           file.checksum?.value
-        ].filter(Boolean).join(" · ")));
+          ].filter(Boolean).join(" · "));
+          line.append(button("Убрать вложение из материала",async () => {
+            if (!confirm("Убрать вложение из следующего выпуска? Если это последний опубликованный файл, материал уйдёт в архив.")) return;
+            try {
+              await adminApi("POST","/admin/v1/uploads/detach",{material:id,file:file.id,revision});
+              if (generation === view) editMaterial(id);
+            } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+          }));
+          list.append(line);
+        }
         box.append(list);
       }
       const upload = field(box,"ID загрузки",element("input"));

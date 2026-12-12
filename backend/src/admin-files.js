@@ -60,4 +60,20 @@ async function attachFile(body,actor,store) {
   const patch = draft?.patch.create ? {create:{...item,files,access}} : {...draft?.patch,files,access};
   return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
 }
-module.exports = {scanUpload,scanResult,attachFile};
+async function detachFile(body,actor,store) {
+  const { material,file,revision } = body;
+  if (!/^[a-z0-9-]{1,100}$/.test(material || "") || !/^[a-z0-9-]{1,100}$/.test(file || "") ||
+    !Number.isSafeInteger(revision) || revision < 0) throw badRequest("invalid_attachment");
+  const draft = await store.getAdminDraft(material);
+  if (draft && draft.base !== catalogVersion) throw new HttpError(409,"catalog_changed");
+  const original = sourceFor(material) || draft?.patch.create;
+  if (!original) throw new HttpError(404,"not_found");
+  const item = {...original,...(draft?.patch.create || draft?.patch)};
+  const files = item.files.filter(f => f.id !== file);
+  if (files.length === item.files.length) throw new HttpError(404,"not_found");
+  // An empty material can still be edited but cannot remain on the site.
+  const status = !files.length && !item.url && item.status === "published" ? "archived" : item.status;
+  const patch = draft?.patch.create ? {create:{...item,files,status}} : {...draft?.patch,files,status};
+  return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
+}
+module.exports = {scanUpload,scanResult,attachFile,detachFile};
