@@ -1,0 +1,121 @@
+"use strict";
+
+const captions = { title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
+  cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
+  tag:"Метка",meta:"Дополнительная подпись",note:"Примечание" };
+
+function choice(options,current) {
+  const select = element("select");
+  for (const [value,text] of options) {
+    const option = element("option",text);
+    option.value = value;
+    select.append(option);
+  }
+  select.value = current;
+  return select;
+}
+function listEditor(form, label, rows, columns) {
+  const box = element("fieldset");
+  box.append(element("legend",label));
+  const body = element("div");
+  box.append(body);
+  function add(row) {
+    const line = element("div");
+    for (const [key,label,options] of columns) {
+      const input = options ? choice(options.map(v => [v,v]),row[key] ?? options[0]) : element("input");
+      if (!options) input.value = row[key] ?? "";
+      input.dataset.key = key;
+      if (key === "order") { input.type = "number"; input.min = "0"; }
+      field(line,label,input);
+    }
+    line.append(button("Убрать строку",() => line.remove()));
+    body.append(line);
+  }
+  rows.forEach(add);
+  box.append(button("Добавить строку",() => add({order:0})));
+  form.append(box);
+  return () => Array.from(body.children,line => Object.fromEntries(Array.from(line.querySelectorAll("[data-key]"),input =>
+    [input.dataset.key,input.type === "number" ? input.valueAsNumber : input.value])));
+}
+async function createContent(kind) {
+  const view = generation;
+  try {
+    const {id} = await Account.api("POST",materialsUrl,{ id:crypto.randomUUID(),kind });
+    if (view === generation) editMaterial(id);
+  } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+}
+async function structurePanel() {
+  return panel("Страницы, серии и официальные колоды","library/structure",data => {
+    workspace.append(element("h2","Страницы учебников и серии"));
+    for (const page of data.pages) workspace.append(button(page.title,() => editMaterial(page.id)));
+    workspace.append(element("h2","Официальные колоды"),button("Новая колода",() => createContent("deck")));
+    for (const deck of data.decks) workspace.append(button(deck.title,() => editMaterial(deck.id)));
+  });
+}
+
+async function editMaterial(id) {
+  const view = ++generation;
+  workspace.replaceChildren();
+  statusLine.textContent = "Открываем редактор…";
+  try {
+    const url = materialsUrl + "/" + encodeURIComponent(id);
+    const item = await Account.api("GET",url);
+    if (generation !== view) return;
+    let revision = item.draft?.revision ?? 0;
+    const values = { ...item.fields,...item.draft?.patch };
+    const form = element("form");
+    const readers = {};
+    for (const [key,value] of Object.entries(values)) {
+      if (key === "words") {
+        readers.words = listEditor(form,"Карточки",value,[["hanzi","Иероглифы"],["pinyin","Пиньинь"],["translation","Перевод"]]);
+        continue;
+      }
+      if (key === "placements") {
+        readers.placements = listEditor(form,"Размещения",value,[["section","Раздел",item.sections],["order","Порядок"]]);
+        continue;
+      }
+      const parts = key.split(".");
+      const name = (parts.length > 1 ? parts.slice(0,-1).join(" / ") + " · " : "") + (captions[parts.at(-1)] || key);
+      let input;
+      if (key === "status") input = choice([["draft","Черновик"],["published","Опубликован"],["archived","Архив"]],value);
+      else if (key === "cover") input = choice([["","Без обложки"],...item.covers.map(c => [c,c])],value);
+      else {
+        input = element(["description","lead","intro"].includes(parts.at(-1)) ? "textarea" : "input");
+        input.value = value ?? "";
+        input.required = ["title","category","subcategory"].includes(key);
+      }
+      field(form,name,input);
+      readers[key] = () => input.value;
+    }
+    const fields = () => Object.fromEntries(Object.entries(readers).map(([k,read]) => [k,read()]));
+    const preview = element("article");
+    function render() {
+      const v = fields();
+      preview.replaceChildren(element("h2",v.title),element("p",v.author || ""),element("p",v.description || v.lead || ""));
+      if (v.cover && item.covers.includes(v.cover)) {
+        const img = element("img"); img.alt = "Обложка"; img.src = "../" + v.cover; img.width = 120; preview.prepend(img);
+      }
+      for (const word of v.words || []) preview.append(element("p",[word.hanzi,word.pinyin,word.translation].join(" · ")));
+      for (const [k,text] of Object.entries(v).filter(([k]) => k.startsWith("groups."))) preview.append(element("p",text));
+    }
+    form.oninput = render;
+    render();
+    const save = element("button","Сохранить черновик");
+    form.append(save);
+    workspace.append(form,element("h3","Предпросмотр"),preview);
+    statusLine.textContent = revision ? "Черновик · версия " + revision : "Редактирование";
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (readers.status?.() === "archived" && item.status !== "archived" && !confirm("Архивировать материал в следующем выпуске?")) return;
+      save.disabled = true;
+      try {
+        const result = await Account.api("PUT",url,{ base:item.base,revision,fields:fields() });
+        if (generation === view) {
+          revision = result.revision;
+          statusLine.textContent = "Черновик сохранён · версия " + revision;
+        }
+      } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
+      finally { save.disabled = false; }
+    };
+  } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
+}

@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
-const { catalogVersion, inventory } = require("./admin-library");
+const { catalogVersion, sourceFor } = require("./admin-library");
 const { createJwksCache } = require("./google");
 const repository = "overh3avennn-design/chinese-learning-platform";
 const workflow = "admin-release.yml";
@@ -48,11 +48,12 @@ async function github(config) {
 
 async function proposal(store) {
   const drafts = await store.releaseDrafts();
-  const materials = new Map(inventory().map(r => [r.id,r]));
+
   const changes = drafts.filter(d => d.base === catalogVersion && Object.keys(d.patch).length).map(d => {
-    const record = materials.get(d.id);
+    const record = sourceFor(d.id);
+    if (!record && d.patch.create) return { id:d.id,revision:d.revision,before:{},after:d.patch.create,create:true };
     if (!record) throw new HttpError(409,"catalog_changed");
-    return { id:d.id, revision:d.revision, before:Object.fromEntries(Object.keys(d.patch).map(k => [k,record[k]])), after:d.patch };
+    return { id:d.id, revision:d.revision, before:Object.fromEntries(Object.keys(d.patch).map(k => [k,record[k] ?? null])), after:d.patch };
   });
   const spec = { catalogVersion, changes };
   return { ...spec, digest:digest(spec) };

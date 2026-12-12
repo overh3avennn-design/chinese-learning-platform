@@ -43,6 +43,7 @@ jobs:
           git config user.name "Chineasy release"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add --update
+          git add -- flashcards/decks
           git commit -m "Выпуск каталога $RELEASE_ID"
           git push origin "HEAD:refs/heads/$branch"
           gh pr create --base main --head "$branch" --title "Выпуск каталога $RELEASE_ID" --body "Сборка и проверки каталога пройдены. Снимок и исходная версия сохранены в журнале панели."

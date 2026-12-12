@@ -74,7 +74,7 @@ async function library(search = "", filter = "", offset = 0) {
   state.value = filter;
   form.append(element("button", "Найти"));
   form.onsubmit = event => { event.preventDefault(); library(query.value, state.value); };
-  workspace.append(form);
+  workspace.append(button("Новый материал",() => createContent("material")),button("Страницы, серии и официальные колоды",structurePanel),form);
   try {
     const params = new URLSearchParams({ q: search, status: filter, offset });
     const data = await Account.api("GET", materialsUrl + "?" + params);
@@ -95,49 +95,6 @@ async function library(search = "", filter = "", offset = 0) {
   } catch (error) { if (generation === current) statusLine.textContent = failure(error); }
 }
 
-async function editMaterial(id) {
-  const current = ++generation;
-  workspace.replaceChildren();
-  statusLine.textContent = "Открываем материал…";
-  try {
-    const url = materialsUrl + "/" + encodeURIComponent(id);
-    const item = await Account.api("GET", url);
-    if (current !== generation) return;
-    let revision = item.draft?.revision ?? 0;
-    const values = { ...item.fields, ...item.draft?.patch };
-    const form = element("form");
-    const inputs = {};
-    for (const [key, name] of Object.entries({ title: "Название", description: "Описание", author: "Автор", category: "Категория", subcategory: "Подкатегория" })) {
-      const input = field(form, name, element(key === "description" ? "textarea" : "input"));
-      input.value = values[key] || "";
-      input.required = key === "title" || key === "category";
-      inputs[key] = input;
-    }
-    const preview = element("article");
-    function renderPreview() {
-      preview.replaceChildren(element("h2", inputs.title.value), element("p", inputs.author.value),
-        element("p", inputs.description.value), element("small", inputs.category.value + " / " + inputs.subcategory.value));
-    }
-    renderPreview();
-    form.oninput = renderPreview;
-    const save = element("button", "Сохранить черновик");
-    form.append(save);
-    workspace.append(form, element("h3", "Предпросмотр карточки"), preview);
-    statusLine.textContent = revision ? "Черновик · версия " + revision : "Редактирование материала";
-    form.onsubmit = async event => {
-      event.preventDefault();
-      save.disabled = true;
-      try {
-        const fields = Object.fromEntries(Object.entries(inputs).map(([k, input]) => [k, input.value]));
-        const saved = await Account.api("PUT", url, { base: item.base, revision, fields });
-        if (generation !== current) return;
-        revision = saved.revision;
-        statusLine.textContent = "Черновик сохранён · версия " + revision;
-      } catch (err) { if (current === generation) statusLine.textContent = failure(err); }
-      finally { save.disabled = false; }
-    };
-  } catch (err) { if (current === generation) statusLine.textContent = failure(err); }
-}
 Account.onChange(refresh);
 refresh();
 
@@ -382,7 +339,7 @@ function releasesPanel() {
       const row = element("article");
       row.append(element("h3",change.id));
       for (const key of Object.keys(change.after)) row.append(element("p",key + " · " +
-        (change.before[key] ?? "—") + " → " + (change.after[key] ?? "—")));
+        displayValue(change.before[key]) + " → " + displayValue(change.after[key])));
       workspace.append(row);
     }
     const view = generation;
@@ -410,3 +367,5 @@ function releasesPanel() {
     workspace.append(button("Обновить историю",releasesPanel));
   });
 }
+
+function displayValue(v) { return v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v); }

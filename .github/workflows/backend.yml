@@ -18,6 +18,8 @@ on:
     paths:
       - "backend/**"
       - "_catalog/materials.json"
+      - "flashcards/decks/**"
+      - "images/**"
       - ".github/workflows/backend.yml"
   workflow_dispatch:
     inputs:
@@ -202,6 +204,9 @@ jobs:
           [ -n "$LOG_GROUP_ID" ] && LOG_ARGS=(--log-group-id "$LOG_GROUP_ID")
 
           # Зависимости платформа ставит сама по package-lock.json.
+          mkdir -p backend/src/editor-assets/flashcards
+          cp -R flashcards/decks backend/src/editor-assets/flashcards/
+          python3 -c 'from pathlib import Path; import json; print(json.dumps(sorted(str(p) for p in Path("images").rglob("*") if p.is_file() and p.suffix.lower() in {".png",".jpg",".jpeg",".webp"})))' > backend/src/editor-assets/covers.json
           cp _catalog/materials.json backend/src/materials.json
           (cd backend && zip -qr "$RUNNER_TEMP/function.zip" index.js src package.json package-lock.json)
           echo "Архив: $(du -h "$RUNNER_TEMP/function.zip" | cut -f1)"
