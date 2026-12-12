@@ -119,3 +119,44 @@ async function editMaterial(id) {
     };
   } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
 }
+
+function accessPolicyControls(file, metadata) {
+  const box = element("section");
+  async function render() {
+    const ref = file.value;
+    box.replaceChildren();
+    if (!ref) return;
+    const url = "/admin/v1/access/" + ref;
+    try {
+      const policy = await Account.api("GET", url + "?policy=true");
+      if (ref !== file.value || !box.isConnected) return;
+      const options = [["individual","По индивидуальным разрешениям"],["registered","Всем активным аккаунтам"]];
+      const mode = field(box,"Режим в следующем выпуске",choice(options,policy.proposed));
+      box.append(element("p","Опубликованный доступ · " + options.find(v => v[0] === policy.current)[1]));
+      box.append(button("Сохранить политику в черновик",async () => {
+        if (!confirm("Изменить доступ ко всем вложениям материала в следующем выпуске?")) return;
+        try {
+          await Account.api("PUT",url,{ policy:true,audience:mode.value,revision:policy.revision,confirmed:true });
+          await render();
+        } catch (e) { box.append(element("p",failure(e))); }
+      }));
+      const entry = metadata[ref];
+      if (entry?.checksum.algorithm === "sha256") {
+        const original = field(box,"Сверить файл, скачанный через карточку материала",element("input"));
+        original.type = "file";
+        const message = element("p");
+        box.append(message);
+        original.onchange = async () => {
+          const selected = original.files[0];
+          if (!selected || selected.size !== entry.size) { message.textContent = "Размер отличается."; return; }
+          const hash = new Uint8Array(await crypto.subtle.digest("SHA-256",await selected.arrayBuffer()));
+          message.textContent = Array.from(hash,b => b.toString(16).padStart(2,"0")).join("") === entry.checksum.value ?
+            "Размер и SHA-256 скачанного файла совпадают с опубликованным индексом." : "Контрольная сумма отличается.";
+        };
+      }
+    } catch (e) { box.textContent = failure(e); }
+  }
+  file.addEventListener("change",render);
+  queueMicrotask(render);
+  return box;
+}

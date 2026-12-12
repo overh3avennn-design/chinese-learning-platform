@@ -9,7 +9,7 @@ function libraryFile(ref, userId, download, config, override) {
   const file = files[ref];
   const binding = config.bindings?.[ref];
   const users = config.grants?.[ref];
-  if (!file || !binding || !(override ?? (Array.isArray(users) && users.includes(userId)))) {
+  if (!file || !binding || !(override ?? (file.audience === "registered" || (Array.isArray(users) && users.includes(userId))))) {
     throw new HttpError(403, "library_access_denied");
   }
   if (!config.credentials?.accessKeyId || !config.credentials.secretAccessKey) {

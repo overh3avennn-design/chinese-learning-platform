@@ -8,7 +8,7 @@ from urllib import request
 
 import library_catalog as catalog
 
-FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements"}
+FIELDS = {"title", "description", "author", "category", "subcategory", "url", "cover", "status", "placements", "audience"}
 
 
 def edit_page(page, before, after):

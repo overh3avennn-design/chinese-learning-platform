@@ -40,6 +40,8 @@ def validate(document):
         mid = r["id"]
         require(ID.fullmatch(mid) and mid not in ids, f"Некорректный или повторный ID {mid}")
         ids.add(mid)
+        require(r.get("audience", "individual") in ("individual","registered") and
+                ("audience" not in r or r["access"] == "private"), f"{mid}: политика читателей")
         require(r["access"] in ("private", "public") and r["status"] in
                 ("draft", "published", "archived"), f"{mid}: доступ или статус")
         require(isinstance(r["tags"], list) and all(isinstance(t, str) for t in r["tags"]), f"{mid}: теги")
@@ -161,6 +163,8 @@ def projections(records):
             if r["access"] == "private":
                 private.append(f["path"])
                 server[r["id"] + "/" + f["id"]] = dict(size=f["size"], checksum=f["checksum"], format=f["format"])
+                if r.get("audience") == "registered":
+                    server[r["id"] + "/" + f["id"]]["audience"] = "registered"
             elif public_url(f) and not f["path"].startswith("films/"):
                 links[f["path"]] = public_url(f)
     films = []

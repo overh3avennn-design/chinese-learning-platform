@@ -13,3 +13,14 @@ td, th { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line);
 td button { text-align: left; color: inherit; background: transparent; border: 0; }
 article { background: var(--surface); padding: 1rem; overflow-wrap: anywhere; }
 textarea { min-height: 7rem; width: 100%; }
+nav button { width: 100%; text-align: left; margin-bottom: .25rem; border: 0; border-bottom: 1px solid var(--line); background: transparent; }
+#menu-toggle { display: none; }
+form, fieldset, article, label, #workspace { min-width: 0; }
+fieldset { margin: 1rem 0; border: 1px solid var(--line); }
+input:not([type=checkbox]), select, textarea { display: block; width: 100%; box-sizing: border-box; }
+article, #workspace p, #workspace summary { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  #menu-toggle:not([hidden]) { display: block; }
+  nav:not(.open) { display: none; }
+  section, article, form { width: 100%; box-sizing: border-box; }
+}

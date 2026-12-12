@@ -4,17 +4,31 @@ const statusLine = document.getElementById("status");
 const workspace = document.getElementById("workspace");
 const nav = document.querySelector("nav");
 let generation = 0;
+const menu = document.getElementById("menu-toggle");
+function closeMenu() {
+  menu.setAttribute("aria-expanded","false");
+  nav.classList.remove("open");
+}
+menu.onclick = () => {
+  const open = nav.classList.toggle("open");
+  menu.setAttribute("aria-expanded",String(open));
+};
+nav.onclick = closeMenu;
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && nav.classList.contains("open")) { closeMenu(); menu.focus(); }
+});
 
 async function refresh() {
   const request = ++generation;
   workspace.replaceChildren();
-  nav.hidden = true;
+  nav.hidden = menu.hidden = true;
+  closeMenu();
   statusLine.textContent = "Для входа выберите аккаунт Chineasy.";
   if (!Account.user()) return;
   try {
     const {role} = await Account.api("GET", "/admin/v1/session");
     if (request !== generation) return;
-    nav.hidden = false;
+    nav.hidden = menu.hidden = false;
     nav.replaceChildren();
     if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
     if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
@@ -150,7 +164,7 @@ async function accessPanel() {
   workspace.replaceChildren();
   statusLine.textContent = "Права на закрытые документы";
   try {
-    const { files } = await Account.api("GET", "/admin/v1/access");
+    const { files, metadata } = await Account.api("GET", "/admin/v1/access");
     if (generation !== view) return;
     const form = element("form");
     const file = field(form, "Вложение", element("select"));
@@ -159,7 +173,7 @@ async function accessPanel() {
     user.required = true;
     form.append(element("button", "Проверить право"));
     const result = element("div");
-    workspace.append(form, result);
+    workspace.append(form, result,accessPolicyControls(file,metadata));
     let version = 0;
     form.oninput = () => { version++; result.replaceChildren(); };
     form.onsubmit = async e => {
