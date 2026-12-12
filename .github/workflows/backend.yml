@@ -47,6 +47,8 @@ env:
 
 jobs:
   deploy:
+    # A branch run may inspect the existing deployment, but cannot update it.
+    if: github.ref == 'refs/heads/main' || inputs.only_check == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
