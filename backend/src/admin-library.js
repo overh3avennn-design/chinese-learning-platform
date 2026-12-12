@@ -11,11 +11,16 @@ const catalogVersion = createHash("sha256").update(bytes).digest("hex");
 const { covers, officialDecks, pageFields, cleanWords } = require("./admin-content");
 const { materials, textbookPages } = JSON.parse(bytes);
 const records = new Map(materials.map(record => [record.id, record]));
-const fields = { title: 500, description: 12000, author: 500, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000 };
+const fields = { title: 500, description: 12000, author: 500, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000, source: 1000, badge: 100 };
 
 const pages = Object.entries(textbookPages).map(([id,page]) => ({ id:"page:" + id,...pageFields(page) }));
 const decks = officialDecks().map(d => ({ id:"deck:" + d.id, title:d.title, words:d.words }));
 const sections = [...new Set(materials.flatMap(r => r.placements.map(p => p.section)))].sort();
+const levels = [...new Set(materials.flatMap(r => r.levels))].sort();
+const standards = ["2.0","3.0"];
+const categories = [...new Set(materials.map(r => r.category))].sort();
+const lists = {levels,standards,tags:null};
+
 function sourceFor(id) {
   return records.get(id) || [...pages,...decks].find(r => r.id === id);
 }
@@ -28,14 +33,19 @@ function editable(record) {
     const { id, ...values } = record;
     return values;
   }
-  return { ...Object.fromEntries(Object.keys(fields).map(key => [key, record[key] ?? ""])), placements:record.placements };
+  return { ...Object.fromEntries(Object.keys(fields).map(key => [key, record[key] ?? ""])), placements:record.placements, levels:record.levels, standards:record.standards, tags:record.tags };
 }
 
 function patchFor(record, input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("invalid_fields");
   const patch = {};
+  const allowed = editable(record);
+  const targetStatus = input.status ?? record.status;
+  const targetUrl = input.url ?? record.url;
+  if (record.files && targetStatus === "published" && !record.files.length &&
+      (typeof targetUrl !== "string" || !targetUrl.trim())) throw badRequest("invalid_status");
   for (const [key, value] of Object.entries(input)) {
-    if (JSON.stringify(value) === JSON.stringify(editable(record)[key])) continue;
+    if (JSON.stringify(value) === JSON.stringify(allowed[key])) continue;
     if (key === "placements" && record.placements) {
       if (!Array.isArray(value) || value.length > 100 || value.some(p => !p || !sections.includes(p.section) ||
         !Number.isSafeInteger(p.order) || p.order < 0) || new Set(value.map(p => p.section)).size !== value.length) throw badRequest("invalid_placements");
@@ -43,8 +53,13 @@ function patchFor(record, input) {
       continue;
     }
     if (key === "words" && record.id.startsWith("deck:")) { patch.words = cleanWords(value); continue; }
-    if (key === "status" && (!["published","draft","archived"].includes(value) ||
-      (value === "published" && !(input.url || record.url) && !record.files?.length))) throw badRequest("invalid_status");
+    if (record.files && Object.hasOwn(lists,key)) {
+      if (!Array.isArray(value) || value.length > 50 || value.some(v => typeof v !== "string" || !v.trim() ||
+        v.length > 100 || /[<>\u0000-\u001f]/u.test(v) || (lists[key] && !lists[key].includes(v)))) throw badRequest("invalid_fields");
+      patch[key] = [...new Set(value.map(v => v.trim()))];
+      continue;
+    }
+    if (key === "status" && !["published","draft","archived"].includes(value)) throw badRequest("invalid_status");
     if (key === "url" && value) {
       let url;
       try { url = new URL(value); } catch { throw badRequest("invalid_url"); }
@@ -53,7 +68,6 @@ function patchFor(record, input) {
         throw badRequest("invalid_url");
     }
     if (key === "cover" && value && !covers.includes(value)) throw badRequest("invalid_cover");
-    const allowed = editable(record);
     if (!Object.hasOwn(allowed, key) || typeof value !== "string" || value.length > (fields[key] || 4000) ||
         /[<>\u0000-\u0008]/u.test(value) || (["category", "subcategory", "title"].includes(key) && !value.trim())) {
       throw badRequest("invalid_fields");
@@ -81,17 +95,19 @@ async function libraryAdmin(req, store, actor, readJson) {
     return { id:key };
   }
   if (route === root && method === "GET") {
-    const { q = "", status = "", offset = "0" } = req.query || {};
+    const { q = "", status = "", category = "", offset = "0" } = req.query || {};
     const start = Number(offset);
     if (!Number.isSafeInteger(start) || start < 0 || typeof q !== "string" || q.length > 200) throw badRequest("invalid_query");
     const query = q.toLowerCase().trim();
     const additions = store.releaseDrafts ? (await store.releaseDrafts()).filter(d => d.patch.create && !d.id.includes(":") && !records.has(d.id)).map(d => d.patch.create) : [];
-    const filtered = [...materials,...additions].filter(row => (!status || row.status === status) &&
-      [row.title, row.id, row.category, row.author].some(v => String(v ?? "").toLowerCase().includes(query)));
-    return { total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category }) =>
+    const filtered = [...materials,...additions].filter(row => (!status || row.status === status) && (!category || row.category === category) &&
+      [row.title, row.id, row.category, row.author, ...row.tags].some(v => String(v ?? "").toLowerCase().includes(query)));
+    return { categories:[...new Set([...categories,...additions.map(r=>r.category)])], total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category }) =>
       ({ id, title, status, category })), next: start + 40 < filtered.length ? start + 40 : null };
   }
-  const id = decodeURIComponent(route.slice(root.length + 1));
+  let id;
+  try { id = decodeURIComponent(route.slice(root.length + 1)); }
+  catch { throw badRequest("invalid_id"); }
   const draft = await store.getAdminDraft(id);
   const record = sourceFor(id) || draft?.patch.create;
   if (!route.startsWith(root + "/") || !record) throw new HttpError(404, "not_found");
@@ -99,7 +115,8 @@ async function libraryAdmin(req, store, actor, readJson) {
     const differs = draft && draft.base !== catalogVersion && (draft.patch.create
       ? Object.entries(draft.patch.create).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
-    return { id, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
+    const attachments = (draft?.patch.files || record.files || []).map(({id,format,size,checksum}) => ({id,format,size,checksum}));
+    return { id, attachments, lists, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
       covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");

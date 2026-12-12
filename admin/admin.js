@@ -81,7 +81,7 @@ function failure(err) {
   return "Запрос не выполнен. Проверьте соединение и повторите.";
 }
 const materialsUrl = "/admin/v1/library/materials";
-async function library(search = "", filter = "", offset = 0) {
+async function library(search = "", filter = "", offset = 0, category = "") {
   const current = ++generation;
   workspace.replaceChildren();
   statusLine.textContent = "Загрузка каталога…";
@@ -95,13 +95,18 @@ async function library(search = "", filter = "", offset = 0) {
     state.append(option);
   }
   state.value = filter;
+  const categorySelect = field(form,"Категория",choice([["","Все"]],""));
   form.append(element("button", "Найти"));
-  form.onsubmit = event => { event.preventDefault(); library(query.value, state.value); };
+  form.onsubmit = event => { event.preventDefault(); library(query.value,state.value,0,categorySelect.value); };
   workspace.append(button("Новый материал",() => createContent("material")),button("Страницы, серии и официальные колоды",structurePanel),form);
   try {
-    const params = new URLSearchParams({ q: search, status: filter, offset });
+    const params = new URLSearchParams({ q: search, status: filter, offset, category });
     const data = await adminApi("GET", materialsUrl + "?" + params);
     if (generation !== current) return;
+    for (const name of data.categories) {
+      const option = element("option",name); option.value = name; categorySelect.append(option);
+    }
+    categorySelect.value = category;
     statusLine.textContent = "Материалов по запросу — " + data.total;
     const table = element("table");
     const header = table.createTHead().insertRow();
@@ -113,8 +118,8 @@ async function library(search = "", filter = "", offset = 0) {
       row.insertCell().textContent = item.category;
     }
     workspace.append(table);
-    if (offset) workspace.append(button("Назад", () => library(search, filter, Math.max(0, offset - 40))));
-    if (data.next !== null) workspace.append(button("Далее", () => library(search, filter, data.next)));
+    if (offset) workspace.append(button("Назад", () => library(search, filter, Math.max(0, offset - 40), category)));
+    if (data.next !== null) workspace.append(button("Далее", () => library(search, filter, data.next, category)));
   } catch (error) { if (generation === current) statusLine.textContent = failure(error); }
 }
 

@@ -1,7 +1,7 @@
 "use strict";
 
 const captions = { title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
-  cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
+  source:"Источник",badge:"Метка материала",cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
   tag:"Метка",meta:"Дополнительная подпись",note:"Примечание" };
 
 function choice(options,current) {
@@ -28,11 +28,11 @@ function listEditor(form, label, rows, columns) {
       if (key === "order") { input.type = "number"; input.min = "0"; }
       field(line,label,input);
     }
-    line.append(button("Убрать строку",() => line.remove()));
+    line.append(button("Убрать строку",() => { line.remove(); form.dispatchEvent(new Event("input")); }));
     body.append(line);
   }
   rows.forEach(add);
-  box.append(button("Добавить строку",() => add({order:0})));
+  box.append(button("Добавить строку",() => { add({order:0}); form.dispatchEvent(new Event("input")); }));
   form.append(box);
   return () => Array.from(body.children,line => Object.fromEntries(Array.from(line.querySelectorAll("[data-key]"),input =>
     [input.dataset.key,input.type === "number" ? input.valueAsNumber : input.value])));
@@ -74,6 +74,20 @@ async function editMaterial(id) {
         readers.placements = listEditor(form,"Размещения",value,[["section","Раздел",item.sections],["order","Порядок"]]);
         continue;
       }
+      if (["levels","standards"].includes(key)) {
+        const input = choice(item.lists[key].map(v=>[v,v]),"");
+        input.multiple = true;
+        for (const option of input.options) option.selected = value.includes(option.value);
+        field(form,key === "levels" ? "Уровни" : "Стандарты HSK",input);
+        readers[key] = () => [...input.selectedOptions].map(option=>option.value);
+        continue;
+      }
+      if (key === "tags") {
+        const input = field(form,"Теги через запятую",element("input"));
+        input.value = value.join(", ");
+        readers.tags = () => input.value.split(",").map(tag=>tag.trim()).filter(Boolean);
+        continue;
+      }
       const parts = key.split(".");
       const name = (parts.length > 1 ? parts.slice(0,-1).join(" / ") + " · " : "") + (captions[parts.at(-1)] || key);
       let input;
@@ -106,7 +120,15 @@ async function editMaterial(id) {
     statusLine.textContent = revision ? "Черновик · версия " + revision : "Редактирование";
     if (!item.id.includes(":")) {
       const box = element("fieldset");
-      box.append(element("legend","Прикрепить проверенный файл"));
+      box.append(element("legend","Вложения"));
+      if (item.attachments?.length) {
+        const list = element("ul");
+        for (const file of item.attachments) list.append(element("li",[
+          file.id,file.format,file.size == null ? "размер неизвестен" : file.size.toLocaleString("ru")+" байт",
+          file.checksum?.value
+        ].filter(Boolean).join(" · ")));
+        box.append(list);
+      }
       const upload = field(box,"ID загрузки",element("input"));
       const visibility = field(box,"Доступ к материалу",choice([["private","Закрытый"],["public","Публичный"]],item.fileCount ? item.access : "private"));
       visibility.disabled = Boolean(item.fileCount);

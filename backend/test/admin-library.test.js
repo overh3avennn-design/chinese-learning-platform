@@ -36,3 +36,15 @@ test("textbook pages and new official decks use versioned drafts",async () => {
   await make("PUT",root + "/" + id,{ revision:1,base:deck.base,fields:{title:"Слова",words} });
   assert.deepEqual((await make("GET",root + "/" + id)).fields.words,words);
 });
+
+test("materials can be filtered and saved with course metadata", async () => {
+  const store = {getAdminDraft:async () => null,saveAdminDraft:async (...args) => args};
+  const page = await libraryAdmin({path:root,method:"GET",query:{category:"additional"}},store);
+  assert.ok(page.items.length);
+  assert.ok(page.items.every(item => item.category === "additional"));
+  const path = root + "/" + page.items[0].id;
+  const item = await libraryAdmin({method:"GET",path},store);
+  const save = fields => libraryAdmin({method:"PUT",path},store,"editor",() => ({base:item.base,revision:0,fields}));
+  assert.deepEqual((await save({tags:["учебник","учебник"]}))[4].tags,["учебник"]);
+  await assert.rejects(save({standards:["4.0"]}),{status:400});
+});
