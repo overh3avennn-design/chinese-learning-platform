@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const platform = require("./admin-settings");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
 const { libraryFile } = require("./library");
@@ -133,6 +134,14 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/platform/settings" && m === "GET") {
+      const current = await store.getConfig("platform", platform.defaults);
+      return platform.projection(current.value, now());
+    }
+    if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
+      const { value } = await store.getConfig("platform", platform.defaults);
+      if (value.maintenance || (path === "/cards" && !value.submissions)) throw new HttpError(503, "maintenance");
+    }
     if (path === "/activity" && m === "POST") {
       const body = readJson(req);
       if (!/^[a-f0-9-]{36}$/.test(body.event || "") || !["page", "download_click"].includes(body.kind)) throw badRequest("invalid_event");
@@ -147,6 +156,8 @@ function createApp(options) {
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
+        return platform.settingsAdmin(req, store, id, readJson);
       if (path === "/admin/v1/health" && m === "GET") return insights.health();
       if (path === "/admin/v1/overview" && m === "GET") {
         const rows = inventory();

@@ -17,6 +17,27 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    getConfig(name, defaults) {
+      return tx("getConfig", RO, async session => {
+        const [rows] = await run(session, "DECLARE $name AS Utf8; SELECT value, revision FROM platform_settings WHERE name=$name ORDER BY revision DESC LIMIT 10;", { $name: V.utf8(name) });
+        const versions = rows.map(r => ({ revision: r.revision, value: JSON.parse(r.value) }));
+        return { ...(versions[0] || { revision: 0, value: defaults }), history: versions.slice(1) };
+      });
+    },
+    saveConfig(name, value, revision, actor) {
+      return tx("saveConfig", RW, async session => {
+        const key = { $name: V.utf8(name) };
+        const [rows] = await run(session, "DECLARE $name AS Utf8; SELECT revision,value FROM platform_settings WHERE name=$name ORDER BY revision DESC LIMIT 1;", key);
+        const serialized = JSON.stringify(value);
+        if (rows[0]?.revision === revision + 1 && rows[0].value === serialized) return { revision: revision + 1 };
+        if ((rows[0]?.revision || 0) !== revision) throw new HttpError(409, "settings_changed");
+        await run(session, `DECLARE $name AS Utf8; DECLARE $rev AS Uint32; DECLARE $value AS Utf8;
+          INSERT INTO platform_settings (name,revision,value) VALUES ($name,$rev,$value);`,
+          { ...key, $rev: V.uint32(revision + 1), $value: V.utf8(serialized) });
+        await audit(session, actor, "settings_revision_" + (revision + 1), name);
+        return { revision: revision + 1 };
+      });
+    },
     recordActivity(id, kind, subject, material) {
       return tx("activity", RW, async session => {
         const key = { $id: V.utf8(id) };

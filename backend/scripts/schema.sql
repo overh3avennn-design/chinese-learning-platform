@@ -99,3 +99,10 @@ CREATE TABLE IF NOT EXISTS activity_events (
   PRIMARY KEY (event_id),
   INDEX idx_recorded GLOBAL SYNC ON (recorded)
 ) WITH (TTL = Interval("P90D") ON recorded);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  name Utf8 NOT NULL,
+  revision Uint32 NOT NULL,
+  value Utf8,
+  PRIMARY KEY (name,revision)
+);

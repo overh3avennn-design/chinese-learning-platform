@@ -19,6 +19,7 @@ async function refresh() {
     if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
     if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
     if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
+    if (["owner","administrator"].includes(role)) nav.append(button("Настройки платформы", platformSettings));
     nav.prepend(button("Обзор", overview));
     nav.append(button("Состояние системы", systemHealth));
     if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
@@ -289,5 +290,32 @@ function systemHealth() {
     for (const r of data.results) workspace.append(element("p", r.name + " · " +
       (r.ok ? "доступен" : "проверка не прошла") + " · " + r.ms + " мс"));
     workspace.append(button("Повторить проверку", systemHealth));
+  });
+}
+
+function platformSettings() {
+  return panel("Настройки платформы", "settings", data => {
+    const form = element("form");
+    const inputs = {};
+    for (const [k,name] of Object.entries({ announcement:"Объявление", from:"Начало (UTC)", until:"Окончание (UTC)",
+      maintenance:"Режим обслуживания", submissions:"Синхронизация изменений колод", ai:"AI-помощник" })) {
+      const input = field(form, name, element(k === "announcement" ? "textarea" : "input"));
+      if (typeof data.value[k] === "boolean") { input.type = "checkbox"; input.checked = data.value[k]; }
+      else { input.value = data.value[k]; if (k !== "announcement") input.placeholder = "2026-12-12T12:00:00Z"; }
+      inputs[k] = input;
+    }
+    form.append(element("button", "Сохранить настройки"));
+    workspace.append(form);
+    const view = generation;
+    async function apply(value) {
+      if (!confirm("Применить настройки ко всей платформе?")) return;
+      try {
+        await Account.api("PUT", "/admin/v1/settings", { value, revision: data.revision, confirmed: true });
+        if (generation === view) platformSettings();
+      } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+    }
+    form.onsubmit = e => { e.preventDefault(); apply(Object.fromEntries(Object.entries(inputs).map(([k,input]) =>
+      [k,input.type === "checkbox" ? input.checked : input.value]))); };
+    for (const prior of data.history) workspace.append(button("Вернуть версию " + prior.revision, () => apply(prior.value)));
   });
 }

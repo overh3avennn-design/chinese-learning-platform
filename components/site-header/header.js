@@ -115,7 +115,7 @@
   // Аккаунт и синхронизация карточек — на всех страницах, по порядку:
   // cloud-sync.js, потом account.js (он запускает синхронизацию).
   window.SITE_ROOT = prefix;
-  ["js/cloud-sync.js", "js/account.js", "js/activity.js"].forEach(function (src) {
+  ["js/cloud-sync.js", "js/account.js", "js/activity.js", "js/platform-settings.js"].forEach(function (src) {
     var s = document.createElement("script");
     s.src = prefix + src;
     s.async = false;
