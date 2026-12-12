@@ -48,6 +48,7 @@ function createMemoryStore() {
       return Object.assign({}, u);
     },
 
+    async getAccountState() { return { role: "member", status: "active", revision: 0 }; },
     async getUser(id) {
       const u = users.get(id);
       return u ? Object.assign({}, u) : null;

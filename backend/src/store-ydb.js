@@ -151,6 +151,7 @@ function createYdbStore(getDriver) {
         return { revision: revision + 1 };
       });
     },
+    ...require("./admin-store").createAdminStore({ tx, run, RW, RO, readUser }),
     ...createChatStore({ tx, run, readUser, RW, RO }),
 
     async login(identity, now) {
@@ -190,6 +191,11 @@ function createYdbStore(getDriver) {
         const current = await readUser(session, userId);
         if (!current) throw unauthorized("user_gone");
         const owner = await findOwner(session, identity);
+        for (const id of new Set([userId, owner?.id].filter(Boolean))) {
+          const [states] = await run(session, "DECLARE $id AS Utf8; SELECT status FROM account_admin_state WHERE user_id=$id;",
+            { $id: TypedValues.utf8(id) });
+          if (states[0]?.status === "blocked") throw new HttpError(403, "account_blocked");
+        }
         const action = decideLink(current, owner, identity);
         if (action === "none") return { user: current, merged: false };
         const p = identity.provider;

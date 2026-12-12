@@ -397,3 +397,11 @@ test("admin session requires configured owner, signed session and existing accou
   assert.equal((await call("GET", route, { role: "owner" }, b.token)).status, 403);
   assert.equal((await call("GET", route, {}, a.token)).data.role, "owner");
 });
+
+test("blocked account loses access on an existing token", async () => {
+  const { call, tg, store } = setup();
+  const session = (await tg(110)).data;
+  store.getAccountState = async () => ({ status: "blocked", role: "editor" });
+  for (const route of ["/cards", "/me", "/chat", "/admin/v1/session"])
+    assert.equal((await call("GET", route, {}, session.token)).status, 403);
+});

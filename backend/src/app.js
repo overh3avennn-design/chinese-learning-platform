@@ -94,6 +94,18 @@ function createApp(options) {
     return sub;
   }
 
+  async function activeState(id) {
+    const state = await store.getAccountState(id);
+    if (state.status !== "active") throw new HttpError(403, "account_blocked");
+    return state;
+  }
+
+  async function activeId(req) {
+    const id = authUserId(req);
+    await activeState(id);
+    return id;
+  }
+
   // Проверка доказательства входа → { provider, subject, name, photo }.
   async function identityFrom(method, body) {
     if (method === "telegram-miniapp") {
@@ -122,10 +134,15 @@ function createApp(options) {
 
     if (path.startsWith("/admin/v1/")) {
       const id = authUserId(req);
-      if (!config.adminOwnerId || id !== config.adminOwnerId) throw new HttpError(403, "admin_denied");
+      const state = await activeState(id);
+      const role = id === config.adminOwnerId ? "owner" : state.role;
+      if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
-      if (path.startsWith("/admin/v1/library/")) return libraryAdmin(req, store, id, readJson);
-      if (path === "/admin/v1/session" && m === "GET") return { role: "owner" };
+      if (path.startsWith("/admin/v1/users") && ["owner", "administrator"].includes(role))
+        return require("./admin-accounts").accountAdmin(req, store, id, config.adminOwnerId, readJson);
+      if (path.startsWith("/admin/v1/library/") && ["owner", "editor"].includes(role))
+        return libraryAdmin(req, store, id, readJson);
+      if (path === "/admin/v1/session" && m === "GET") return { role };
       throw new HttpError(404, "not_found");
     }
 
@@ -134,9 +151,13 @@ function createApp(options) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");
       limit("ip-auth:" + req.ip, rates.ipAuth);
       const linking = !!auth[1];
-      const userId = linking ? authUserId(req) : null;
+      const userId = linking ? await activeId(req) : null;
       const identity = await identityFrom(auth[2], readJson(req));
-      if (!linking) return issue(await store.login(identity, now()));
+      if (!linking) {
+        const user = await store.login(identity, now());
+        await activeState(user.id);
+        return issue(user);
+      }
       const res = await store.link(userId, identity, limits, now());
       return { user: userOut(res.user), merged: res.merged };
     }
@@ -144,24 +165,24 @@ function createApp(options) {
     const file = /^\/library\/([a-z0-9-]+\/[a-z0-9-]+)$/.exec(path);
     if (file) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");
-      const user = await store.getUser(authUserId(req));
+      const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
       return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {});
     }
 
     if (path === "/me") {
       if (m !== "GET") throw new HttpError(405, "method_not_allowed");
-      const user = await store.getUser(authUserId(req));
+      const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
       return { user: userOut(user) };
     }
 
     if (path === "/chat") {
-      return chatRoute(m, authUserId(req), m === "POST" ? readJson(req) : {}, store);
+      return chatRoute(m, await activeId(req), m === "POST" ? readJson(req) : {}, store);
     }
 
     if (path === "/cards") {
-      const userId = authUserId(req);
+      const userId = await activeId(req);
       if (m === "GET") {
         const q = req.query || {};
         const rev = q.rev ? Number(q.rev) : 0;

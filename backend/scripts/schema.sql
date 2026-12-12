@@ -73,3 +73,11 @@ CREATE TABLE IF NOT EXISTS admin_audit (
   created_at Timestamp,
   PRIMARY KEY (event_id)
 );
+
+CREATE TABLE IF NOT EXISTS account_admin_state (
+  user_id Utf8 NOT NULL,
+  role Utf8,
+  status Utf8,
+  revision Uint32,
+  PRIMARY KEY (user_id)
+);

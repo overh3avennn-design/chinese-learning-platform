@@ -12,11 +12,15 @@ async function refresh() {
   statusLine.textContent = "Для входа выберите аккаунт Chineasy.";
   if (!Account.user()) return;
   try {
-    await Account.api("GET", "/admin/v1/session");
+    const {role} = await Account.api("GET", "/admin/v1/session");
     if (request !== generation) return;
     nav.hidden = false;
-    nav.replaceChildren(button("Библиотека", () => library()));
-    await library();
+    nav.replaceChildren();
+    if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
+    if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
+    if (["owner", "editor"].includes(role)) await library();
+    else if (role === "administrator") await accounts(role);
+    else statusLine.textContent = "Сессия подтверждена.";
   } catch (error) {
     if (request === generation) statusLine.textContent = error.status === 403
       ? "У аккаунта нет административных прав." : "Не удалось проверить сессию. Обновите страницу для повторной попытки.";
@@ -129,3 +133,50 @@ async function editMaterial(id) {
 }
 Account.onChange(refresh);
 refresh();
+
+async function accounts(operator, q = "", after = "") {
+  const view = ++generation;
+  workspace.replaceChildren();
+  statusLine.textContent = "Загрузка аккаунтов…";
+  const form = element("form");
+  const search = field(form, "Имя или ID пользователя", element("input"));
+  search.value = q;
+  form.append(element("button", "Найти"));
+  form.onsubmit = e => { e.preventDefault(); accounts(operator, search.value); };
+  workspace.append(form);
+  try {
+    const data = await Account.api("GET", "/admin/v1/users?" + new URLSearchParams({ q, after }));
+    if (view !== generation) return;
+    statusLine.textContent = "Аккаунты · " + data.items.length + " на странице";
+    for (const user of data.items) {
+      const row = element("article");
+      row.append(element("h2", user.name || user.id), element("small", user.id),
+        element("p", "Регистрация · " + user.created));
+      const role = field(row, "Роль", element("select"));
+      const roles = { owner: "Владелец", member: "Участник", observer: "Наблюдатель", editor: "Редактор",
+        moderator: "Модератор", publisher: "Издатель", administrator: "Администратор" };
+      for (const [value, label] of Object.entries(roles)) {
+        if (value === "owner" && user.role !== value) continue;
+        const option = element("option", label);
+        option.value = value;
+        role.append(option);
+      }
+      role.value = user.role;
+      const active = field(row, "Активный аккаунт", element("input"));
+      active.type = "checkbox";
+      active.checked = user.status === "active";
+      role.disabled = active.disabled = operator !== "owner" || user.role === "owner";
+      if (!role.disabled) row.append(button("Применить", async () => {
+        if (!confirm("Изменить права аккаунта " + (user.name || user.id) + "?")) return;
+        try {
+          const saved = await Account.api("PUT", "/admin/v1/users/" + user.id, { role: role.value,
+            status: active.checked ? "active" : "blocked", revision: user.revision, confirm: user.id });
+          user.revision = saved.revision;
+          if (view === generation) statusLine.textContent = "Права сохранены.";
+        } catch (err) { if (view === generation) statusLine.textContent = failure(err); }
+      }));
+      workspace.append(row);
+    }
+    if (data.next) workspace.append(button("Далее", () => accounts(operator, q, data.next)));
+  } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
+}

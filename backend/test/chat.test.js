@@ -11,6 +11,7 @@ function setup() {
   const histories = new Map();
   const secret = randomBytes(48).toString("hex");
   const store = {
+    getAccountState() { return { role: "member", status: "active" }; },
     chatHistory(uid) { return histories.get(uid) || emptyHistory(); },
     updateChat(uid, op) {
       const h = apply(this.chatHistory(uid), op);
