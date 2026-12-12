@@ -36,6 +36,8 @@ permissions:
   contents: read
 
 env:
+  RUNTIME_SA_ID: ${{ vars.RUNTIME_SA_ID }}
+  GATEWAY_SA_ID: ${{ vars.GATEWAY_SA_ID }}
   DB_NAME: chinese-db
   FUNCTION_NAME: chinese-api
   GATEWAY_NAME: chinese-api
@@ -89,7 +91,10 @@ jobs:
           yc config set cloud-id "$YC_CLOUD_ID"
           yc config set folder-id "$YC_FOLDER_ID"
           SA_ID=$(jq -r .service_account_id "$RUNNER_TEMP/sa-key.json")
-          echo "SA_ID=$SA_ID" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.only_check }}" != true ]]; then
+            [[ "$RUNTIME_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$GATEWAY_SA_ID" =~ ^[a-z0-9]{12,32}$ ]]
+            [[ "$RUNTIME_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$RUNTIME_SA_ID" ]]
+          fi
           yc --version
 
       # Режим «только проверить»: адреса уже выложенных функции и шлюза.
@@ -165,19 +170,11 @@ jobs:
           # запятую, поэтому несколько id — через «|».
           PUBLISHERS=$(printf '%s' "$PUBLISHER_TELEGRAM_IDS" | tr -c '0-9' '|' | tr -s '|' | sed 's/^|//; s/|$//')
           ENV_VARS="DEPLOYED_SHA=$GITHUB_SHA,TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
-          if [[ -n "$INVENTORY_KEY_ID" && -n "$INVENTORY_SECRET_KEY" ]]; then
-            ENV_VARS="$ENV_VARS,INVENTORY_KEY_ID=$INVENTORY_KEY_ID,INVENTORY_SECRET_KEY=$INVENTORY_SECRET_KEY"
-          fi
-          if [[ -n "$STORAGE_PUBLISH_ID" && -n "$STORAGE_PUBLISH_SECRET" ]]; then
-            ENV_VARS="$ENV_VARS,STORAGE_PUBLISH_ID=$STORAGE_PUBLISH_ID,STORAGE_PUBLISH_SECRET=$STORAGE_PUBLISH_SECRET"
-          fi
-          if [[ -n "$UPLOAD_KEY_ID" && -n "$UPLOAD_SECRET_KEY" ]]; then
-            ENV_VARS="$ENV_VARS,UPLOAD_KEY_ID=$UPLOAD_KEY_ID,UPLOAD_SECRET_KEY=$UPLOAD_SECRET_KEY"
-          fi
-          if [[ -n "$AI_SERVICE_KEY" ]]; then
-            [[ "$AI_SERVICE_KEY" =~ ^[a-zA-Z0-9_-]{32,100}$ ]] || exit 1
-            ENV_VARS="$ENV_VARS,AI_SERVICE_KEY=$AI_SERVICE_KEY"
-          fi
+          config_file="$RUNNER_TEMP/runtime-config-pointer"
+          YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS="$RUNNER_TEMP/sa-key.json" node backend/scripts/stage-runtime.js "$config_file"
+          config_pointer=$(cat "$config_file")
+          echo "::add-mask::$config_pointer"
+          ENV_VARS="$ENV_VARS,RUNTIME_CONFIG=$config_pointer"
           if [[ -n "$SCANNER_FUNCTION_ID" ]]; then
             [[ "$SCANNER_FUNCTION_ID" =~ ^[a-z0-9]{12,32}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,SCANNER_FUNCTION_ID=$SCANNER_FUNCTION_ID"
@@ -187,15 +184,6 @@ jobs:
             ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
           fi
           [[ "$APPROVED_PAGES_RELEASES" != true ]] || ENV_VARS="$ENV_VARS,APPROVED_PAGES_RELEASES=true"
-          for name in LIBRARY_BINDINGS LIBRARY_GRANTS AI_PRICE_CAPS RELEASE_APP; do
-            if [ -n "${!name}" ]; then
-              encoded=$(printf '%s' "${!name}" | base64 -w0)
-              ENV_VARS="$ENV_VARS,${name}_B64=$encoded"
-            fi
-          done
-          if [ -n "$LIBRARY_ACCESS_KEY_ID" ] && [ -n "$LIBRARY_SECRET_ACCESS_KEY" ]; then
-            ENV_VARS="$ENV_VARS,LIBRARY_ACCESS_KEY_ID=$LIBRARY_ACCESS_KEY_ID,LIBRARY_SECRET_ACCESS_KEY=$LIBRARY_SECRET_ACCESS_KEY"
-          fi
           if [ -n "$PUBLISHERS" ]; then
             ENV_VARS="$ENV_VARS,PUBLISHER_TELEGRAM_IDS=$PUBLISHERS"
             echo "Издателей общих папок: $(printf '%s' "$PUBLISHERS" | tr '|' '\n' | grep -c .)"
@@ -236,7 +224,7 @@ jobs:
             --memory 256MB \
             --execution-timeout 25s \
             --concurrency 1 \
-            --service-account-id "$SA_ID" \
+            --service-account-id "$RUNTIME_SA_ID" \
             "${LOG_ARGS[@]}" \
             --source-path "$RUNNER_TEMP/function.zip" \
             --environment "$ENV_VARS" \
@@ -274,7 +262,7 @@ jobs:
                   type: cloud_functions
                   function_id: ${FUNCTION_ID}
                   tag: "\$latest"
-                  service_account_id: ${SA_ID}
+                  service_account_id: ${GATEWAY_SA_ID}
                   payload_format_version: "1.0"
           EOF
           if yc serverless api-gateway get "$GATEWAY_NAME" >/dev/null 2>&1; then

@@ -17,6 +17,13 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    deploymentConfig(id) {
+      return tx("deploymentConfig",RO,async s => {
+        const [rows] = await run(s,"DECLARE $id AS Utf8; SELECT ciphertext FROM deployment_config WHERE id=$id;",{$id:V.utf8(id)});
+        if (!rows[0]) throw new HttpError(503,"configuration_unavailable");
+        return rows[0].ciphertext;
+      });
+    },
     releaseDrafts() {
       return tx("releaseDrafts", RO, async s => {
         const [rows] = await run(s, "SELECT id,revision,base_sha,patch FROM admin_drafts ORDER BY id;");

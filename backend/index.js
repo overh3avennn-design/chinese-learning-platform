@@ -47,9 +47,8 @@ async function getDriver() {
   return driver;
 }
 
-const app = createApp({
-  store: createYdbStore(getDriver),
-  config: {
+const store = createYdbStore(getDriver,process.env.ADMIN_OWNER_ID);
+const config = {
     invokeScanner: /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
       const result = await fetch("https://functions.yandexcloud.net/" + process.env.SCANNER_FUNCTION_ID + "?integration=async", {
         method:"POST",headers:{ Authorization:"Bearer " + auth.token,"Content-Type":"application/json" },
@@ -59,31 +58,28 @@ const app = createApp({
     } : null,
     deployedSha: process.env.DEPLOYED_SHA,
     enablePromotion: process.env.APPROVED_PAGES_RELEASES === "true",
-    releaseApp: JSON.parse(Buffer.from(process.env.RELEASE_APP_B64 || "", "base64").toString() || "{}"),
-    publisherCredentials: {accessKeyId:process.env.STORAGE_PUBLISH_ID,secretAccessKey:process.env.STORAGE_PUBLISH_SECRET},
-    inventoryCredentials: { accessKeyId: process.env.INVENTORY_KEY_ID, secretAccessKey: process.env.INVENTORY_SECRET_KEY },
-    uploadCredentials: { accessKeyId: process.env.UPLOAD_KEY_ID, secretAccessKey: process.env.UPLOAD_SECRET_KEY },
-    aiPriceCaps: JSON.parse(Buffer.from(process.env.AI_PRICE_CAPS_B64 || "", "base64").toString() || "{}"),
-    aiServiceKey: process.env.AI_SERVICE_KEY,
     adminOwnerId: process.env.ADMIN_OWNER_ID,
-    library: {
-      bindings: JSON.parse(Buffer.from(process.env.LIBRARY_BINDINGS_B64 || "", "base64").toString() || "{}"),
-      grants: JSON.parse(Buffer.from(process.env.LIBRARY_GRANTS_B64 || "", "base64").toString() || "{}"),
-      credentials: {
-        accessKeyId: process.env.LIBRARY_ACCESS_KEY_ID,
-        secretAccessKey: process.env.LIBRARY_SECRET_ACCESS_KEY
-      }
-    },
     botToken: process.env.TELEGRAM_BOT_TOKEN,
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     jwtSecret: process.env.JWT_SECRET,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || "").split(/[|,\s]+/).filter(Boolean),
     publisherTelegramIds: (process.env.PUBLISHER_TELEGRAM_IDS || "").split(/[|,\s]+/).filter(Boolean)
-  }
-});
+};
+let app;
+async function configuredApp() {
+  const [id,key] = (process.env.RUNTIME_CONFIG || "").split(".");
+  if (!id || !key) throw Error("configuration_missing");
+  const ciphertext = await store.deploymentConfig(id);
+  const values = require("./src/runtime-config").open(ciphertext,key);
+  return createApp({ store, config:{...config,...values} });
+}
 
 module.exports.handler = async function (event, context) {
   if (context && context.token && context.token.access_token) auth.setToken(context.token.access_token);
-  const res = await app(requestFromEvent(event));
+  if (!app) app = configuredApp().catch(err => { app = null; throw err; });
+  let handle;
+  try { handle = await app; }
+  catch { return {statusCode:503,headers:{"Cache-Control":"no-store"},body:JSON.stringify({error:"configuration_unavailable"})}; }
+  const res = await handle(requestFromEvent(event));
   return { statusCode: res.status, headers: res.headers, body: res.body, isBase64Encoded: false };
 };

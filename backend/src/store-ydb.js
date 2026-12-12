@@ -81,7 +81,7 @@ async function run(session, text, parameters) {
 // должен успеть до предела функции — иначе платформа оборвёт её без лога.
 const TX_TIMEOUT = 9000;
 
-function createYdbStore(getDriver) {
+function createYdbStore(getDriver,ownerId) {
   async function tx(label, settings, fn) {
     const driver = await getDriver();
     const started = Date.now();
@@ -92,7 +92,7 @@ function createYdbStore(getDriver) {
       return result;
     } catch (err) {
       if (!(err && err.status && err.code)) {
-        console.error("ydb " + label + ": failed after " + (Date.now() - started) + " ms:", err && err.message ? err.message.slice(0, 500) : err);
+        console.error("ydb " + label + ": failed after " + (Date.now() - started) + " ms");
       }
       throw err;
     }
@@ -197,6 +197,7 @@ function createYdbStore(getDriver) {
             { $id: TypedValues.utf8(id) });
           if (states[0]?.status === "blocked") throw new HttpError(403, "account_blocked");
         }
+        if (owner?.id === ownerId && owner.id !== userId) throw new HttpError(409,"owner_merge_denied");
         const action = decideLink(current, owner, identity);
         if (action === "none") return { user: current, merged: false };
         const p = identity.provider;

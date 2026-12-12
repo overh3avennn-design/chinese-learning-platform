@@ -157,3 +157,9 @@ CREATE TABLE IF NOT EXISTS account_activity (
   seen Timestamp,
   PRIMARY KEY (user_id)
 );
+
+CREATE TABLE IF NOT EXISTS deployment_config (
+  id Utf8 NOT NULL,
+  ciphertext Utf8,
+  PRIMARY KEY (id)
+);

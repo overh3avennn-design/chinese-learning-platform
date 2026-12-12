@@ -300,7 +300,7 @@ function createApp(options) {
         const extra = err.status === 429 && /^\d+$/.test(err.message) ? { "Retry-After": err.message } : undefined;
         return json(err.status, { error: err.code }, origin, extra);
       }
-      log("Unhandled error:", err && err.stack ? err.stack : err);
+      log("Unhandled API error", { name:err?.name || "Error" });
       return json(500, { error: "server_error" }, origin);
     }
   };
