@@ -1,0 +1,69 @@
+"use strict";
+const { TypedValues: V } = require("ydb-sdk");
+const { HttpError } = require("./errors");
+const { defaults, checkBalance } = require("./admin-ai");
+function createAIStore({ tx, run, RW, RO }) {
+  async function balances(s, month, user) {
+    const [rows] = await run(s, `DECLARE $m AS Utf8; DECLARE $u AS Utf8;
+      SELECT subject,CAST(charged AS Utf8) AS charged FROM ai_usage WHERE month=$m AND subject IN ("total",$u);`,
+      { $m: V.utf8(month), $u: V.utf8(user) });
+    return new Map(rows.map(row => [row.subject, Number(row.charged)]));
+  }
+  async function change(s, month, user, rows, delta) {
+    await run(s, `DECLARE $m AS Utf8; DECLARE $u AS Utf8; DECLARE $total AS Uint64; DECLARE $user AS Uint64;
+      UPSERT INTO ai_usage (month,subject,charged) VALUES ($m,"total",$total),($m,$u,$user);`,
+      { $m: V.utf8(month), $u: V.utf8(user), $total: V.uint64((rows.get("total") || 0) + delta), $user: V.uint64((rows.get(user) || 0) + delta) });
+  }
+  return {
+    reserveAI(id, subject, task, month, caps) {
+      return tx("reserveAI", RW, async s => {
+        const [seen, configs] = await run(s, `DECLARE $id AS Utf8;
+          SELECT id FROM ai_reservations WHERE id=$id;
+          SELECT name,revision,value FROM platform_settings WHERE name IN ("ai","platform") ORDER BY name,revision DESC;`, { $id: V.utf8(id) });
+        if (seen.length) throw new HttpError(409, "already_reserved");
+        const config = name => JSON.parse(configs.find(r => r.name === name)?.value || "{}");
+        const current = config("platform");
+        if (current.ai === false || current.maintenance) throw new HttpError(503, "ai_disabled");
+        const value = { ...defaults, ...config("ai") };
+        const model = task === "notebook-cards" ? value.visionModel : value.model;
+        const cap = caps[model];
+        if (!cap || !Number.isSafeInteger(cap.kopecks) || cap.kopecks < 1 || !(Date.parse(cap.until) > Date.now()) ||
+          value.maxCharge < cap.kopecks) throw new HttpError(503, "ai_price_unverified");
+        const rows = await balances(s, month, subject);
+        checkBalance(value, rows.get("total") || 0, rows.get(subject) || 0);
+        await change(s, month, subject, rows, value.maxCharge);
+        await run(s, `DECLARE $id AS Utf8; DECLARE $u AS Utf8; DECLARE $m AS Utf8; DECLARE $n AS Uint64;
+          INSERT INTO ai_reservations (id,month,subject,reserved,settled,recorded)
+          VALUES ($id,$m,$u,$n,false,CurrentUtcTimestamp());`, { $id: V.utf8(id), $m: V.utf8(month), $u: V.utf8(subject), $n: V.uint64(value.maxCharge) });
+        return { model, prompt: value.prompt };
+      });
+    },
+    settleAI(id, actual, error) {
+      return tx("settleAI", RW, async s => {
+        const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT month,subject,CAST(reserved AS Utf8) AS amount,settled FROM ai_reservations WHERE id=$id;", { $id: V.utf8(id) });
+        const r = rows[0];
+        if (!r) throw new HttpError(404, "not_found");
+        if (r.settled) return { settled: true };
+        if (actual !== null) {
+          const used = await balances(s, r.month, r.subject);
+          await change(s, r.month, r.subject, used, actual - Number(r.amount));
+        }
+        const params = { $id: V.utf8(id), $error: V.utf8(error) };
+        if (actual !== null) params.$n = V.uint64(actual);
+        await run(s, "DECLARE $id AS Utf8; DECLARE $error AS Utf8;" + (actual === null ? "" : "DECLARE $n AS Uint64;") +
+          " UPDATE ai_reservations SET settled=true,error=$error" + (actual === null ? "" : ",actual=$n") + " WHERE id=$id;", params);
+        return { settled: true };
+      });
+    },
+    aiSummary(month) {
+      return tx("aiSummary", RO, async s => {
+        const [used, errors, sums] = await run(s, `DECLARE $m AS Utf8;
+          SELECT CAST(charged AS Utf8) AS used FROM ai_usage WHERE month=$m AND subject="total";
+          SELECT error,CAST(COUNT(*) AS Utf8) AS total FROM ai_reservations WHERE month=$m AND error!="" GROUP BY error;
+          SELECT CAST(SUM(actual) AS Utf8) AS cost FROM ai_reservations WHERE month=$m;`, { $m: V.utf8(month) });
+        return { used: Number(used[0]?.used || 0), cost: Number(sums[0]?.cost || 0), errors };
+      });
+    }
+  };
+}
+module.exports = { createAIStore };

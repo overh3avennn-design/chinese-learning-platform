@@ -106,3 +106,22 @@ CREATE TABLE IF NOT EXISTS platform_settings (
   value Utf8,
   PRIMARY KEY (name,revision)
 );
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  month Utf8 NOT NULL,
+  subject Utf8 NOT NULL,
+  charged Uint64,
+  PRIMARY KEY (month,subject)
+);
+
+CREATE TABLE IF NOT EXISTS ai_reservations (
+  id Utf8 NOT NULL,
+  month Utf8,
+  subject Utf8,
+  reserved Uint64,
+  actual Uint64,
+  settled Bool,
+  error Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (id)
+);

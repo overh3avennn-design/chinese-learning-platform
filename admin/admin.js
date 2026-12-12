@@ -20,6 +20,7 @@ async function refresh() {
     if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
     if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
     if (["owner","administrator"].includes(role)) nav.append(button("Настройки платформы", platformSettings));
+    if (["owner","administrator"].includes(role)) nav.append(button("AI-помощник", aiSettings));
     nav.prepend(button("Обзор", overview));
     nav.append(button("Состояние системы", systemHealth));
     if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
@@ -317,5 +318,33 @@ function platformSettings() {
     form.onsubmit = e => { e.preventDefault(); apply(Object.fromEntries(Object.entries(inputs).map(([k,input]) =>
       [k,input.type === "checkbox" ? input.checked : input.value]))); };
     for (const prior of data.history) workspace.append(button("Вернуть версию " + prior.revision, () => apply(prior.value)));
+  });
+}
+
+function aiSettings() {
+  return panel("AI-помощник", "ai", data => {
+    workspace.append(element("p", "Подтверждённые расходы · " + data.cost / 100 + " ₽. С учётом резервов · " + data.used / 100 + " ₽."));
+    const form = element("form");
+    const inputs = {};
+    for (const [k,name] of Object.entries({ model:"Текстовая модель",visionModel:"Модель для фото",prompt:"Дополнительный системный промпт",
+      monthly:"Месячный бюджет (коп.)",perUser:"Предел на аккаунт за месяц (коп.)",maxCharge:"Верхняя оценка вызова (коп.)" })) {
+      const input = field(form,name,element(k === "prompt" ? "textarea" : "input"));
+      if (typeof data.value[k] === "number") { input.type = "number"; input.min = "0"; }
+      input.value = data.value[k];
+      inputs[k] = input;
+    }
+    const view = generation;
+    form.append(element("button","Применить"));
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (!confirm("Изменить конфигурацию и лимиты расходов ИИ?")) return;
+      try {
+        const value = Object.fromEntries(Object.entries(inputs).map(([k,input]) => [k,input.type === "number" ? input.valueAsNumber : input.value]));
+        await Account.api("PUT", "/admin/v1/ai", { revision: data.revision, value, confirmed: true });
+        if (generation === view) aiSettings();
+      } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
+    };
+    workspace.append(form);
+    for (const r of data.errors) workspace.append(element("p", r.error + " · " + r.total));
   });
 }

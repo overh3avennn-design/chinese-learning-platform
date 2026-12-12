@@ -52,12 +52,13 @@
       else outer.addEventListener("abort", onAbort);
     }
 
-    return fetch(ENDPOINT, {
+    var identity = window.Account && Account.user() ? Account.api("POST", "/ai/ticket", {}) : Promise.resolve({});
+    return identity.then(function (session) { return fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task: task, data: data || {} }),
+      body: JSON.stringify({ task: task, data: data || {}, ticket: session.token }),
       signal: ctrl ? ctrl.signal : undefined
-    }).then(function (res) {
+    }); }).then(function (res) {
       return res.text().then(function (text) {
         var body = null;
         try {

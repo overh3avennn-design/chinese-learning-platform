@@ -151,6 +151,7 @@ function createYdbStore(getDriver) {
         return { revision: revision + 1 };
       });
     },
+    ...require("./ai-store").createAIStore({ tx, run, RW, RO }),
     ...require("./admin-store").createAdminStore({ tx, run, RW, RO, readUser }),
     ...createChatStore({ tx, run, readUser, RW, RO }),
 

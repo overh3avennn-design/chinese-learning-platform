@@ -1,0 +1,45 @@
+"use strict";
+
+const { createHash, timingSafeEqual, createHmac } = require("node:crypto");
+const { HttpError, badRequest } = require("./errors");
+const { signToken, verifyToken } = require("./jwt");
+const tasks = new Set(["chat","explain-word","notebook-cards","check-cards"]);
+const defaults = { model: "", visionModel: "", prompt: "", monthly: 0, perUser: 0, maxCharge: 0 };
+const money = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000000;
+function policy(value) {
+  if (!value || ["model","visionModel"].some(k => typeof value[k] !== "string" || !/^[a-zA-Z0-9._/-]{1,120}$/.test(value[k])) ||
+      typeof value.prompt !== "string" || value.prompt.length > 4000 ||
+      ["monthly","perUser","maxCharge"].some(k => !money(value[k]))) throw badRequest("invalid_ai_policy");
+  return Object.fromEntries(Object.keys(defaults).map(k => [k, value[k]]));
+}
+function authorizeService(key, expected) {
+  const digest = s => createHash("sha256").update(s).digest();
+  if (!expected || expected.length < 32 || typeof key !== "string" || !timingSafeEqual(digest(key), digest(expected)))
+    throw new HttpError(403, "service_denied");
+}
+function checkBalance(value, total, used) {
+  if (!value.maxCharge || value.maxCharge + total > value.monthly || value.maxCharge + used > value.perUser)
+    throw new HttpError(429, "ai_budget_exhausted");
+}
+function ticketKey(secret) { return createHmac("sha256", secret).update("ai-identity-v1").digest("hex"); }
+function identityTicket(id, config, now) { return signToken(id, ticketKey(config.jwtSecret), { now, ttl: 90 }); }
+async function internalAI(path, body, store, config, now) {
+  authorizeService(body.serviceKey, config.aiServiceKey);
+  if (!/^[a-f0-9-]{36}$/.test(body.requestId || "")) throw badRequest("invalid_request_id");
+  if (path === "/internal/ai/reserve") {
+    if (!tasks.has(body.task)) throw badRequest("invalid_task");
+    let subject = "guests";
+    if (body.ticket) {
+      subject = verifyToken(body.ticket, ticketKey(config.jwtSecret), { now }).sub;
+      if (!(await store.getUser(subject)) || (await store.getAccountState(subject)).status !== "active") throw new HttpError(403, "account_blocked");
+    }
+    return store.reserveAI(body.requestId, subject, body.task, new Date(now).toISOString().slice(0,7), config.aiPriceCaps || {});
+  }
+  if (path === "/internal/ai/settle") {
+    const { cost, error } = body;
+    if (cost !== null && !money(cost) || typeof error !== "string" || !/^[a-z_]{0,40}$/.test(error)) throw badRequest("invalid_charge");
+    return store.settleAI(body.requestId, cost, error);
+  }
+  throw new HttpError(404, "not_found");
+}
+module.exports = { policy, defaults, checkBalance, internalAI, identityTicket };

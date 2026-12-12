@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const ai = require("./admin-ai");
 const platform = require("./admin-settings");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
@@ -134,6 +135,8 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/ai/ticket" && m === "POST") return ai.identityTicket(await activeId(req), config, now());
+    if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
     if (path === "/platform/settings" && m === "GET") {
       const current = await store.getConfig("platform", platform.defaults);
       return platform.projection(current.value, now());
@@ -156,6 +159,14 @@ function createApp(options) {
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/ai" && ["owner","administrator"].includes(role)) {
+        if (m === "GET") return { ...await store.getConfig("ai", ai.defaults), ...await store.aiSummary(new Date(now()).toISOString().slice(0,7)) };
+        if (m === "PUT") {
+          const { value, revision, confirmed } = readJson(req);
+          if (!Number.isSafeInteger(revision) || revision < 0 || !confirmed) throw badRequest("confirmation_required");
+          return store.saveConfig("ai", ai.policy(value), revision, id);
+        }
+      }
       if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
         return platform.settingsAdmin(req, store, id, readJson);
       if (path === "/admin/v1/health" && m === "GET") return insights.health();
