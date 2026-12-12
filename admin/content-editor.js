@@ -104,14 +104,20 @@ async function editMaterial(id) {
     form.append(save);
     workspace.append(form,element("h3","Предпросмотр"),preview);
     statusLine.textContent = revision ? "Черновик · версия " + revision : "Редактирование";
+    if (item.requiresRebase) {
+      workspace.prepend(element("p","Каталог обновился после начала редактирования. Сверьте текущие значения с черновиком."));
+      for (const [k,v] of Object.entries(item.draft.patch)) workspace.append(element("p",k + " · опубликовано: " + displayValue(item.fields[k]) + " · черновик: " + displayValue(v)));
+    }
     form.onsubmit = async e => {
       e.preventDefault();
       if (readers.status?.() === "archived" && item.status !== "archived" && !confirm("Архивировать материал в следующем выпуске?")) return;
+      if (item.requiresRebase && !confirm("Применить проверенные различия к текущей версии каталога?")) return;
       save.disabled = true;
       try {
-        const result = await Account.api("PUT",url,{ base:item.base,revision,fields:fields() });
+        const result = await Account.api("PUT",url,{ base:item.base,revision,fields:fields(),rebaseFrom:item.requiresRebase ? item.draft.base : undefined });
         if (generation === view) {
           revision = result.revision;
+          item.requiresRebase = false;
           statusLine.textContent = "Черновик сохранён · версия " + revision;
         }
       } catch (err) { if (generation === view) statusLine.textContent = failure(err); }

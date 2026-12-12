@@ -96,15 +96,23 @@ async function libraryAdmin(req, store, actor, readJson) {
   const record = sourceFor(id) || draft?.patch.create;
   if (!route.startsWith(root + "/") || !record) throw new HttpError(404, "not_found");
   if (method === "GET") {
-    return { id, fields: editable(record), status: record.status, access: record.access,
+    const differs = draft && draft.base !== catalogVersion && (draft.patch.create
+      ? Object.entries(draft.patch.create).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
+      : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
+    return { id, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: record.access,
       covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => k !== "audience")) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
-  const { base, revision, fields: input } = readJson(req);
+  const { base, revision, fields: input, rebaseFrom } = readJson(req);
   if (base !== catalogVersion) throw new HttpError(409, "catalog_changed");
   if (!Number.isSafeInteger(revision) || revision < 0) throw badRequest("invalid_revision");
+  if (draft && draft.base !== base) {
+    const delta = draft.patch.create || draft.patch;
+    const applied = Object.entries(delta).every(([k,v]) => JSON.stringify(record[k] ?? null) === JSON.stringify(v));
+    if (!applied && (rebaseFrom !== draft.base || Object.hasOwn(delta,"audience"))) throw new HttpError(409,"catalog_changed");
+  }
   const patch = patchFor(record,input);
-  if (draft?.patch.audience) patch.audience = draft.patch.audience;
-  return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create ? { create:{ ...record,...patch } } : patch);
+  if (draft?.patch.audience && draft.patch.audience !== record.audience) patch.audience = draft.patch.audience;
+  return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create && !sourceFor(id) ? { create:{ ...record,...patch } } : patch,draft?.base);
 }
 module.exports = { sourceFor, catalogVersion, libraryAdmin, inventory: () => materials };

@@ -97,8 +97,19 @@ async function rollbackPreview(id,store) {
   return {...spec,digest:digest(spec)};
 }
 
+async function verifyLive(id,store,config) {
+  const marker = await store.getConfig("release_candidate:" + id,null);
+  if (!marker.value) throw new HttpError(409,"release_not_ready");
+  const response = await fetch("https://overh3avennn-design.github.io/chinese-learning-platform/release.json?verify=" + marker.value,
+    { cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500) });
+  const sha = response.ok ? (await response.json()).sha : null;
+  if (sha !== marker.value || sha !== config.deployedSha) throw new HttpError(409,"live_base_unverified");
+  return { state:"published",sha };
+}
+
 async function releases(req, actor, store, config, readJson) {
   if (req.method === "GET") {
+    if (req.query?.verify && /^[a-f0-9-]{36}$/.test(req.query.verify)) return verifyLive(req.query.verify,store,config);
     const rollback = req.query?.rollback;
     if (rollback && !/^[a-f0-9-]{36}$/.test(rollback)) throw badRequest("invalid_release");
     return { preview:rollback ? await rollbackPreview(rollback,store) : await proposal(store), history:await store.releaseHistory() };

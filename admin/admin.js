@@ -378,6 +378,12 @@ function releasesPanel(rollback) {
         link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + item.run;
         row.append(link);
       }
+      if (item.promotion) row.append(button("Сверить версию сайта и API",async () => {
+        try {
+          const live = await Account.api("GET","/admin/v1/releases?verify=" + item.id);
+          statusLine.textContent = "Публикация подтверждена · " + live.sha.slice(0,7);
+        } catch { statusLine.textContent = "Совпадение версий сайта и API пока не подтверждено."; }
+      }));
       if (item.state === "review") {
         row.append(button("Опубликовать проверенную версию",async () => {
           if (!confirm("Продвинуть проверенный выпуск в main и на Pages?")) return;

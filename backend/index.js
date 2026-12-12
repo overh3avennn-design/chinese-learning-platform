@@ -50,6 +50,7 @@ async function getDriver() {
 const app = createApp({
   store: createYdbStore(getDriver),
   config: {
+    deployedSha: process.env.DEPLOYED_SHA,
     enablePromotion: process.env.APPROVED_PAGES_RELEASES === "true",
     releaseApp: JSON.parse(Buffer.from(process.env.RELEASE_APP_B64 || "", "base64").toString() || "{}"),
     inventoryCredentials: { accessKeyId: process.env.INVENTORY_KEY_ID, secretAccessKey: process.env.INVENTORY_SECRET_KEY },

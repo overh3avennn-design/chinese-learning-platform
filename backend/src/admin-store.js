@@ -23,9 +23,9 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return rows.map(r => ({ id:r.id,revision:r.revision,base:r.base_sha,patch:JSON.parse(r.patch) }));
       });
     },
-    releaseHistory() {
+    async releaseHistory() {
       return tx("releaseHistory", RO, async s => {
-        const [rows] = await run(s, "SELECT id,state,base,run,CAST(created AS Utf8) AS created FROM admin_releases ORDER BY created DESC LIMIT 50;");
+        const [rows] = await run(s, "SELECT r.id AS id,r.state AS state,r.base AS base,r.run AS run,CAST(r.created AS Utf8) AS created,c.value AS candidate,p.value AS promotion FROM admin_releases AS r LEFT JOIN platform_settings AS c ON c.name = (\"release_candidate:\" || r.id) AND c.revision=1u LEFT JOIN platform_settings AS p ON p.name = (\"release_promotion:\" || r.id) AND p.revision=1u ORDER BY r.created DESC LIMIT 50;");
         return rows;
       });
     },
