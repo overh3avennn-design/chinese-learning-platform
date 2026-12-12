@@ -8,3 +8,8 @@ input, textarea, select, button { font: inherit; max-width: 100%; }
 button { cursor: pointer; padding: .5rem; }
 label, textarea, nav a { display: block; margin-block: .6rem; }
 @media (max-width: 760px) { main { display: block; } nav { width: 100%; } }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+td button { text-align: left; color: inherit; background: transparent; border: 0; }
+article { background: var(--surface); padding: 1rem; overflow-wrap: anywhere; }
+textarea { min-height: 7rem; width: 100%; }

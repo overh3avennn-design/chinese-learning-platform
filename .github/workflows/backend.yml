@@ -17,6 +17,7 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "_catalog/materials.json"
       - ".github/workflows/backend.yml"
   workflow_dispatch:
     inputs:
@@ -189,6 +190,7 @@ jobs:
           [ -n "$LOG_GROUP_ID" ] && LOG_ARGS=(--log-group-id "$LOG_GROUP_ID")
 
           # Зависимости платформа ставит сама по package-lock.json.
+          cp _catalog/materials.json backend/src/materials.json
           (cd backend && zip -qr "$RUNNER_TEMP/function.zip" index.js src package.json package-lock.json)
           echo "Архив: $(du -h "$RUNNER_TEMP/function.zip" | cut -f1)"
 

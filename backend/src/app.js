@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const { libraryAdmin } = require("./admin-library");
 const { libraryFile } = require("./library");
 const { chatRoute } = require("./chat");
 
@@ -123,6 +124,7 @@ function createApp(options) {
       const id = authUserId(req);
       if (!config.adminOwnerId || id !== config.adminOwnerId) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path.startsWith("/admin/v1/library/")) return libraryAdmin(req, store, id, readJson);
       if (path === "/admin/v1/session" && m === "GET") return { role: "owner" };
       throw new HttpError(404, "not_found");
     }

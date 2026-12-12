@@ -1098,7 +1098,7 @@ def html_pages():
     for path in glob.glob(os.path.join(BASE, "**", "*.html"), recursive=True):
         rel_path = os.path.relpath(path, BASE).replace(os.sep, "/")
         parts = rel_path.split("/")
-        if parts[0] in ("data", "scripts", "design", "backend", "_catalog") or any(p.startswith((".", "__")) for p in parts):
+        if parts[0] in ("data", "scripts", "design", "backend", "_catalog", "admin") or any(p.startswith((".", "__")) for p in parts):
             continue
         found.append(rel_path)
     return sorted(found)

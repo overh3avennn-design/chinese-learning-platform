@@ -11,7 +11,7 @@
 
 const crypto = require("crypto");
 const { Types, TypedValues } = require("ydb-sdk");
-const { unauthorized } = require("./errors");
+const { HttpError, unauthorized } = require("./errors");
 const { FIELD, planPush, planMerge, decideLink, isCaughtUp, pageResult, publicSet, publicDeckIds, hasPublicFolder } = require("./sync");
 
 const { createChatStore, mergeChatHistory } = require("./chat-store");
@@ -123,6 +123,34 @@ function createYdbStore(getDriver) {
   }
 
   return {
+    async getAdminDraft(id) {
+      return tx("getAdminDraft", RO, async session => {
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha, revision, patch FROM admin_drafts WHERE id=$id;",
+          { $id: TypedValues.utf8(id) });
+        const row = rows[0];
+        return row ? { base: row.base_sha, revision: row.revision, patch: JSON.parse(row.patch) } : null;
+      });
+    },
+
+    async saveAdminDraft(id, actor, base, revision, patch) {
+      return tx("saveAdminDraft", RW, async session => {
+        const key = { $id: TypedValues.utf8(id) };
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha, revision, patch FROM admin_drafts WHERE id=$id;", key);
+        const row = rows[0];
+        const serialized = JSON.stringify(patch);
+        if (row && row.base_sha === base && row.revision === revision + 1 && row.patch === serialized) return { revision: row.revision };
+        if ((row?.revision ?? 0) !== revision || (row && row.base_sha !== base)) throw new HttpError(409, "draft_changed");
+        await run(session, `DECLARE $id AS Utf8; DECLARE $actor AS Utf8; DECLARE $base AS Utf8;
+          DECLARE $rev AS Uint32; DECLARE $patch AS Utf8; DECLARE $event AS Utf8;
+          UPSERT INTO admin_drafts (id, base_sha, revision, patch) VALUES ($id, $base, $rev, $patch);
+          INSERT INTO admin_audit (event_id, actor, action, target, created_at)
+          VALUES ($event, $actor, "save_draft", $id, CurrentUtcTimestamp());`, {
+          ...key, $actor: TypedValues.utf8(actor), $base: TypedValues.utf8(base),
+          $rev: TypedValues.uint32(revision + 1), $patch: TypedValues.utf8(serialized), $event: TypedValues.utf8(crypto.randomUUID())
+        });
+        return { revision: revision + 1 };
+      });
+    },
     ...createChatStore({ tx, run, readUser, RW, RO }),
 
     async login(identity, now) {
