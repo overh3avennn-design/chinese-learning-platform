@@ -265,6 +265,7 @@ function publicSet(sources, limits) {
           const deck = data && publicDeck(id, data, true);
           if (!deck) continue;
           deck.id = "catalog-" + createHash("sha256").update(JSON.stringify([src.uid, id])).digest("hex");
+          if (limits.moderationKeys) deck.moderationKey = deck.id.slice(8);
           deck.author = str(src.author, 100) || "Пользователь";
           const size = Buffer.byteLength(JSON.stringify(deck), "utf8");
           if (bytes + size > limits.publicMaxBytes) continue;
@@ -284,6 +285,7 @@ function publicSet(sources, limits) {
         const text = src.decks.get(id);
         const deck = text ? publicDeck(id, text) : null;
         if (!deck) continue;
+        if (limits.moderationKeys) deck.moderationKey = createHash("sha256").update(JSON.stringify([src.uid,id])).digest("hex");
         const size = Buffer.byteLength(JSON.stringify(deck), "utf8");
         if (bytes + size > limits.publicMaxBytes) continue;
         bytes += size;

@@ -17,6 +17,20 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    reportDeck(key, actor, reason) {
+      return tx("reportDeck", RW, async session => {
+        await run(session, `DECLARE $deck AS Utf8; DECLARE $actor AS Utf8; DECLARE $reason AS Utf8;
+          UPSERT INTO deck_reports (deck,actor,reason) VALUES ($deck,$actor,$reason);`,
+          { $deck: V.utf8(key), $actor: V.utf8(actor), $reason: V.utf8(reason) });
+        return { accepted: true };
+      });
+    },
+    deckReports() {
+      return tx("deckReports", RO, async session => {
+        const [rows] = await run(session, "SELECT deck,reason,CAST(COUNT(*) AS Utf8) AS total FROM deck_reports GROUP BY deck,reason;");
+        return rows;
+      });
+    },
     getConfig(name, defaults) {
       return tx("getConfig", RO, async session => {
         const [rows] = await run(session, "DECLARE $name AS Utf8; SELECT value, revision FROM platform_settings WHERE name=$name ORDER BY revision DESC LIMIT 10;", { $name: V.utf8(name) });

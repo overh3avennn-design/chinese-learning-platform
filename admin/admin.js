@@ -21,6 +21,7 @@ async function refresh() {
     if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
     if (["owner","administrator"].includes(role)) nav.append(button("Настройки платформы", platformSettings));
     if (["owner","administrator"].includes(role)) nav.append(button("AI-помощник", aiSettings));
+    if (["owner","moderator"].includes(role)) nav.append(button("Карточки и колоды", deckPanel));
     nav.prepend(button("Обзор", overview));
     nav.append(button("Состояние системы", systemHealth));
     if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
@@ -346,5 +347,27 @@ function aiSettings() {
     };
     workspace.append(form);
     for (const r of data.errors) workspace.append(element("p", r.error + " · " + r.total));
+  });
+}
+
+function deckPanel() {
+  return panel("Модерация публичных колод", "decks", data => {
+    const view = generation;
+    if (!data.decks.length) workspace.append(element("p","Публичных колод пока нет."));
+    for (const deck of data.decks) {
+      const row = element("article");
+      row.append(element("h2",deck.title), element("p", deck.count + " карточек"));
+      for (const report of data.reports.filter(r => r.deck === deck.key))
+        row.append(element("p","Жалобы · " + report.reason + " · " + report.total));
+      const label = deck.hidden ? "Вернуть в публичный каталог" : "Скрыть из публичного каталога";
+      row.append(button(label,async () => {
+        if (!confirm(label + "?")) return;
+        try {
+          await Account.api("PUT","/admin/v1/decks",{ key:deck.key,hidden:!deck.hidden,revision:data.revision });
+          if (view === generation) deckPanel();
+        } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+      }));
+      workspace.append(row);
+    }
   });
 }

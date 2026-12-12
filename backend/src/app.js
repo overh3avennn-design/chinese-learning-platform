@@ -32,6 +32,7 @@ function publicUser(u, publishers) {
   return out;
 }
 
+const decks = require("./admin-decks");
 const ai = require("./admin-ai");
 const platform = require("./admin-settings");
 const insights = require("./admin-insights");
@@ -167,6 +168,8 @@ function createApp(options) {
           return store.saveConfig("ai", ai.policy(value), revision, id);
         }
       }
+      if (path === "/admin/v1/decks" && ["owner","moderator"].includes(role))
+        return decks.deckRoute(req, store, id, limits, Array.from(publishers), readJson);
       if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
         return platform.settingsAdmin(req, store, id, readJson);
       if (path === "/admin/v1/health" && m === "GET") return insights.health();
@@ -251,9 +254,11 @@ function createApp(options) {
       throw new HttpError(405, "method_not_allowed");
     }
 
+    if (path === "/reports" && m === "POST") return decks.deckRoute(req, store, await activeId(req), limits, Array.from(publishers), readJson);
     if (path === "/public") {
       if (m !== "GET") throw new HttpError(405, "method_not_allowed");
-      return store.publicCards(Array.from(publishers), limits);
+      const hidden = await store.getConfig("deck_visibility", []);
+      return decks.filterDecks(await store.publicCards(Array.from(publishers), { ...limits, moderationKeys: true }), hidden.value);
     }
 
     throw new HttpError(404, "not_found");

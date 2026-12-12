@@ -125,3 +125,10 @@ CREATE TABLE IF NOT EXISTS ai_reservations (
   recorded Timestamp,
   PRIMARY KEY (id)
 );
+
+CREATE TABLE IF NOT EXISTS deck_reports (
+  deck Utf8 NOT NULL,
+  actor Utf8 NOT NULL,
+  reason Utf8,
+  PRIMARY KEY (deck,actor)
+);
