@@ -6,6 +6,8 @@ const WELCOME = [
 
 export default {
   async fetch(request, env) {
+    if (request.method === "GET" && new URL(request.url).pathname === "/health")
+      return Response.json({ ready: Boolean(env.BOT_TOKEN && env.WEBHOOK_SECRET && env.SITE_URL) }, { headers: { "Cache-Control": "no-store" } });
     if (new URL(request.url).pathname !== "/telegram") {
       return new Response(null, { status: 404 });
     }

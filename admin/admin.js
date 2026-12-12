@@ -19,9 +19,11 @@ async function refresh() {
     if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
     if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
     if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
-    if (["owner", "editor"].includes(role)) await library();
-    else if (role === "administrator") await accounts(role);
-    else statusLine.textContent = "Сессия подтверждена.";
+    nav.prepend(button("Обзор", overview));
+    nav.append(button("Состояние системы", systemHealth));
+    if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
+    if (["owner","editor"].includes(role)) nav.append(button("Object Storage", storage));
+    await overview();
   } catch (error) {
     if (request === generation) statusLine.textContent = error.status === 403
       ? "У аккаунта нет административных прав." : "Не удалось проверить сессию. Обновите страницу для повторной попытки.";
@@ -220,4 +222,72 @@ async function accessPanel() {
       } catch (error) { if (view === generation) statusLine.textContent = error.status === 404 ? "Аккаунт не найден." : failure(error); }
     };
   } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
+}
+
+async function panel(title, endpoint, render) {
+  const view = ++generation;
+  workspace.replaceChildren();
+  statusLine.textContent = "Загрузка…";
+  try {
+    const data = await Account.api("GET", "/admin/v1/" + endpoint);
+    if (generation !== view) return;
+    statusLine.textContent = title;
+    render(data);
+  } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
+}
+
+function overview() {
+  return panel("Обзор платформы", "overview", data => {
+    workspace.append(element("p", "Опубликовано материалов · " + data.published),
+      element("p", "Черновики в каталоге · " + data.drafts));
+    if (data.actions.length) workspace.append(element("h2", "Последние действия"));
+    for (const row of data.actions) workspace.append(element("p", row.recorded + " · " + row.action + " · " + row.target));
+  });
+}
+function analytics(days = 7) {
+  return panel("Аналитика · последние " + days + " дн.", "analytics?days=" + days, data => {
+    for (const d of [1,7,30]) workspace.append(button(d + " дн.", () => analytics(d)));
+    workspace.append(element("p", "Регистрации · " + data.registrations), element("p", "Активные аккаунты · " + data.active),
+      element("p", "Вернулись из предыдущего периода · " + data.returned + " из " + data.cohort));
+    for (const row of data.counts) workspace.append(element("p", (row.kind === "page" ? "Просмотры страниц" : "Переходы к файлам") + " · " + row.total));
+    if (data.popular.length) workspace.append(element("h2", "Популярные материалы"));
+    for (const row of data.popular) workspace.append(element("p", row.material + " · " + row.total));
+  });
+}
+function storage() {
+  return panel("Object Storage · файловый индекс каталога", "storage", data => {
+    workspace.append(element("p", data.indexed + " вложений · " + data.bytes.toLocaleString("ru") + " учтённых байт"));
+    const search = field(workspace, "Название или контрольная сумма", element("input"));
+    const duplicates = field(workspace, "Только дубликаты", element("input"));
+    duplicates.type = "checkbox";
+    const list = element("div");
+    workspace.append(list);
+    function draw() {
+      list.replaceChildren();
+      for (const row of data.items.filter(r => (!duplicates.checked || r.duplicate) &&
+        (r.title + " " + r.sum).toLowerCase().includes(search.value.toLowerCase()))) {
+        const card = element("details");
+        card.append(element("summary", row.title + " · " + row.file), element("p", row.sum || "Сумма неизвестна"));
+        const output = element("p");
+        card.append(button("Проверить ссылку", async () => {
+          try {
+            const result = await Account.api("POST", "/admin/v1/storage/check", { material: row.material, index: row.index });
+            output.textContent = result.ok ? "Проверка пройдена" : "Требуется проверка · " + (result.http || "сеть");
+          } catch (err) { output.textContent = failure(err); }
+        }), output);
+        list.append(card);
+      }
+    }
+    search.oninput = duplicates.onchange = draw;
+    draw();
+  });
+}
+function systemHealth() {
+  return panel("Состояние системы", "health", data => {
+    workspace.append(element("p", "Проверено · " + data.checked),
+      element("p", "Backend, YDB и авторизация обработали этот защищённый запрос."));
+    for (const r of data.results) workspace.append(element("p", r.name + " · " +
+      (r.ok ? "доступен" : "проверка не прошла") + " · " + r.ms + " мс"));
+    workspace.append(button("Повторить проверку", systemHealth));
+  });
 }

@@ -32,7 +32,8 @@ function publicUser(u, publishers) {
   return out;
 }
 
-const { libraryAdmin } = require("./admin-library");
+const insights = require("./admin-insights");
+const { libraryAdmin, inventory } = require("./admin-library");
 const { libraryFile } = require("./library");
 const { chatRoute } = require("./chat");
 
@@ -132,12 +133,40 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/activity" && m === "POST") {
+      const body = readJson(req);
+      if (!/^[a-f0-9-]{36}$/.test(body.event || "") || !["page", "download_click"].includes(body.kind)) throw badRequest("invalid_event");
+      const material = body.kind === "download_click" ? insights.materialForLink(body.href) : null;
+      if (body.kind === "download_click" && !material) throw badRequest("invalid_material");
+      const subject = req.headers.authorization ? insights.analyticsSubject(await activeId(req), config.jwtSecret) : null;
+      return store.recordActivity(body.event, body.kind, subject, material);
+    }
     if (path.startsWith("/admin/v1/")) {
       const id = authUserId(req);
       const state = await activeState(id);
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/health" && m === "GET") return insights.health();
+      if (path === "/admin/v1/overview" && m === "GET") {
+        const rows = inventory();
+        const actions = ["owner", "administrator"].includes(role) ? await store.recentAudit() : [];
+        return { published: rows.filter(r => r.status === "published").length, drafts: rows.filter(r => r.status === "draft").length, actions };
+      }
+      if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
+        const days = Number(req.query?.days || 7);
+        if (![1,7,30].includes(days)) throw badRequest("invalid_range");
+        const end = new Date(now());
+        return store.metrics(new Date(+end - days * 86400000), end);
+      }
+      if (path.startsWith("/admin/v1/storage") && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/storage" && m === "GET") return insights.storageInventory();
+        if (path === "/admin/v1/storage/check" && m === "POST") {
+          const { material,index } = readJson(req);
+          if (!Number.isInteger(index) || index < 0) throw badRequest("invalid_index");
+          return insights.inspectFile(material,index,config.library?.bindings);
+        }
+      }
       if (path.startsWith("/admin/v1/access") && ["owner", "administrator"].includes(role))
         return require("./admin-access").accessAdmin(req, store, id, config.library || {}, readJson);
       if (path.startsWith("/admin/v1/users") && ["owner", "administrator"].includes(role))

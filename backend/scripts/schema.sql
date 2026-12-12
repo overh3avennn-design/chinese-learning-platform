@@ -89,3 +89,13 @@ CREATE TABLE IF NOT EXISTS file_grants (
   revision Uint32,
   PRIMARY KEY (ref,user_id)
 );
+
+CREATE TABLE IF NOT EXISTS activity_events (
+  event_id Utf8 NOT NULL,
+  kind Utf8,
+  subject Utf8,
+  material Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (event_id),
+  INDEX idx_recorded GLOBAL SYNC ON (recorded)
+) WITH (TTL = Interval("P90D") ON recorded);

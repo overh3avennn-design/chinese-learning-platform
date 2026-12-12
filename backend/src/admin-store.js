@@ -17,6 +17,37 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    recordActivity(id, kind, subject, material) {
+      return tx("activity", RW, async session => {
+        const key = { $id: V.utf8(id) };
+        const [seen] = await run(session, "DECLARE $id AS Utf8; SELECT event_id FROM activity_events WHERE event_id=$id;", key);
+        if (!seen.length) await run(session, `DECLARE $id AS Utf8; DECLARE $kind AS Utf8; DECLARE $subject AS Utf8; DECLARE $material AS Utf8;
+          INSERT INTO activity_events (event_id,kind,subject,material,recorded) VALUES ($id,$kind,$subject,$material,CurrentUtcTimestamp());`,
+          { ...key, $kind: V.utf8(kind), $subject: V.utf8(subject || ""), $material: V.utf8(material || "") });
+        return { recorded: true };
+      });
+    },
+    metrics(start, end) {
+      return tx("metrics", RO, async session => {
+        const params = { $start: V.timestamp(start), $end: V.timestamp(end), $previous: V.timestamp(new Date(+start - (end - start))) };
+        const [registrations, counts, popular, returning] = await run(session, `DECLARE $start AS Timestamp; DECLARE $end AS Timestamp; DECLARE $previous AS Timestamp;
+          $period = SELECT kind,subject,material FROM activity_events VIEW idx_recorded WHERE recorded >= $start AND recorded < $end;
+          $active = SELECT DISTINCT subject FROM $period WHERE subject != "";
+          $before = SELECT DISTINCT subject FROM activity_events VIEW idx_recorded WHERE recorded >= $previous AND recorded < $start AND subject != "";
+          SELECT CAST(COUNT(*) AS Utf8) AS total FROM users WHERE created_at >= $start AND created_at < $end;
+          SELECT kind,CAST(COUNT(*) AS Utf8) AS total FROM $period GROUP BY kind;
+          SELECT material,CAST(COUNT(*) AS Utf8) AS total FROM $period WHERE material != "" GROUP BY material ORDER BY COUNT(*) DESC LIMIT 20;
+          SELECT CAST((SELECT COUNT(*) FROM $active) AS Utf8) AS active, CAST((SELECT COUNT(*) FROM $before) AS Utf8) AS cohort,
+          CAST((SELECT COUNT(*) FROM $before AS b INNER JOIN $active AS a ON a.subject=b.subject) AS Utf8) AS returned;`, params);
+        return { registrations: Number(registrations[0].total), counts, popular, ...returning[0] };
+      });
+    },
+    recentAudit() {
+      return tx("recentAudit", RO, async session => {
+        const [rows] = await run(session, "SELECT action,target,CAST(created_at AS Utf8) AS recorded FROM admin_audit ORDER BY created_at DESC LIMIT 20;");
+        return rows;
+      });
+    },
     getFileGrant(ref, user) {
       return tx("fileGrant", RO, async session => {
         const [rows] = await run(session, "DECLARE $ref AS Utf8; DECLARE $user AS Utf8; SELECT allowed,revision FROM file_grants WHERE ref=$ref AND user_id=$user;",
