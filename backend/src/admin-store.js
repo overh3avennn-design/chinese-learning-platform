@@ -17,6 +17,27 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    getFileGrant(ref, user) {
+      return tx("fileGrant", RO, async session => {
+        const [rows] = await run(session, "DECLARE $ref AS Utf8; DECLARE $user AS Utf8; SELECT allowed,revision FROM file_grants WHERE ref=$ref AND user_id=$user;",
+          { $ref: V.utf8(ref), $user: V.utf8(user) });
+        return rows[0] || null;
+      });
+    },
+    setFileGrant(ref, user, allowed, revision, actor) {
+      return tx("setFileGrant", RW, async session => {
+        const key = { $ref: V.utf8(ref), $user: V.utf8(user) };
+        const [rows] = await run(session, "DECLARE $ref AS Utf8; DECLARE $user AS Utf8; SELECT allowed,revision FROM file_grants WHERE ref=$ref AND user_id=$user;", key);
+        const row = rows[0];
+        if (row?.revision === revision + 1 && row.allowed === allowed) return row;
+        if ((row?.revision || 0) !== revision) throw new HttpError(409, "grant_changed");
+        await run(session, `DECLARE $ref AS Utf8; DECLARE $user AS Utf8; DECLARE $allowed AS Bool; DECLARE $rev AS Uint32;
+          UPSERT INTO file_grants (ref,user_id,allowed,revision) VALUES ($ref,$user,$allowed,$rev);`,
+          { ...key, $allowed: V.bool(allowed), $rev: V.uint32(revision + 1) });
+        await audit(session, actor, allowed ? "grant_file" : "revoke_file", ref + "/" + user);
+        return { allowed, revision: revision + 1 };
+      });
+    },
     getAccountState: id => tx("accountState", RO, session => state(session, id)),
     async listAccounts(query, after, ownerId) {
       return tx("listAccounts", RO, async session => {

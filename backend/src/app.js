@@ -138,6 +138,8 @@ function createApp(options) {
       const role = id === config.adminOwnerId ? "owner" : state.role;
       if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
       if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path.startsWith("/admin/v1/access") && ["owner", "administrator"].includes(role))
+        return require("./admin-access").accessAdmin(req, store, id, config.library || {}, readJson);
       if (path.startsWith("/admin/v1/users") && ["owner", "administrator"].includes(role))
         return require("./admin-accounts").accountAdmin(req, store, id, config.adminOwnerId, readJson);
       if (path.startsWith("/admin/v1/library/") && ["owner", "editor"].includes(role))
@@ -167,7 +169,8 @@ function createApp(options) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");
       const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
-      return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {});
+      const grant = await store.getFileGrant(file[1], user.id);
+      return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {}, grant?.allowed);
     }
 
     if (path === "/me") {

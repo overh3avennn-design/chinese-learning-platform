@@ -18,6 +18,7 @@ async function refresh() {
     nav.replaceChildren();
     if (["owner", "editor"].includes(role)) nav.append(button("Библиотека", () => library()));
     if (["owner", "administrator"].includes(role)) nav.append(button("Пользователи", () => accounts(role)));
+    if (["owner", "administrator"].includes(role)) nav.append(button("Управление доступом", accessPanel));
     if (["owner", "editor"].includes(role)) await library();
     else if (role === "administrator") await accounts(role);
     else statusLine.textContent = "Сессия подтверждена.";
@@ -179,4 +180,44 @@ async function accounts(operator, q = "", after = "") {
     }
     if (data.next) workspace.append(button("Далее", () => accounts(operator, q, data.next)));
   } catch (err) { if (generation === view) statusLine.textContent = failure(err); }
+}
+
+async function accessPanel() {
+  const view = ++generation;
+  workspace.replaceChildren();
+  statusLine.textContent = "Права на закрытые документы";
+  try {
+    const { files } = await Account.api("GET", "/admin/v1/access");
+    if (generation !== view) return;
+    const form = element("form");
+    const file = field(form, "Вложение", element("select"));
+    for (const ref of files) file.append(element("option", ref));
+    const user = field(form, "Внутренний ID аккаунта", element("input"));
+    user.required = true;
+    form.append(element("button", "Проверить право"));
+    const result = element("div");
+    workspace.append(form, result);
+    let version = 0;
+    form.oninput = () => { version++; result.replaceChildren(); };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const seq = ++version;
+      result.replaceChildren();
+      const url = "/admin/v1/access/" + file.value;
+      const uid = user.value.trim();
+      try {
+        const grant = await Account.api("GET", url + "?user=" + encodeURIComponent(uid));
+        if (generation !== view || version !== seq) return;
+        result.append(element("p", grant.allowed ? "Скачивание разрешено." : "Скачивание закрыто."));
+        const label = grant.allowed ? "Отозвать разрешение" : "Выдать разрешение";
+        result.append(button(label, async () => {
+          if (!confirm(label + " для выбранного аккаунта?")) return;
+          try {
+            await Account.api("PUT", url, { user: uid, revision: grant.revision, allowed: !grant.allowed });
+            if (generation === view && version === seq) form.requestSubmit();
+          } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
+        }));
+      } catch (error) { if (view === generation) statusLine.textContent = error.status === 404 ? "Аккаунт не найден." : failure(error); }
+    };
+  } catch (error) { if (view === generation) statusLine.textContent = failure(error); }
 }

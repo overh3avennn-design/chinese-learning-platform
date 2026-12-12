@@ -5,11 +5,11 @@ const files = require("./library-files.json");
 const { HttpError } = require("./errors");
 
 // Bindings and per-file grants exist only in the Function environment.
-function libraryFile(ref, userId, download, config) {
+function libraryFile(ref, userId, download, config, override) {
   const file = files[ref];
   const binding = config.bindings?.[ref];
   const users = config.grants?.[ref];
-  if (!file || !binding || !Array.isArray(users) || !users.includes(userId)) {
+  if (!file || !binding || !(override ?? (Array.isArray(users) && users.includes(userId)))) {
     throw new HttpError(403, "library_access_denied");
   }
   if (!config.credentials?.accessKeyId || !config.credentials.secretAccessKey) {

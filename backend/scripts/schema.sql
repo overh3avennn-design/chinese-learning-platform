@@ -81,3 +81,11 @@ CREATE TABLE IF NOT EXISTS account_admin_state (
   revision Uint32,
   PRIMARY KEY (user_id)
 );
+
+CREATE TABLE IF NOT EXISTS file_grants (
+  ref Utf8 NOT NULL,
+  user_id Utf8 NOT NULL,
+  allowed Bool,
+  revision Uint32,
+  PRIMARY KEY (ref,user_id)
+);

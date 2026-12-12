@@ -405,3 +405,21 @@ test("blocked account loses access on an existing token", async () => {
   for (const route of ["/cards", "/me", "/chat", "/admin/v1/session"])
     assert.equal((await call("GET", route, {}, session.token)).status, 403);
 });
+
+test("owner grants and revokes an indexed document for an existing reader", async () => {
+  const ref = Object.keys(require("../src/library-files.json"))[0];
+  const config = { botToken: TOKEN, jwtSecret: "a".repeat(48), library: { bindings: {
+    [ref]: { bucket: "chineasy-private", key: "test.docx" } }, credentials: { accessKeyId: "test", secretAccessKey: "test" } } };
+  const { call, tg } = setup({ config });
+  const owner = (await tg(10)).data;
+  const reader = (await tg(11)).data;
+  config.adminOwnerId = owner.user.id;
+  const url = "/admin/v1/access/" + ref;
+  const input = { user: reader.user.id, revision: 0, allowed: true };
+  assert.equal((await call("PUT", url, input, reader.token)).status, 403);
+  assert.equal((await call("PUT", url, input, owner.token)).status, 200);
+  assert.equal((await call("POST", "/library/" + ref, { download: true }, reader.token)).status, 200);
+  config.library.grants = { [ref]: [reader.user.id] };
+  assert.equal((await call("PUT", url, { ...input, revision: 1, allowed: false }, owner.token)).status, 200);
+  assert.equal((await call("POST", "/library/" + ref, {}, reader.token)).status, 403);
+});
