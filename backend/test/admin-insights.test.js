@@ -16,3 +16,12 @@ test("storage index exposes logical IDs and checks only server-resolved links", 
   assert.equal(check.ok, true);
   assert.equal(analyticsSubject(null, "test"), null);
 });
+test("bucket inventory counts physical bytes and keeps keys private",async () => {
+  const {bucketPage} = require("../src/admin-buckets");
+  const sample = "<ListBucketResult><Contents><Key>private</Key><Size>19</Size></Contents><IsTruncated>true</IsTruncated><NextContinuationToken>opaque</NextContinuationToken></ListBucketResult>";
+  const result = await bucketPage({bucket:"chineasy-private"},{accessKeyId:"fixture",secretAccessKey:"fixture"},
+    async () => ({ok:true,text:async () => sample}));
+  assert.equal(result.bytes,19);
+  assert.equal(result.next,"opaque");
+  assert.ok(!JSON.stringify(result).includes("private"));
+});

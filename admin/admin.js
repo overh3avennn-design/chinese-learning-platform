@@ -232,6 +232,7 @@ function analytics(days = 7) {
 function storage() {
   return panel("Object Storage · файловый индекс каталога", "storage", data => {
     uploadForm(workspace);
+    bucketInventoryControls(workspace);
     workspace.append(element("p", data.indexed + " вложений · " + data.bytes.toLocaleString("ru") + " учтённых байт"));
     const search = field(workspace, "Название или контрольная сумма", element("input"));
     const duplicates = field(workspace, "Только дубликаты", element("input"));

@@ -192,6 +192,7 @@ function createApp(options) {
         return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());
       }
       if (path.startsWith("/admin/v1/storage") && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/storage/buckets" && m === "GET") return require("./admin-buckets").bucketPage(req.query || {},config.inventoryCredentials);
         if (path === "/admin/v1/storage" && m === "GET") return insights.storageInventory();
         if (path === "/admin/v1/storage/check" && m === "POST") {
           const { material,index } = readJson(req);

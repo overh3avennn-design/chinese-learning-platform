@@ -64,3 +64,27 @@ function uploadForm(parent) {
     } finally { send.disabled = file.disabled = false; }
   };
 }
+
+function bucketInventoryControls(parent) {
+  for (const bucket of ["chineasy-public","chineasy-private"]) {
+    const row = element("div");
+    const result = element("p");
+    let cursor = "",bytes = 0,count = 0;
+    const run = button("Измерить " + bucket,async () => {
+      run.disabled = true;
+      try {
+        const part = await Account.api("GET","/admin/v1/storage/buckets?" + new URLSearchParams({bucket,cursor}));
+        bytes += part.bytes; count += part.count;
+        result.textContent = bucket + " · " + count + " объектов · " + bytes.toLocaleString("ru") + " байт · " +
+          (part.next ? "частичный результат" : part.checked);
+        cursor = part.next || "";
+        run.textContent = cursor ? "Продолжить обход" : "Измерить ещё раз";
+        if (!cursor) { bytes = 0; count = 0; }
+      } catch (e) {
+        result.textContent = e.code === "bucket_inventory_unconfigured" ? "Серверу требуется право списка объектов." : failure(e);
+      } finally { run.disabled = false; }
+    });
+    row.append(run,result);
+    parent.append(row);
+  }
+}
