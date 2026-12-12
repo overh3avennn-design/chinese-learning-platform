@@ -70,7 +70,14 @@
 .analytics-live { color: var(--secondary); font-size: 13px; }
 .analytics-live strong { display: block; color: var(--ink); font-size: 26px; line-height: 1.1; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-block: 1px solid var(--divider); }
-.metric { min-width: 0; padding: 17px 16px; }
+.metric {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  padding: 17px 16px;
+}
+.metric > strong { align-self: end; }
 .metric + .metric { border-left: 1px solid var(--divider); }
 .metric span, .metric small { display: block; font-size: 13px; color: var(--secondary); }
 .metric strong { font-size: clamp(26px,4vw,38px); line-height: 1.2; font-weight: 650; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
