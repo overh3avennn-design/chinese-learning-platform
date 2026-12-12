@@ -17,6 +17,45 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
     });
   }
   return {
+    releaseDrafts() {
+      return tx("releaseDrafts", RO, async s => {
+        const [rows] = await run(s, "SELECT id,revision,base_sha,patch FROM admin_drafts ORDER BY id;");
+        return rows.map(r => ({ id:r.id,revision:r.revision,base:r.base_sha,patch:JSON.parse(r.patch) }));
+      });
+    },
+    releaseHistory() {
+      return tx("releaseHistory", RO, async s => {
+        const [rows] = await run(s, "SELECT id,state,base,run,CAST(created AS Utf8) AS created FROM admin_releases ORDER BY created DESC LIMIT 50;");
+        return rows;
+      });
+    },
+    getRelease(id) {
+      return tx("getRelease",RO,async s => {
+        const [rows] = await run(s,"DECLARE $id AS Utf8; SELECT actor,base,digest,manifest,state,run FROM admin_releases WHERE id=$id;", { $id:V.utf8(id) });
+        return rows[0] ? { ...rows[0],manifest:JSON.parse(rows[0].manifest) } : null;
+      });
+    },
+    createRelease(id,actor,base,manifest) {
+      return tx("createRelease",RW,async s => {
+        await run(s,`DECLARE $id AS Utf8; DECLARE $actor AS Utf8; DECLARE $base AS Utf8; DECLARE $digest AS Utf8; DECLARE $manifest AS Utf8;
+          INSERT INTO admin_releases (id,actor,base,digest,manifest,state,created)
+          VALUES ($id,$actor,$base,$digest,$manifest,"queued",CurrentUtcTimestamp());`, {
+          $id:V.utf8(id),$actor:V.utf8(actor),$base:V.utf8(base),$digest:V.utf8(manifest.digest),$manifest:V.utf8(JSON.stringify(manifest))
+        });
+        await audit(s,actor,"prepare_release",id);
+      });
+    },
+    advanceRelease(id,runId,step) {
+      return tx("advanceRelease",RW,async s => {
+        const key = { $id:V.utf8(id) };
+        const [rows] = await run(s,"DECLARE $id AS Utf8; SELECT run,state FROM admin_releases WHERE id=$id;",key);
+        const row = rows[0];
+        if (!row || (row.run && row.run !== runId) || (row.state === "queued" && step !== "build") ||
+            (["failed","review"].includes(row.state) && row.state !== step)) throw new HttpError(409,"release_changed");
+        await run(s,`DECLARE $id AS Utf8; DECLARE $run AS Utf8; DECLARE $step AS Utf8;
+          UPDATE admin_releases SET run=$run,state=$step WHERE id=$id;`,{ ...key,$run:V.utf8(runId),$step:V.utf8(step) });
+      });
+    },
     getUpload(id) {
       return tx("getUpload", RO, async s => {
         const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT value FROM admin_uploads WHERE id=$id;", { $id: V.utf8(id) });

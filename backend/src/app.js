@@ -136,6 +136,7 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/internal/release" && m === "POST") return require("./admin-releases").releaseJob(readJson(req),store,config);
     if (path === "/ai/ticket" && m === "POST") return ai.identityTicket(await activeId(req), config, now());
     if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
     if (path === "/platform/settings" && m === "GET") {
@@ -170,6 +171,8 @@ function createApp(options) {
       }
       if (path === "/admin/v1/decks" && ["owner","moderator"].includes(role))
         return decks.deckRoute(req, store, id, limits, Array.from(publishers), readJson);
+      if (path === "/admin/v1/releases" && ["owner","publisher"].includes(role))
+        return require("./admin-releases").releases(req,id,store,config,readJson);
       if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
         return platform.settingsAdmin(req, store, id, readJson);
       if (path === "/admin/v1/health" && m === "GET") return insights.health();

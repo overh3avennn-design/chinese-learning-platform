@@ -141,6 +141,7 @@ jobs:
           AI_SERVICE_KEY: ${{ secrets.AI_SERVICE_KEY }}
           UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
           UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
+          RELEASE_APP: ${{ secrets.RELEASE_APP }}
           ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
@@ -167,7 +168,7 @@ jobs:
             [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
           fi
-          for name in LIBRARY_BINDINGS LIBRARY_GRANTS AI_PRICE_CAPS; do
+          for name in LIBRARY_BINDINGS LIBRARY_GRANTS AI_PRICE_CAPS RELEASE_APP; do
             if [ -n "${!name}" ]; then
               encoded=$(printf '%s' "${!name}" | base64 -w0)
               ENV_VARS="$ENV_VARS,${name}_B64=$encoded"

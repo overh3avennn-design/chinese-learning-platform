@@ -1,0 +1,92 @@
+"use strict";
+const crypto = require("node:crypto");
+const { HttpError, badRequest } = require("./errors");
+const { catalogVersion, inventory } = require("./admin-library");
+const { createJwksCache } = require("./google");
+const repository = "overh3avennn-design/chinese-learning-platform";
+const workflow = "admin-release.yml";
+const audience = "chineasy-release-v1";
+const json64 = obj => Buffer.from(JSON.stringify(obj)).toString("base64url");
+const digest = value => crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const jwk = createJwksCache(() => fetch("https://token.actions.githubusercontent.com/.well-known/jwks", { signal: AbortSignal.timeout(4000) }));
+
+async function verifyJob(token, getKey = jwk, now = Date.now()) {
+  if (typeof token !== "string" || token.length > 20000) throw new HttpError(403, "job_denied");
+  try {
+    const [head, body, signature, extra] = token.split(".");
+    const header = JSON.parse(Buffer.from(head,"base64url"));
+    const p = JSON.parse(Buffer.from(body,"base64url"));
+    const ref = "refs/heads/main";
+    if (extra || header.alg !== "RS256" || p.iss !== "https://token.actions.githubusercontent.com" || p.aud !== audience ||
+        p.repository !== repository || p.ref !== ref || p.workflow_ref !== repository + "/.github/workflows/" + workflow + "@" + ref ||
+        p.event_name !== "workflow_dispatch" || !/^\d+$/.test(p.run_id) || !Number.isFinite(p.exp) || p.exp <= now/1000 ||
+        !Number.isFinite(p.nbf) || p.nbf > now/1000 + 30) throw Error();
+    const key = await getKey(header.kid);
+    if (!key || !crypto.verify("RSA-SHA256", Buffer.from(head + "." + body),
+      crypto.createPublicKey({ key, format:"jwk" }), Buffer.from(signature,"base64url"))) throw Error();
+    return String(p.run_id);
+  } catch { throw new HttpError(403, "job_denied"); }
+}
+
+async function github(config) {
+  const app = config.releaseApp;
+  if (!app?.key || !/^\d+$/.test(app.installation) || !/^\d+$/.test(app.id)) throw new HttpError(503, "release_not_configured");
+  const seconds = Math.floor(Date.now()/1000);
+  const claims = json64({alg:"RS256",typ:"JWT"}) + "." + json64({iat:seconds-30,exp:seconds+300,iss:app.id});
+  const signature = crypto.sign("RSA-SHA256",Buffer.from(claims),app.key).toString("base64url");
+  async function send(path, token, method = "GET", data) {
+    const r = await fetch("https://api.github.com" + path, { method, redirect:"error", signal:AbortSignal.timeout(6000),
+      headers:{ Authorization:"Bearer " + token, "User-Agent":"Chineasy-admin", Accept:"application/vnd.github+json" },
+      body:data ? JSON.stringify(data) : undefined });
+    if (!r.ok) throw new HttpError(502, "github_request_failed");
+    return r.status === 204 ? {} : r.json();
+  }
+  const install = await send("/app/installations/" + app.installation + "/access_tokens",claims + "." + signature,"POST",
+    { repositories:["chinese-learning-platform"],permissions:{ actions:"write",contents:"read" } });
+  return (path, method, data) => send("/repos/" + repository + path,install.token,method,data);
+}
+
+async function proposal(store) {
+  const drafts = await store.releaseDrafts();
+  const materials = new Map(inventory().map(r => [r.id,r]));
+  const changes = drafts.filter(d => d.base === catalogVersion && Object.keys(d.patch).length).map(d => {
+    const record = materials.get(d.id);
+    if (!record) throw new HttpError(409,"catalog_changed");
+    return { id:d.id, revision:d.revision, before:Object.fromEntries(Object.keys(d.patch).map(k => [k,record[k]])), after:d.patch };
+  });
+  const spec = { catalogVersion, changes };
+  return { ...spec, digest:digest(spec) };
+}
+
+async function releases(req, actor, store, config, readJson) {
+  if (req.method === "GET") return { preview:await proposal(store), history:await store.releaseHistory() };
+  if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
+  const input = readJson(req);
+  if (!/^[a-f0-9-]{36}$/.test(input.id || "") || !/^[a-f0-9]{64}$/.test(input.digest || "")) throw badRequest("invalid_release");
+  const existing = await store.getRelease(input.id);
+  if (existing && (existing.actor !== actor || existing.digest !== input.digest)) throw new HttpError(409,"release_changed");
+  if (existing && existing.state !== "queued") return { state:existing.state, run:existing.run };
+  const manifest = await proposal(store);
+  if (input.digest !== manifest.digest || !manifest.changes.length) throw new HttpError(409,"release_changed");
+  const client = await github(config);
+  const head = await client("/git/ref/heads/main");
+  const base = head.object.sha;
+  if (!existing) await store.createRelease(input.id, actor, base, manifest);
+  else if (existing.base !== base) throw new HttpError(409,"release_changed");
+  await client("/actions/workflows/" + workflow + "/dispatches","POST",{ ref:"main",inputs:{ release_id:input.id } });
+  return { state:"queued" };
+}
+
+async function releaseJob(body,store,config) {
+  const run = await verifyJob(body.oidc);
+  if (!/^[a-f0-9-]{36}$/.test(body.id || "")) throw badRequest("invalid_release");
+  const r = await store.getRelease(body.id);
+  if (!r) throw new HttpError(404,"not_found");
+  if (!await store.getUser(r.actor)) throw new HttpError(403,"publisher_denied");
+  const state = await store.getAccountState(r.actor);
+  if (state.status !== "active" || (r.actor !== config.adminOwnerId && state.role !== "publisher")) throw new HttpError(403,"publisher_denied");
+  if (!["build","review","failed"].includes(body.step)) throw badRequest("invalid_step");
+  await store.advanceRelease(body.id,run,body.step);
+  return body.step === "build" ? { base:r.base,manifest:r.manifest } : { recorded:true };
+}
+module.exports = { releases, releaseJob, verifyJob, proposal };

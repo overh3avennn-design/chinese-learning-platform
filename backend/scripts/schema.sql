@@ -139,3 +139,15 @@ CREATE TABLE IF NOT EXISTS admin_uploads (
   value Utf8,
   PRIMARY KEY (id)
 );
+
+CREATE TABLE IF NOT EXISTS admin_releases (
+  id Utf8 NOT NULL,
+  actor Utf8,
+  base Utf8,
+  digest Utf8,
+  manifest Utf8,
+  state Utf8,
+  run Utf8,
+  created Timestamp,
+  PRIMARY KEY (id)
+);

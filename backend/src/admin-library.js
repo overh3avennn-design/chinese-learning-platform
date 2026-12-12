@@ -57,4 +57,4 @@ async function libraryAdmin(req, store, actor, readJson) {
   if (!Number.isSafeInteger(revision) || revision < 0) throw badRequest("invalid_revision");
   return store.saveAdminDraft(id, actor, base, revision, patchFor(record, input));
 }
-module.exports = { libraryAdmin, inventory: () => materials };
+module.exports = { catalogVersion, libraryAdmin, inventory: () => materials };

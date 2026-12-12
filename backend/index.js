@@ -50,6 +50,7 @@ async function getDriver() {
 const app = createApp({
   store: createYdbStore(getDriver),
   config: {
+    releaseApp: JSON.parse(Buffer.from(process.env.RELEASE_APP_B64 || "", "base64").toString() || "{}"),
     uploadCredentials: { accessKeyId: process.env.UPLOAD_KEY_ID, secretAccessKey: process.env.UPLOAD_SECRET_KEY },
     aiPriceCaps: JSON.parse(Buffer.from(process.env.AI_PRICE_CAPS_B64 || "", "base64").toString() || "{}"),
     aiServiceKey: process.env.AI_SERVICE_KEY,

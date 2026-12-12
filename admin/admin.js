@@ -22,6 +22,7 @@ async function refresh() {
     if (["owner","administrator"].includes(role)) nav.append(button("Настройки платформы", platformSettings));
     if (["owner","administrator"].includes(role)) nav.append(button("AI-помощник", aiSettings));
     if (["owner","moderator"].includes(role)) nav.append(button("Карточки и колоды", deckPanel));
+    if (["owner","publisher"].includes(role)) nav.append(button("Публикации и история", releasesPanel));
     nav.prepend(button("Обзор", overview));
     nav.append(button("Состояние системы", systemHealth));
     if (["owner","observer","administrator"].includes(role)) nav.append(button("Аналитика", () => analytics()));
@@ -370,5 +371,42 @@ function deckPanel() {
       }));
       workspace.append(row);
     }
+  });
+}
+
+function releasesPanel() {
+  return panel("Публикации и история", "releases", data => {
+    workspace.append(element("h2","Изменения к выпуску"));
+    const preview = data.preview;
+    for (const change of preview.changes) {
+      const row = element("article");
+      row.append(element("h3",change.id));
+      for (const key of Object.keys(change.after)) row.append(element("p",key + " · " +
+        (change.before[key] ?? "—") + " → " + (change.after[key] ?? "—")));
+      workspace.append(row);
+    }
+    const view = generation;
+    if (preview.changes.length) {
+      const id = crypto.randomUUID();
+      workspace.append(button("Подготовить выпуск в GitHub Actions",async () => {
+        if (!confirm("Передать показанные правки в ветку выпуска и создать запрос на слияние?")) return;
+        try {
+          await Account.api("POST","/admin/v1/releases",{ id,digest:preview.digest });
+          if (view === generation) releasesPanel();
+        } catch (e) { if (view === generation) statusLine.textContent = e.code === "release_not_configured" ?
+          "Не настроено серверное подключение GitHub App." : failure(e); }
+      }));
+    } else workspace.append(element("p","Сохранённых правок для выпуска нет."));
+    workspace.append(element("h2","История"));
+    for (const item of data.history) {
+      const row = element("p",item.created + " · " + item.state + " · " + item.base.slice(0,7) + " ");
+      if (/^\d+$/.test(item.run)) {
+        const link = element("a","Запуск Actions");
+        link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + item.run;
+        row.append(link);
+      }
+      workspace.append(row);
+    }
+    workspace.append(button("Обновить историю",releasesPanel));
   });
 }
