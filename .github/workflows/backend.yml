@@ -111,29 +111,23 @@ jobs:
           echo "FUNCTION_ID=$FUNCTION_ID" >> "$GITHUB_ENV"
           echo "API_URL=https://$DOMAIN" >> "$GITHUB_ENV"
 
-      - name: База YDB
+      - name: Проверка существующих ресурсов выпуска
         if: ${{ !inputs.only_check }}
         run: |
           set -euo pipefail
-          if ! yc ydb database get "$DB_NAME" >/dev/null 2>&1; then
-            echo "Создаю serverless-базу $DB_NAME"
-            # Потолок 1 ГБ данных и 20 RU/с — чтобы счёт не мог вырасти.
-            yc ydb database create "$DB_NAME" --serverless \
-              --sls-storage-size 1GB \
-              --sls-throttling-rcu 20 \
-              --sls-enable-throttling-rcu=true \
-              --async >/dev/null
-          fi
-          for i in $(seq 1 60); do
-            STATUS=$(yc ydb database get "$DB_NAME" --format json | jq -r .status)
-            [ "$STATUS" = "RUNNING" ] && break
-            echo "база: $STATUS, жду…"
-            sleep 10
-          done
-          [ "$STATUS" = "RUNNING" ] || { echo "База не запустилась: $STATUS"; exit 1; }
-          YDB_CONNECTION=$(yc ydb database get "$DB_NAME" --format json | jq -r .endpoint)
-          echo "YDB_CONNECTION=$YDB_CONNECTION" >> "$GITHUB_ENV"
-          echo "База: $YDB_CONNECTION"
+          database=$(yc ydb database get "$DB_NAME" --format json)
+          endpoint=$(jq -er 'select(.status == "RUNNING") | .endpoint | select(length > 0)' <<< "$database")
+          function=$(yc serverless function get "$FUNCTION_NAME" --format json)
+          function_id=$(jq -er '.id | select(length > 0)' <<< "$function")
+          gateway=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json)
+          gateway_id=$(jq -er '.id | select(length > 0)' <<< "$gateway")
+          domain=$(jq -er '.domain | select(length > 0)' <<< "$gateway")
+          {
+            echo "YDB_CONNECTION=$endpoint"
+            echo "FUNCTION_ID=$function_id"
+            echo "GATEWAY_ID=$gateway_id"
+            echo "API_URL=https://$domain"
+          } >> "$GITHUB_ENV"
 
       - name: Таблицы
         if: ${{ !inputs.only_check }}
@@ -199,21 +193,8 @@ jobs:
           else
             echo "::warning::Секрет PUBLISHER_TELEGRAM_IDS пуст — общих папок не будет"
           fi
-          if ! yc serverless function get "$FUNCTION_NAME" >/dev/null 2>&1; then
-            echo "Создаю функцию $FUNCTION_NAME"
-            yc serverless function create "$FUNCTION_NAME" >/dev/null
-          fi
-          FUNCTION_ID=$(yc serverless function get "$FUNCTION_NAME" --format json | jq -r .id)
-          echo "FUNCTION_ID=$FUNCTION_ID" >> "$GITHUB_ENV"
-
-          # Логи функции — в своей группе (группы «default» в каталоге нет),
-          # хранятся 3 дня. Секреты в логи не пишутся.
+          # Используем существующую группу, если она доступна.
           LOG_ARGS=()
-          if ! yc logging group get "$FUNCTION_NAME" >/dev/null 2>&1; then
-            echo "Создаю группу логов $FUNCTION_NAME"
-            yc logging group create --name "$FUNCTION_NAME" --retention-period 72h >/dev/null 2>&1 \
-              || echo "Группу логов создать не удалось (сервис логов ответил ошибкой) — выкладываю без логов"
-          fi
           LOG_GROUP_ID=$(yc logging group get "$FUNCTION_NAME" --format json 2>/dev/null | jq -r '.id // empty' || true)
           [ -n "$LOG_GROUP_ID" ] && LOG_ARGS=(--log-group-id "$LOG_GROUP_ID")
 
@@ -275,14 +256,7 @@ jobs:
                   service_account_id: ${GATEWAY_SA_ID}
                   payload_format_version: "1.0"
           EOF
-          if yc serverless api-gateway get "$GATEWAY_NAME" >/dev/null 2>&1; then
-            yc serverless api-gateway update "$GATEWAY_NAME" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
-          else
-            echo "Создаю API Gateway $GATEWAY_NAME"
-            yc serverless api-gateway create "$GATEWAY_NAME" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
-          fi
-          DOMAIN=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json | jq -r .domain)
-          echo "API_URL=https://$DOMAIN" >> "$GITHUB_ENV"
+          yc serverless api-gateway update --id "$GATEWAY_ID" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
 
       # Сайт вызывает функцию напрямую (functions.yandexcloud.net) — шлюз из
       # сети не отвечал. Здесь — для сравнения, что отвечает, а что нет.
