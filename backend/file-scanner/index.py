@@ -8,13 +8,17 @@ import tempfile
 import warnings
 import zipfile
 from pathlib import PurePosixPath
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
-BUCKET = "https://storage.yandexcloud.net/chineasy-private/"
+BUCKET_NAME = "chineasy-private"
+BUCKET = "https://storage.yandexcloud.net/" + BUCKET_NAME + "/"
 CALLBACK = "https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/internal/upload-result"
 PART = 6 * 1024 ** 2
 MAX_OFFICE = 256 * 1024 ** 2
+UUID = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+JOB_KEY = re.compile(r"admin-scan-jobs/(" + UUID + r")/" + UUID + r"\.json")
 
 
 def check_office(stream, fmt):
@@ -197,21 +201,74 @@ def scan(response, size, fmt, expected_parts):
     return sha.hexdigest()
 
 
+def read_job(event, token):
+    if "messages" not in event:
+        return event
+    messages = event["messages"]
+    if not isinstance(messages, list) or len(messages) != 1:
+        raise ValueError("invalid_batch")
+    message = messages[0]
+    details = message.get("details", {})
+    key = details.get("object_id", "")
+    match = JOB_KEY.fullmatch(key)
+    if (not match or details.get("bucket_id") != BUCKET_NAME or
+            message.get("event_metadata", {}).get("event_type") != "yandex.cloud.events.storage.ObjectCreate"):
+        return None
+    try:
+        with urlopen(Request(BUCKET + key, headers={"Authorization": "Bearer " + token}), timeout=15) as response:
+            data = response.read(16385)
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    if len(data) > 16384:
+        raise ValueError("job_too_large")
+    task = json.loads(data)
+    if task.get("id") != match[1]:
+        raise ValueError("job_key_mismatch")
+    return task
+
+
+def callback(result, token):
+    req = Request(CALLBACK, data=json.dumps(result).encode(),
+                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
+    try:
+        with urlopen(req, timeout=20) as res:
+            return json.loads(res.read(4096))
+    except HTTPError as error:
+        if error.code == 409:
+            return {}
+        if error.code == 401 and json.loads(error.read(4096)).get("error") == "token_expired":
+            return {}
+        raise
+
+
 def handler(event, context):
-    task = json.loads(event) if isinstance(event,(bytes,str)) else event
-    uid = task["id"]
-    if not re.fullmatch(r"[a-f0-9-]{36}",uid) or not 0 < task["size"] <= 1024**3:
-        raise ValueError("invalid_job")
+    event = json.loads(event) if isinstance(event, (bytes,str)) else event
     token = context.token["access_token"]
+    task = read_job(event, token)
+    if task is None:
+        return {"recorded": False}
+    uid = task["id"]
+    fmt = task["format"]
+    limit = 1024**3 if fmt == "mp4" else MAX_OFFICE
+    if not re.fullmatch(UUID,uid) or not 0 < task["size"] <= limit:
+        raise ValueError("invalid_job")
     origin = "admin-incoming/"+uid+"/document"
     result = {"token":task["token"],"id":uid}
+    if "messages" in event and callback({**result, "check": True}, token).get("active") is not True:
+        return {"recorded": False}
     try:
         req = Request(BUCKET+origin,headers={"Authorization":"Bearer "+token})
         with urlopen(req,timeout=30) as data:
-            checksum=scan(data,task["size"],task["format"],task["parts"])
-        target="verified/"+checksum+"."+task["format"]
+            etag = data.headers.get("ETag", "")
+            if not re.fullmatch(r'"[a-fA-F0-9-]+"', etag):
+                raise ValueError("missing_source_etag")
+            checksum=scan(data,task["size"],fmt,task["parts"])
+        target="verified/"+checksum+"."+fmt
         copy=Request(BUCKET+target,method="PUT",headers={"Authorization":"Bearer "+token,
-            "x-amz-copy-source":"/chineasy-private/"+origin,"x-amz-metadata-directive":"REPLACE",
+            "x-amz-copy-source":"/"+BUCKET_NAME+"/"+origin,"x-amz-copy-source-if-match":etag,
+            "x-amz-metadata-directive":"REPLACE", "x-amz-meta-sha256":checksum,
             "Content-Type":"application/octet-stream","Content-Disposition":"attachment"})
         with urlopen(copy,timeout=90) as copied:
             if ElementTree.fromstring(copied.read(8192)).tag.split("}")[-1]!="CopyObjectResult":
@@ -219,8 +276,4 @@ def handler(event, context):
         result["sha256"]=checksum
     except Exception:
         result["rejected"]=True
-    req=Request(CALLBACK,data=json.dumps(result).encode(),headers={"Content-Type":"application/json"})
-    with urlopen(req,timeout=20) as res:
-        if res.status!=200:
-            raise RuntimeError("callback_failed")
-    return {"recorded":True}
+    return {"recorded": callback(result, token).get("recorded") is True}

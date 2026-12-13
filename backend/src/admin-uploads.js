@@ -26,7 +26,8 @@ async function uploads(action, input, actor, store, s3, now) {
   if (u && now >= u.expires) throw new HttpError(410, "upload_expired");
   if (action === "start") {
     const { size, format } = input;
-    if (!formats.has(format) || !Number.isSafeInteger(size) || size <= 0 || size > 1024 ** 3) throw badRequest("invalid_upload");
+    const maximum = format === "mp4" ? 1024 ** 3 : 256 * 1024 ** 2;
+    if (!formats.has(format) || !Number.isSafeInteger(size) || size <= 0 || size > maximum) throw badRequest("invalid_upload");
     if (u) {
       if (u.size !== size || u.format !== format) throw new HttpError(409, "upload_changed");
       return info(u);

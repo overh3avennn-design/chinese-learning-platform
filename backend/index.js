@@ -48,8 +48,18 @@ async function getDriver() {
 }
 
 const store = createYdbStore(getDriver,process.env.ADMIN_OWNER_ID);
+async function enqueueScan(task, nonce) {
+  const url = `https://storage.yandexcloud.net/chineasy-private/admin-scan-jobs/${task.id}/${nonce}.json`;
+  const result = await fetch(url, {
+    method: "PUT", redirect: "error", signal: AbortSignal.timeout(6000),
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json", "If-None-Match": "*" },
+    body: JSON.stringify(task)
+  });
+  if (!result.ok && result.status !== 412) throw new Error("scan enqueue failed");
+}
 const config = {
-    invokeScanner: /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
+    invokeScanner: process.env.SCANNER_TRIGGER_READY === "true" ? enqueueScan :
+      /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
       const result = await fetch("https://functions.yandexcloud.net/" + process.env.SCANNER_FUNCTION_ID + "?integration=async", {
         method:"POST",headers:{ Authorization:"Bearer " + auth.token,"Content-Type":"application/json" },
         body:JSON.stringify(task),redirect:"error",signal:AbortSignal.timeout(6000)

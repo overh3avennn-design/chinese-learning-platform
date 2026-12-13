@@ -15,7 +15,10 @@ test("scanner result is bound to the leased job; attachment keeps private locati
   await scanUpload({id},"owner",store,config,now);
   await assert.rejects(attachFile({material,id,revision:1,access:"public"},"owner",store),{status:409});
   await assert.rejects(scanResult({id,token:"invalid"},store,config,now),{status:401});
+  assert.deepEqual(await scanResult({id,token:job.token,check:true},store,config,now),{active:true});
+  assert.equal(upload.state,"scanning");
   await scanResult({id,token:job.token,sha256:"a".repeat(64)},store,config,now);
+  assert.deepEqual(await scanResult({id,token:job.token,check:true},store,config,now),{active:false});
   await attachFile({material,id,revision:1,access:"private"},"owner",store);
   assert.equal(patch.create.access,"private");
   assert.equal(patch.create.files[0].storage,undefined);

@@ -18,7 +18,7 @@ async function scanUpload(body, actor, store, config, now) {
   await store.saveUpload({...u,state:"scanning",nonce,started:now},u.revision);
   const ticket = signToken(u.id + "/" + nonce,scanKey(config.jwtSecret),{now,ttl:900});
   try {
-    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),token:ticket.token});
+    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),token:ticket.token},nonce);
   } catch {
     // An ambiguous network error can mean the scanner accepted the job. Keep its valid lease.
     throw new HttpError(503,"scanner_dispatch_unconfirmed");
@@ -32,6 +32,7 @@ async function scanResult(body,store,config,now) {
   if (!uuid.test(id) || id !== body.id) throw new HttpError(403,"scan_denied");
   const u = await store.getUpload(id);
   if (!u || u.nonce !== nonce) throw new HttpError(409,"scan_replaced");
+  if (body.check === true) return { active:u.state === "scanning" };
   if (u.state !== "scanning") return {recorded:true};
   if (body.rejected !== true && !/^[a-f0-9]{64}$/.test(body.sha256 || "")) throw badRequest("invalid_scan");
   await store.saveUpload({...u,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
