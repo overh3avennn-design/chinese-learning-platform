@@ -5,6 +5,11 @@ on:
     branches: [main]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      prepare_only:
+        description: Собрать и проверить артефакт без выкладки
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -12,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: vars.APPROVED_PAGES_RELEASES == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.prepare_only) || (vars.APPROVED_PAGES_RELEASES == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')))
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.version.outputs.sha }}
@@ -40,6 +45,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/public-site
   deploy:
+    if: vars.APPROVED_PAGES_RELEASES == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.prepare_only)
     needs: build
     runs-on: ubuntu-latest
     environment: github-pages
