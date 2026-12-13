@@ -11,6 +11,9 @@ function setup() {
   const histories = new Map();
   const secret = randomBytes(48).toString("hex");
   const store = {
+    async touchAccount() {},
+    getConfig(name, value) { return { value, revision: 0 }; },
+    getAccountState() { return { role: "member", status: "active" }; },
     chatHistory(uid) { return histories.get(uid) || emptyHistory(); },
     updateChat(uid, op) {
       const h = apply(this.chatHistory(uid), op);

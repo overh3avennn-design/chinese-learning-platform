@@ -1,6 +1,6 @@
 "use strict";
 
-// Создаёт таблицы из schema.sql (если их ещё нет). Запускается в GitHub
+// Создаёт отсутствующие таблицы из schema.sql. С --check только сверяет их наличие.
 // Actions: YDB_CONNECTION — строка подключения, YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS
 // — путь к ключу сервисного аккаунта.
 //   node scripts/migrate.js
@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const { Driver, getCredentialsFromEnv } = require("ydb-sdk");
 const { parseYdbEndpoint } = require("../src/ydb-endpoint");
+const checkOnly = process.argv.includes("--check");
 
 async function main() {
   const endpoint = process.env.YDB_CONNECTION;
@@ -44,6 +45,7 @@ async function migrate(endpoint) {
       const list = await driver.schemeClient.listDirectory("");
       existing = new Set((list.children || []).map((c) => c.name));
     } catch (e) {
+      if (checkOnly) throw e;
       console.log("список таблиц не получен (" + String(e && e.message ? e.message : e).slice(0, 80) + ") — создаю с IF NOT EXISTS");
     }
     for (const text of statements) {
@@ -52,6 +54,7 @@ async function migrate(endpoint) {
         console.log("table exists:", name);
         continue;
       }
+      if (checkOnly) throw new Error("Required table missing: " + name);
       await driver.queryClient.do({
         fn: async (session) => {
           const res = await session.execute({ text });

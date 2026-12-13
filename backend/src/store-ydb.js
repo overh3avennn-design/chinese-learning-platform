@@ -11,7 +11,7 @@
 
 const crypto = require("crypto");
 const { Types, TypedValues } = require("ydb-sdk");
-const { unauthorized } = require("./errors");
+const { HttpError, unauthorized } = require("./errors");
 const { FIELD, planPush, planMerge, decideLink, isCaughtUp, pageResult, publicSet, publicDeckIds, hasPublicFolder } = require("./sync");
 
 const { createChatStore, mergeChatHistory } = require("./chat-store");
@@ -81,7 +81,7 @@ async function run(session, text, parameters) {
 // должен успеть до предела функции — иначе платформа оборвёт её без лога.
 const TX_TIMEOUT = 9000;
 
-function createYdbStore(getDriver) {
+function createYdbStore(getDriver,ownerId) {
   async function tx(label, settings, fn) {
     const driver = await getDriver();
     const started = Date.now();
@@ -92,7 +92,7 @@ function createYdbStore(getDriver) {
       return result;
     } catch (err) {
       if (!(err && err.status && err.code)) {
-        console.error("ydb " + label + ": failed after " + (Date.now() - started) + " ms:", err && err.message ? err.message.slice(0, 500) : err);
+        console.error("ydb " + label + ": failed after " + (Date.now() - started) + " ms");
       }
       throw err;
     }
@@ -123,6 +123,36 @@ function createYdbStore(getDriver) {
   }
 
   return {
+    async getAdminDraft(id) {
+      return tx("getAdminDraft", RO, async session => {
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha AS base, revision, patch FROM admin_drafts WHERE id=$id;",
+          { $id: TypedValues.utf8(id) });
+        const row = rows[0];
+        return row ? { base: row.base, revision: row.revision, patch: JSON.parse(row.patch) } : null;
+      });
+    },
+
+    async saveAdminDraft(id, actor, base, revision, patch, previousBase = base) {
+      return tx("saveAdminDraft", RW, async session => {
+        const key = { $id: TypedValues.utf8(id) };
+        const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha AS base, revision, patch FROM admin_drafts WHERE id=$id;", key);
+        const row = rows[0];
+        const serialized = JSON.stringify(patch);
+        if (row && row.base === base && row.revision === revision + 1 && row.patch === serialized) return { revision: row.revision };
+        if ((row?.revision ?? 0) !== revision || (row && row.base !== previousBase)) throw new HttpError(409, "draft_changed");
+        await run(session, `DECLARE $id AS Utf8; DECLARE $actor AS Utf8; DECLARE $base AS Utf8;
+          DECLARE $rev AS Uint32; DECLARE $patch AS Utf8; DECLARE $event AS Utf8;
+          UPSERT INTO admin_drafts (id, base_sha, revision, patch) VALUES ($id, $base, $rev, $patch);
+          INSERT INTO admin_audit (event_id, actor, action, target, created_at)
+          VALUES ($event, $actor, "save_draft", $id, CurrentUtcTimestamp());`, {
+          ...key, $actor: TypedValues.utf8(actor), $base: TypedValues.utf8(base),
+          $rev: TypedValues.uint32(revision + 1), $patch: TypedValues.utf8(serialized), $event: TypedValues.utf8(crypto.randomUUID())
+        });
+        return { revision: revision + 1 };
+      });
+    },
+    ...require("./ai-store").createAIStore({ tx, run, RW, RO }),
+    ...require("./admin-store").createAdminStore({ tx, run, RW, RO, readUser }),
     ...createChatStore({ tx, run, readUser, RW, RO }),
 
     async login(identity, now) {
@@ -162,6 +192,12 @@ function createYdbStore(getDriver) {
         const current = await readUser(session, userId);
         if (!current) throw unauthorized("user_gone");
         const owner = await findOwner(session, identity);
+        for (const id of new Set([userId, owner?.id].filter(Boolean))) {
+          const [states] = await run(session, "DECLARE $id AS Utf8; SELECT status FROM account_admin_state WHERE user_id=$id;",
+            { $id: TypedValues.utf8(id) });
+          if (states[0]?.status === "blocked") throw new HttpError(403, "account_blocked");
+        }
+        if (owner && owner.id === ownerId && owner.id !== userId) throw new HttpError(409,"owner_merge_denied");
         const action = decideLink(current, owner, identity);
         if (action === "none") return { user: current, merged: false };
         const p = identity.provider;

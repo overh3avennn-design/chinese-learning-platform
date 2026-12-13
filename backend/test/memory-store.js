@@ -8,6 +8,7 @@ const { unauthorized } = require("../src/errors");
 const { FIELD, planPush, planMerge, decideLink, isCaughtUp, pageResult, publicSet, publicDeckIds, hasPublicFolder } = require("../src/sync");
 
 function createMemoryStore() {
+  const grants = new Map();
   const users = new Map();            // id → user
   const cards = new Map();            // userId → Map(id → row)
   const publicOwners = new Map();     // userId → updatedAt (таблица public_owners)
@@ -48,6 +49,15 @@ function createMemoryStore() {
       return Object.assign({}, u);
     },
 
+    async getFileGrant(ref, user) { return grants.get(ref + user) || null; },
+    async setFileGrant(ref, user, allowed, revision) {
+      const row = { allowed, revision: revision + 1 };
+      grants.set(ref + user, row);
+      return row;
+    },
+    async touchAccount() {},
+    getConfig(name, value) { return { value, revision: 0 }; },
+    async getAccountState() { return { role: "member", status: "active", revision: 0 }; },
     async getUser(id) {
       const u = users.get(id);
       return u ? Object.assign({}, u) : null;

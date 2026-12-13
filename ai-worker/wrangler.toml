@@ -30,6 +30,7 @@ enabled = true
 # Ключ API сюда НЕ пишется — только секретом:
 #   npx wrangler secret put QWEN_API_KEY
 [vars]
+BUDGET_API = "https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be"
 QWEN_BASE_URL = "https://polza.ai/api/v1"
 QWEN_MODEL = "qwen/qwen3.8-flash"
 QWEN_VISION_MODEL = "qwen/qwen3.8-omni-flash"

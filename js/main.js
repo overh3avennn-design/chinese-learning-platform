@@ -401,8 +401,20 @@
       window.alert("Войдите в аккаунт, чтобы открыть закрытый материал.");
       return;
     }
-    window.Account.api("POST", "/library/" + ref, { download: download }).then(function (data) {
-      open(data.url);
+    var material = ref.split("/")[0];
+    window.ChineasyAnalytics?.record(download ? "download_click" : "open_file",{material:material});
+    var analytics = download ? window.ChineasyAnalytics?.payload("delivery") : undefined;
+    window.Account.api("POST", "/library/" + ref, { download: download, relay: download, analytics: analytics }).then(function (data) {
+      if (!data.data) { open(data.url); return; }
+      var bytes = Uint8Array.from(atob(data.data), function (char) { return char.charCodeAt(0); });
+      var url = URL.createObjectURL(new Blob([bytes], {type:"application/octet-stream"}));
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = data.filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); },60000);
     }).catch(function (error) {
       window.alert(error.status === 403 ? "У аккаунта нет доступа к этому материалу." :
         "Не удалось открыть материал. Проверьте соединение и попробуйте ещё раз.");

@@ -3,9 +3,10 @@
 # или в этом файле и вручную (Actions → backend → Run workflow; галочка
 # «Только проверить API» — без выкладки, около двух минут).
 #
-# Всё идемпотентно: что уже есть — обновляется, чего нет — создаётся.
-# Секреты — в Settings → Secrets → Actions: YC_SA_KEY (ключ сервисного
-# аккаунта github-deployer), YC_CLOUD_ID, YC_FOLDER_ID, TELEGRAM_BOT_TOKEN,
+# Рабочие ресурсы и таблицы должны быть подготовлены до выкладки.
+# YC_ADMIN_CI_SA_KEY хранится в окружении chineasy-production, доступном
+# только ветке main после подтверждения владельцем. Остальные секреты:
+# YC_CLOUD_ID, YC_FOLDER_ID, TELEGRAM_BOT_TOKEN,
 # GOOGLE_CLIENT_ID, JWT_SECRET; необязательный PUBLISHER_TELEGRAM_IDS —
 # Telegram id тех, чьи папки с отметкой «общая» видят все. В лог они не
 # выводятся.
@@ -17,6 +18,9 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "_catalog/materials.json"
+      - "flashcards/decks/**"
+      - "images/**"
       - ".github/workflows/backend.yml"
   workflow_dispatch:
     inputs:
@@ -33,6 +37,10 @@ permissions:
   contents: read
 
 env:
+  RUNTIME_IAM_REVIEWED: ${{ vars.RUNTIME_IAM_REVIEWED }}
+  RUNTIME_SA_ID: ${{ vars.RUNTIME_SA_ID }}
+  GATEWAY_SA_ID: ${{ vars.GATEWAY_SA_ID }}
+  CONFIG_WRITER_SA_ID: ${{ vars.CONFIG_WRITER_SA_ID }}
   DB_NAME: chinese-db
   FUNCTION_NAME: chinese-api
   GATEWAY_NAME: chinese-api
@@ -41,6 +49,8 @@ env:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: chineasy-production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -74,7 +84,7 @@ jobs:
 
       - name: Вход в Yandex Cloud
         env:
-          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_SA_KEY: ${{ secrets.YC_ADMIN_CI_SA_KEY }}
           YC_CLOUD_ID: ${{ secrets.YC_CLOUD_ID }}
           YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
         run: |
@@ -86,7 +96,13 @@ jobs:
           yc config set cloud-id "$YC_CLOUD_ID"
           yc config set folder-id "$YC_FOLDER_ID"
           SA_ID=$(jq -r .service_account_id "$RUNNER_TEMP/sa-key.json")
-          echo "SA_ID=$SA_ID" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.only_check }}" != true ]]; then
+            [[ "$RUNTIME_IAM_REVIEWED" == true ]] || { echo "Проверьте эффективные права runtime и gateway"; exit 1; }
+            [[ "$RUNTIME_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$GATEWAY_SA_ID" =~ ^[a-z0-9]{12,32}$ ]]
+            [[ "$RUNTIME_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$RUNTIME_SA_ID" ]]
+            [[ "$CONFIG_WRITER_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$CONFIG_WRITER_SA_ID" != "$SA_ID" &&
+               "$CONFIG_WRITER_SA_ID" != "$RUNTIME_SA_ID" && "$CONFIG_WRITER_SA_ID" != "$GATEWAY_SA_ID" ]]
+          fi
           yc --version
 
       # Режим «только проверить»: адреса уже выложенных функции и шлюза.
@@ -99,36 +115,30 @@ jobs:
           echo "FUNCTION_ID=$FUNCTION_ID" >> "$GITHUB_ENV"
           echo "API_URL=https://$DOMAIN" >> "$GITHUB_ENV"
 
-      - name: База YDB
+      - name: Проверка существующих ресурсов выпуска
         if: ${{ !inputs.only_check }}
         run: |
           set -euo pipefail
-          if ! yc ydb database get "$DB_NAME" >/dev/null 2>&1; then
-            echo "Создаю serverless-базу $DB_NAME"
-            # Потолок 1 ГБ данных и 20 RU/с — чтобы счёт не мог вырасти.
-            yc ydb database create "$DB_NAME" --serverless \
-              --sls-storage-size 1GB \
-              --sls-throttling-rcu 20 \
-              --sls-enable-throttling-rcu=true \
-              --async >/dev/null
-          fi
-          for i in $(seq 1 60); do
-            STATUS=$(yc ydb database get "$DB_NAME" --format json | jq -r .status)
-            [ "$STATUS" = "RUNNING" ] && break
-            echo "база: $STATUS, жду…"
-            sleep 10
-          done
-          [ "$STATUS" = "RUNNING" ] || { echo "База не запустилась: $STATUS"; exit 1; }
-          YDB_CONNECTION=$(yc ydb database get "$DB_NAME" --format json | jq -r .endpoint)
-          echo "YDB_CONNECTION=$YDB_CONNECTION" >> "$GITHUB_ENV"
-          echo "База: $YDB_CONNECTION"
+          database=$(yc ydb database get "$DB_NAME" --format json)
+          endpoint=$(jq -er 'select(.status == "RUNNING") | .endpoint | select(length > 0)' <<< "$database")
+          function=$(yc serverless function get "$FUNCTION_NAME" --format json)
+          function_id=$(jq -er '.id | select(length > 0)' <<< "$function")
+          gateway=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json)
+          gateway_id=$(jq -er '.id | select(length > 0)' <<< "$gateway")
+          domain=$(jq -er '.domain | select(length > 0)' <<< "$gateway")
+          {
+            echo "YDB_CONNECTION=$endpoint"
+            echo "FUNCTION_ID=$function_id"
+            echo "GATEWAY_ID=$gateway_id"
+            echo "API_URL=https://$domain"
+          } >> "$GITHUB_ENV"
 
-      - name: Таблицы
+      - name: Проверка таблиц
         if: ${{ !inputs.only_check }}
         working-directory: backend
         env:
           YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS: ${{ runner.temp }}/sa-key.json
-        run: node scripts/migrate.js
+        run: node scripts/migrate.js --check
 
       - name: Функция
         if: ${{ !inputs.only_check }}
@@ -136,6 +146,22 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          AI_PRICE_CAPS: ${{ vars.AI_PRICE_CAPS }}
+          TELEGRAM_ANALYTICS_KEY: ${{ secrets.TELEGRAM_ANALYTICS_KEY }}
+          AI_SERVICE_KEY: ${{ secrets.AI_SERVICE_KEY }}
+          INVENTORY_KEY_ID: ${{ secrets.INVENTORY_KEY_ID }}
+          INVENTORY_SECRET_KEY: ${{ secrets.INVENTORY_SECRET_KEY }}
+          UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
+          UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
+          APPROVED_PAGES_RELEASES: ${{ vars.APPROVED_PAGES_RELEASES }}
+          RELEASE_APP: ${{ secrets.RELEASE_APP }}
+          SCANNER_FUNCTION_ID: ${{ vars.SCANNER_FUNCTION_ID }}
+          SCANNER_TRIGGER_READY: ${{ vars.SCANNER_TRIGGER_READY }}
+          STORAGE_PUBLISH_ID: ${{ secrets.STORAGE_PUBLISH_ID }}
+          STORAGE_PUBLISH_SECRET: ${{ secrets.STORAGE_PUBLISH_SECRET }}
+          BACKUP_KEY_ID: ${{ secrets.BACKUP_KEY_ID }}
+          BACKUP_SECRET_KEY: ${{ secrets.BACKUP_SECRET_KEY }}
+          ADMIN_OWNER_ID: ${{ secrets.ADMIN_OWNER_ID }}
           PUBLISHER_TELEGRAM_IDS: ${{ secrets.PUBLISHER_TELEGRAM_IDS }}
           LIBRARY_BINDINGS: ${{ secrets.LIBRARY_BINDINGS }}
           LIBRARY_GRANTS: ${{ secrets.LIBRARY_GRANTS }}
@@ -149,41 +175,44 @@ jobs:
           # Издатели общих папок (GET /public). В --environment пары идут через
           # запятую, поэтому несколько id — через «|».
           PUBLISHERS=$(printf '%s' "$PUBLISHER_TELEGRAM_IDS" | tr -c '0-9' '|' | tr -s '|' | sed 's/^|//; s/|$//')
-          ENV_VARS="TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
-          for name in LIBRARY_BINDINGS LIBRARY_GRANTS; do
-            if [ -n "${!name}" ]; then
-              encoded=$(printf '%s' "${!name}" | base64 -w0)
-              ENV_VARS="$ENV_VARS,${name}_B64=$encoded"
-            fi
-          done
-          if [ -n "$LIBRARY_ACCESS_KEY_ID" ] && [ -n "$LIBRARY_SECRET_ACCESS_KEY" ]; then
-            ENV_VARS="$ENV_VARS,LIBRARY_ACCESS_KEY_ID=$LIBRARY_ACCESS_KEY_ID,LIBRARY_SECRET_ACCESS_KEY=$LIBRARY_SECRET_ACCESS_KEY"
+          ENV_VARS="DEPLOYED_SHA=$GITHUB_SHA,TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
+          config_file="$RUNNER_TEMP/runtime-config-pointer"
+          YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS="$RUNNER_TEMP/sa-key.json" node backend/scripts/stage-runtime.js "$config_file"
+          {
+            read -r service_config
+            read -r release_config
+          } < "$config_file"
+          rm -f "$config_file"
+          echo "::add-mask::$service_config"
+          echo "::add-mask::$release_config"
+          ENV_VARS="$ENV_VARS,SERVICE_CONFIG=$service_config,RELEASE_CONFIG=$release_config"
+          [[ "$SCANNER_TRIGGER_READY" != true ]] || ENV_VARS="$ENV_VARS,SCANNER_TRIGGER_READY=true"
+          if [[ -n "$SCANNER_FUNCTION_ID" ]]; then
+            [[ "$SCANNER_FUNCTION_ID" =~ ^[a-z0-9]{12,32}$ ]] || exit 1
+            ENV_VARS="$ENV_VARS,SCANNER_FUNCTION_ID=$SCANNER_FUNCTION_ID"
           fi
+          if [[ -n "$ADMIN_OWNER_ID" ]]; then
+            [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1
+            ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
+          fi
+          [[ "$APPROVED_PAGES_RELEASES" != true ]] || ENV_VARS="$ENV_VARS,APPROVED_PAGES_RELEASES=true"
           if [ -n "$PUBLISHERS" ]; then
             ENV_VARS="$ENV_VARS,PUBLISHER_TELEGRAM_IDS=$PUBLISHERS"
             echo "Издателей общих папок: $(printf '%s' "$PUBLISHERS" | tr '|' '\n' | grep -c .)"
           else
             echo "::warning::Секрет PUBLISHER_TELEGRAM_IDS пуст — общих папок не будет"
           fi
-          if ! yc serverless function get "$FUNCTION_NAME" >/dev/null 2>&1; then
-            echo "Создаю функцию $FUNCTION_NAME"
-            yc serverless function create "$FUNCTION_NAME" >/dev/null
-          fi
-          FUNCTION_ID=$(yc serverless function get "$FUNCTION_NAME" --format json | jq -r .id)
-          echo "FUNCTION_ID=$FUNCTION_ID" >> "$GITHUB_ENV"
-
-          # Логи функции — в своей группе (группы «default» в каталоге нет),
-          # хранятся 3 дня. Секреты в логи не пишутся.
+          # Используем существующую группу, если она доступна.
           LOG_ARGS=()
-          if ! yc logging group get "$FUNCTION_NAME" >/dev/null 2>&1; then
-            echo "Создаю группу логов $FUNCTION_NAME"
-            yc logging group create --name "$FUNCTION_NAME" --retention-period 72h >/dev/null 2>&1 \
-              || echo "Группу логов создать не удалось (сервис логов ответил ошибкой) — выкладываю без логов"
-          fi
           LOG_GROUP_ID=$(yc logging group get "$FUNCTION_NAME" --format json 2>/dev/null | jq -r '.id // empty' || true)
           [ -n "$LOG_GROUP_ID" ] && LOG_ARGS=(--log-group-id "$LOG_GROUP_ID")
 
           # Зависимости платформа ставит сама по package-lock.json.
+          mkdir -p backend/src/editor-assets/flashcards
+          cp -R flashcards/decks backend/src/editor-assets/flashcards/
+          python3 -c 'from pathlib import Path; import json; print(json.dumps(sorted(str(p) for p in Path("images").rglob("*") if p.is_file() and p.suffix.lower() in {".png",".jpg",".jpeg",".webp"})))' > backend/src/editor-assets/covers.json
+          python3 backend/scripts/analytics-pages.py > backend/src/analytics-pages.json
+          cp _catalog/materials.json backend/src/materials.json
           (cd backend && zip -qr "$RUNNER_TEMP/function.zip" index.js src package.json package-lock.json)
           echo "Архив: $(du -h "$RUNNER_TEMP/function.zip" | cut -f1)"
 
@@ -195,7 +224,7 @@ jobs:
             --memory 256MB \
             --execution-timeout 25s \
             --concurrency 1 \
-            --service-account-id "$SA_ID" \
+            --service-account-id "$RUNTIME_SA_ID" \
             "${LOG_ARGS[@]}" \
             --source-path "$RUNNER_TEMP/function.zip" \
             --environment "$ENV_VARS" \
@@ -233,17 +262,10 @@ jobs:
                   type: cloud_functions
                   function_id: ${FUNCTION_ID}
                   tag: "\$latest"
-                  service_account_id: ${SA_ID}
+                  service_account_id: ${GATEWAY_SA_ID}
                   payload_format_version: "1.0"
           EOF
-          if yc serverless api-gateway get "$GATEWAY_NAME" >/dev/null 2>&1; then
-            yc serverless api-gateway update "$GATEWAY_NAME" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
-          else
-            echo "Создаю API Gateway $GATEWAY_NAME"
-            yc serverless api-gateway create "$GATEWAY_NAME" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
-          fi
-          DOMAIN=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json | jq -r .domain)
-          echo "API_URL=https://$DOMAIN" >> "$GITHUB_ENV"
+          yc serverless api-gateway update --id "$GATEWAY_ID" --spec "$RUNNER_TEMP/gateway.yaml" >/dev/null
 
       # Сайт вызывает функцию напрямую (functions.yandexcloud.net) — шлюз из
       # сети не отвечал. Здесь — для сравнения, что отвечает, а что нет.
@@ -300,4 +322,4 @@ jobs:
 
       - name: Убрать ключ
         if: always()
-        run: rm -f "$RUNNER_TEMP/sa-key.json"
+        run: rm -f "$RUNNER_TEMP/sa-key.json" "$RUNNER_TEMP/runtime-config-pointer"

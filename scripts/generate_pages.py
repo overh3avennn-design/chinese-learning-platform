@@ -468,7 +468,9 @@ def render_material(item, depth, num):
     badge = item.get("type") or ext
     tag = f'<span class="tag">{esc(badge)}</span>' if badge else ""
     if item.get("preview"):
-        title = f'<img src="{attr(depth_prefix(depth) + item["preview"])}" alt="" width="48" loading="lazy"> ' + title
+        preview = item["preview"]
+        src = preview if preview.startswith("https://storage.yandexcloud.net/chineasy-public/catalog/") else depth_prefix(depth) + preview
+        title = f'<img src="{attr(src)}" alt="" width="48" loading="lazy"> ' + title
     return f'''
           <li class="row mat">
             <span class="row__num">{num:02d}</span>
@@ -1098,7 +1100,7 @@ def html_pages():
     for path in glob.glob(os.path.join(BASE, "**", "*.html"), recursive=True):
         rel_path = os.path.relpath(path, BASE).replace(os.sep, "/")
         parts = rel_path.split("/")
-        if parts[0] in ("data", "scripts", "design", "backend", "_catalog") or any(p.startswith((".", "__")) for p in parts):
+        if parts[0] in ("data", "scripts", "design", "backend", "_catalog", "admin") or any(p.startswith((".", "__")) for p in parts):
             continue
         found.append(rel_path)
     return sorted(found)

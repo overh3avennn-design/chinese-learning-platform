@@ -29,6 +29,7 @@ export default {
     const cors = allowed ? { "Access-Control-Allow-Origin": origin } : {};
     const log = { task: null, origin: origin || null, ray: request.headers.get("cf-ray") };
 
+    let reservation;
     try {
       if (request.method === "OPTIONS") {
         if (!allowed) throw forbidden(origin);
@@ -83,7 +84,15 @@ export default {
 
       const data = input.data && typeof input.data === "object" ? input.data : {};
       const messages = task.messages(data);
-      const answer = await askQwen(env, task, messages, log);
+      const requestId = crypto.randomUUID();
+      const permit = await budget(env, "reserve", { requestId, ticket: input.ticket, task: name });
+      reservation = requestId;
+      if (permit.prompt) messages.unshift({ role: "system", content: permit.prompt });
+      const answer = await askQwen(env, task, messages, log, permit.model);
+      const cost = Number(answer.usage.cost_rub);
+      await budget(env, "settle", { requestId, cost: answer.usage.cost_rub != null && Number.isFinite(cost) && cost >= 0
+        ? Math.ceil(cost * 100) : null, error: "" });
+      reservation = null;
       const result = task.result ? task.result(answer.text, answer, data) : { text: answer.text };
 
       console.log(JSON.stringify({ event: "ai_ok", ...log, status: 200, ms: Date.now() - started }));
@@ -91,12 +100,13 @@ export default {
     } catch (err) {
       const e = err instanceof HttpError ? err
         : new HttpError(500, "internal", "Внутренняя ошибка сервиса. Попробуйте позже.");
+      if (reservation) await budget(env, "settle", { requestId: reservation, cost: null, error: e.code }).catch(() => {});
       console.error(JSON.stringify({
         event: "ai_error",
         ...log,
         status: e.status,
         code: e.code,
-        detail: e.detail || (err instanceof HttpError ? undefined : String(err && err.stack || err)),
+
         ms: Date.now() - started
       }));
       return json({ ok: false, error: { code: e.code, message: e.message } }, e.status, cors);
@@ -170,9 +180,9 @@ function reasoningParams(value) {
 // Запрос к Polza (OpenAI-совместимый /chat/completions). Сбой на стороне
 // провайдера (502/503, обрыв связи) повторяется один раз: за запрос с
 // ошибкой Polza денег не берёт.
-async function askQwen(env, task, messages, log) {
+async function askQwen(env, task, messages, log, model) {
   const vision = task.model === "vision";
-  const model = vision ? env.QWEN_VISION_MODEL : env.QWEN_MODEL;
+
   log.model = model || null;
   if (!env.QWEN_API_KEY || !model || !env.QWEN_BASE_URL) {
     throw new HttpError(503, "not_configured", "ИИ пока не настроен. Попробуйте позже.",
@@ -194,7 +204,7 @@ async function askQwen(env, task, messages, log) {
   const deadline = Date.now() + timeout;
   let res;
   let raw;
-  for (let attempt = 1; ; attempt++) {
+  {
     try {
       res = await fetch(url, {
         method: "POST",
@@ -211,15 +221,11 @@ async function askQwen(env, task, messages, log) {
         throw new HttpError(504, "timeout", "Нейросеть отвечает слишком долго. Попробуйте ещё раз.",
           "upstream timeout after " + timeout + " ms");
       }
-      if (attempt < 2 && deadline - Date.now() > 15000) continue;
+
       throw new HttpError(502, "upstream_unreachable", "Не получилось связаться с нейросетью. Попробуйте ещё раз.",
         "fetch failed: " + String(err && err.message || err));
     }
-    if ((res.status === 502 || res.status === 503) && attempt < 2 && deadline - Date.now() > 15000) {
-      await new Promise((r) => setTimeout(r, 800));
-      continue;
-    }
-    break;
+
   }
 
   let data = null;
@@ -275,4 +281,14 @@ function upstreamError(res, data, raw) {
       return new HttpError(502, "upstream_error",
         "Нейросеть временно недоступна. Попробуйте через минуту.", detail);
   }
+}
+
+async function budget(env, action, input) {
+  if (!env.AI_SERVICE_KEY || !env.BUDGET_API) throw new HttpError(503, "budget_unavailable", "Бюджет ИИ не настроен.");
+  const url = new URL(env.BUDGET_API);
+  url.searchParams.set("r", "/internal/ai/" + action);
+  const res = await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, serviceKey: env.AI_SERVICE_KEY }) });
+  if (!res.ok) throw new HttpError(res.status === 429 ? 429 : 503, "budget_unavailable", "Вызов ИИ недоступен. Проверьте лимит или попробуйте позже.");
+  return res.json();
 }

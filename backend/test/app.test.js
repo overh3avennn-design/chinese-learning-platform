@@ -384,3 +384,91 @@ test("закрытый файл: JWT и явное разрешение на о�
   assert.equal(allowed.headers["Cache-Control"], "no-store");
   assert.equal((await call("POST", "/library/missing/main", {}, reader.token)).status, 403);
 });
+
+test("admin session requires configured owner, signed session and existing account", async () => {
+  const config = { botToken: TOKEN, jwtSecret: crypto.randomBytes(48).toString("base64") };
+  const { call, tg } = setup({ config });
+  const a = (await tg(100)).data;
+  const b = (await tg(101)).data;
+  const route = "/admin/v1/session";
+  assert.equal((await call("GET", route)).status, 401);
+  assert.equal((await call("GET", route, {}, a.token)).status, 403);
+  config.adminOwnerId = a.user.id;
+  assert.equal((await call("GET", route, { role: "owner" }, b.token)).status, 403);
+  assert.equal((await call("GET", route, {}, a.token)).data.role, "owner");
+});
+
+test("blocked account loses access on an existing token", async () => {
+  const { call, tg, store } = setup();
+  const session = (await tg(110)).data;
+  store.getAccountState = async () => ({ status: "blocked", role: "editor" });
+  for (const route of ["/cards", "/me", "/chat", "/admin/v1/session"])
+    assert.equal((await call("GET", route, {}, session.token)).status, 403);
+});
+
+test("owner grants and revokes an indexed document for an existing reader", async () => {
+  const ref = Object.keys(require("../src/library-files.json"))[0];
+  const config = { botToken: TOKEN, jwtSecret: "a".repeat(48), library: { bindings: {
+    [ref]: { bucket: "chineasy-private", key: "test.docx" } }, credentials: { accessKeyId: "test", secretAccessKey: "test" } } };
+  const { call, tg } = setup({ config });
+  const owner = (await tg(10)).data;
+  const reader = (await tg(11)).data;
+  config.adminOwnerId = owner.user.id;
+  const url = "/admin/v1/access/" + ref;
+  const input = { user: reader.user.id, revision: 0, allowed: true };
+  assert.equal((await call("PUT", url, input, reader.token)).status, 403);
+  async function confirmed(payload) {
+    const permit = await call("POST","/admin/v1/confirm",{method:"PUT",target:url,payload},owner.token);
+    return call("PUT",url,{...payload,confirmation:permit.data.token},owner.token);
+  }
+  assert.equal((await call("PUT",url,input,owner.token)).status,409);
+  assert.equal((await confirmed(input)).status, 200);
+  assert.equal((await call("POST", "/library/" + ref, { download: true }, reader.token)).status, 200);
+  config.library.grants = { [ref]: [reader.user.id] };
+  assert.equal((await confirmed({ ...input, revision: 1, allowed: false })).status, 200);
+  assert.equal((await call("POST", "/library/" + ref, {}, reader.token)).status, 403);
+});
+
+test("document relay authenticates before fetching and rejects bytes with a mismatched checksum", async () => {
+  const fileIndex = require("../src/library-files.json");
+  const ref = Object.keys(fileIndex)[0];
+  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),library:{bindings:{[ref]:{bucket:"chineasy-private",key:"test.docx"}},
+    credentials:{accessKeyId:"test",secretAccessKey:"test"},grants:{}}};
+  let calls = 0;
+  const {call,tg} = setup({config,libraryFetch:async () => {
+    calls++;
+    return new Response(Buffer.alloc(fileIndex[ref].size),{headers:{"content-length":fileIndex[ref].size}});
+  }});
+  const reader = (await tg(71)).data;
+  const path = "/library/" + ref;
+  const input = {download:true,relay:true};
+  assert.equal((await call("POST",path,input,reader.token)).status,403);
+  assert.equal(calls,0);
+  config.library.grants[ref] = [reader.user.id];
+  assert.equal((await call("POST",path,input,reader.token)).data.error,"library_checksum_mismatch");
+  assert.equal(calls,1);
+});
+
+test("analytics rejects delivery claims, excludes admin sessions and accepts only authorized bot updates",async () => {
+  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),telegramAnalyticsKey:"b".repeat(48)};
+  const {call,tg,store} = setup({config});
+  const owner = (await tg(31)).data;
+  const reader = (await tg(32)).data;
+  config.adminOwnerId = owner.user.id;
+  const saved = new Map();
+  store.recordActivity = async (id,kind,subject,data) => {
+    if (!saved.has(id)) saved.set(id,{kind,subject,data});
+    return {recorded:true};
+  };
+  const draft = {event:crypto.randomUUID(),visitor:crypto.randomUUID(),visit:crypto.randomUUID(),kind:"page",page:"/",consent:true};
+  assert.equal((await call("POST","/activity",draft,owner.token)).data.recorded,false);
+  assert.equal((await call("POST","/activity",{...draft,consent:false},reader.token)).status,400);
+  assert.equal((await call("POST","/activity",{...draft,kind:"delivery"},reader.token)).status,400);
+  assert.equal((await call("POST","/activity",draft,reader.token)).status,200);
+  assert.equal(JSON.parse(saved.get(draft.event).data).entered,true);
+  const bot = {update:100,serviceKey:config.telegramAnalyticsKey};
+  assert.equal((await call("POST","/internal/activity/telegram",{...bot,serviceKey:"bad"})).status,403);
+  await call("POST","/internal/activity/telegram",bot);
+  await call("POST","/internal/activity/telegram",bot);
+  assert.equal(saved.size,2);
+});

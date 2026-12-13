@@ -20,6 +20,8 @@ const { createApp } = require("./src/app");
 const { createYdbStore } = require("./src/store-ydb");
 const { parseYdbEndpoint } = require("./src/ydb-endpoint");
 const { requestFromEvent } = require("./src/event");
+const { loadSnapshot } = require("./src/runtime-config");
+const { HttpError } = require("./src/errors");
 
 class ContextTokenAuth extends TokenAuthService {
   setToken(token) {
@@ -47,27 +49,67 @@ async function getDriver() {
   return driver;
 }
 
-const app = createApp({
-  store: createYdbStore(getDriver),
-  config: {
-    library: {
-      bindings: JSON.parse(Buffer.from(process.env.LIBRARY_BINDINGS_B64 || "", "base64").toString() || "{}"),
-      grants: JSON.parse(Buffer.from(process.env.LIBRARY_GRANTS_B64 || "", "base64").toString() || "{}"),
-      credentials: {
-        accessKeyId: process.env.LIBRARY_ACCESS_KEY_ID,
-        secretAccessKey: process.env.LIBRARY_SECRET_ACCESS_KEY
-      }
-    },
+const store = createYdbStore(getDriver,process.env.ADMIN_OWNER_ID);
+async function enqueueScan(task, nonce) {
+  const url = `https://storage.yandexcloud.net/chineasy-private/admin-scan-jobs/${task.id}/${nonce}.json`;
+  const result = await fetch(url, {
+    method: "PUT", redirect: "error", signal: AbortSignal.timeout(6000),
+    headers: { Authorization: "Bearer " + auth.token, "Content-Type": "application/json", "If-None-Match": "*" },
+    body: JSON.stringify(task)
+  });
+  if (!result.ok && result.status !== 412) throw new Error("scan enqueue failed");
+}
+const config = {
+    invokeScanner: process.env.SCANNER_TRIGGER_READY === "true" ? enqueueScan :
+      /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
+      const result = await fetch("https://functions.yandexcloud.net/" + process.env.SCANNER_FUNCTION_ID + "?integration=async", {
+        method:"POST",headers:{ Authorization:"Bearer " + auth.token,"Content-Type":"application/json" },
+        body:JSON.stringify(task),redirect:"error",signal:AbortSignal.timeout(6000)
+      });
+      if (result.status !== 202) throw new Error("scan dispatch failed");
+    } : null,
+    deployedSha: process.env.DEPLOYED_SHA,
+    enablePromotion: process.env.APPROVED_PAGES_RELEASES === "true",
+    adminOwnerId: process.env.ADMIN_OWNER_ID,
     botToken: process.env.TELEGRAM_BOT_TOKEN,
     googleClientId: process.env.GOOGLE_CLIENT_ID,
     jwtSecret: process.env.JWT_SECRET,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || "").split(/[|,\s]+/).filter(Boolean),
     publisherTelegramIds: (process.env.PUBLISHER_TELEGRAM_IDS || "").split(/[|,\s]+/).filter(Boolean)
+};
+let app;
+let retryAt = 0;
+async function configuredApp() {
+  let values;
+  try {
+    values = await loadSnapshot(process.env.SERVICE_CONFIG,"service","chineasy-private",auth.token);
+  } catch {
+    retryAt = Date.now() + 15000;
   }
-});
+  const loadReleaseConfig = async () => {
+    try {
+      if (!values) throw Error("service_configuration_unavailable");
+      const [,release] = await Promise.all([
+        loadSnapshot(process.env.SERVICE_CONFIG,"service","chineasy-private",auth.token),
+        loadSnapshot(process.env.RELEASE_CONFIG,"release","chineasy-private",auth.token)
+      ]);
+      return release;
+    } catch {
+      throw new HttpError(503,"release_not_configured");
+    }
+  };
+  return createApp({ store, config:{...config,...values,loadReleaseConfig} });
+}
 
 module.exports.handler = async function (event, context) {
   if (context && context.token && context.token.access_token) auth.setToken(context.token.access_token);
-  const res = await app(requestFromEvent(event));
+  if (!app || (retryAt && Date.now() >= retryAt)) {
+    retryAt = 0;
+    app = configuredApp().catch(err => { app = null; throw err; });
+  }
+  let handle;
+  try { handle = await app; }
+  catch { return {statusCode:503,headers:{"Cache-Control":"no-store"},body:JSON.stringify({error:"configuration_unavailable"})}; }
+  const res = await handle(requestFromEvent(event));
   return { statusCode: res.status, headers: res.headers, body: res.body, isBase64Encoded: false };
 };

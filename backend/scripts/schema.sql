@@ -56,3 +56,110 @@ CREATE TABLE IF NOT EXISTS chat_history (
   data Utf8,
   PRIMARY KEY (user_id)
 );
+
+CREATE TABLE IF NOT EXISTS admin_drafts (
+  id Utf8 NOT NULL,
+  base_sha Utf8,
+  revision Uint32,
+  patch Utf8,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit (
+  event_id Utf8 NOT NULL,
+  actor Utf8,
+  action Utf8,
+  target Utf8,
+  created_at Timestamp,
+  PRIMARY KEY (event_id)
+);
+
+CREATE TABLE IF NOT EXISTS account_admin_state (
+  user_id Utf8 NOT NULL,
+  role Utf8,
+  status Utf8,
+  revision Uint32,
+  PRIMARY KEY (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS file_grants (
+  ref Utf8 NOT NULL,
+  user_id Utf8 NOT NULL,
+  allowed Bool,
+  revision Uint32,
+  PRIMARY KEY (ref,user_id)
+);
+
+CREATE TABLE IF NOT EXISTS activity_events (
+  event_id Utf8 NOT NULL,
+  kind Utf8,
+  subject Utf8,
+  material Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (event_id),
+  INDEX idx_recorded GLOBAL SYNC ON (recorded)
+) WITH (TTL = Interval("P90D") ON recorded);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  name Utf8 NOT NULL,
+  revision Uint32 NOT NULL,
+  value Utf8,
+  PRIMARY KEY (name,revision)
+);
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+  month Utf8 NOT NULL,
+  subject Utf8 NOT NULL,
+  charged Uint64,
+  PRIMARY KEY (month,subject)
+);
+
+CREATE TABLE IF NOT EXISTS ai_reservations (
+  id Utf8 NOT NULL,
+  month Utf8,
+  subject Utf8,
+  reserved Uint64,
+  actual Uint64,
+  settled Bool,
+  error Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS deck_reports (
+  deck Utf8 NOT NULL,
+  actor Utf8 NOT NULL,
+  reason Utf8,
+  PRIMARY KEY (deck,actor)
+);
+
+CREATE TABLE IF NOT EXISTS admin_uploads (
+  id Utf8 NOT NULL,
+  revision Uint32,
+  value Utf8,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_releases (
+  id Utf8 NOT NULL,
+  actor Utf8,
+  base Utf8,
+  digest Utf8,
+  manifest Utf8,
+  state Utf8,
+  run Utf8,
+  created Timestamp,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS account_activity (
+  user_id Utf8 NOT NULL,
+  seen Timestamp,
+  PRIMARY KEY (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS deployment_config (
+  id Utf8 NOT NULL,
+  ciphertext Utf8,
+  PRIMARY KEY (id)
+);

@@ -687,6 +687,7 @@
       var deck = cleanDeck(raw, "");
       if (!deck || deckById[deck.id] || !deck.words.length) return;
       deck.pub = true;
+      deck.moderationKey = raw.moderationKey;
       if (publicData.catalog.indexOf(raw) !== -1) deck.author = raw.author || "Пользователь";
       deckById[deck.id] = deck;
       decks.push(deck);
@@ -1143,6 +1144,23 @@
     publish.textContent = published && published.decks.indexOf(deck.id) !== -1
       ? "Снять с публикации" : "Опубликовать колоду";
     $("[data-public-copy]").hidden = !deck.pub;
+    var report = document.querySelector("[data-deck-report]");
+    if (!report) {
+      report = document.createElement("button");
+      report.type = "button";
+      report.dataset.deckReport = "";
+      report.textContent = "Пожаловаться";
+      $("[data-public-copy]").after(report);
+    }
+    report.hidden = !signedIn() || !deck.pub || !deck.moderationKey;
+    report.onclick = function () {
+      var reason = window.prompt("Причина жалобы: 1 — ошибка, 2 — спам, 3 — недопустимое содержание");
+      var codes = { "1":"incorrect", "2":"spam", "3":"inappropriate" };
+      if (!Object.hasOwn(codes,reason)) return;
+      Account.api("POST","/reports",{ key:deck.moderationKey, reason:codes[reason] }).then(function () {
+        report.textContent = "Жалоба отправлена";
+      },function () { report.textContent = "Повторить отправку жалобы"; });
+    };
     $("[data-own-delete]").hidden = !deck.own && !deck.extra;
     var editLink = $("[data-own-edit]");
     editLink.hidden = !deck.own;
@@ -1439,6 +1457,7 @@
   }
 
   function answer(known) {
+    window.ChineasyAnalytics?.record("cards");
     var word = session.queue[0];
     session.history.push({
       queue: session.queue.slice(),

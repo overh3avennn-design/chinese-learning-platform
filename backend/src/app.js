@@ -32,7 +32,14 @@ function publicUser(u, publishers) {
   return out;
 }
 
-const { libraryFile } = require("./library");
+const confirmation = require("./admin-confirm");
+const decks = require("./admin-decks");
+const ai = require("./admin-ai");
+const platform = require("./admin-settings");
+const audience = require("./audience");
+const insights = require("./admin-insights");
+const { libraryAdmin, inventory } = require("./admin-library");
+const { libraryFile, libraryDelivery } = require("./library");
 const { chatRoute } = require("./chat");
 
 function createApp(options) {
@@ -93,6 +100,19 @@ function createApp(options) {
     return sub;
   }
 
+  async function activeState(id) {
+    const state = await store.getAccountState(id);
+    if (state.status !== "active") throw new HttpError(403, "account_blocked");
+    return state;
+  }
+
+  async function activeId(req) {
+    const id = authUserId(req);
+    await activeState(id);
+    await store.touchAccount(id,now());
+    return id;
+  }
+
   // Проверка доказательства входа → { provider, subject, name, photo }.
   async function identityFrom(method, body) {
     if (method === "telegram-miniapp") {
@@ -119,14 +139,135 @@ function createApp(options) {
     const path = req.path.replace(/\/+$/, "") || "/";
     const m = req.method;
 
+    if (path === "/version" && m === "GET") {
+      if (!/^[a-f0-9]{40}$/.test(config.deployedSha || "")) throw new HttpError(503,"version_unavailable");
+      return {sha:config.deployedSha};
+    }
+    if (path === "/internal/upload-result" && m === "POST") return require("./admin-files").scanResult(readJson(req),store,config,now());
+    if (path === "/internal/release" && m === "POST") return require("./admin-releases").releaseJob(readJson(req),store,config);
+    if (path === "/ai/ticket" && m === "POST") return ai.identityTicket(await activeId(req), config, now());
+    if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
+    if (path === "/platform/settings" && m === "GET") {
+      const current = await store.getConfig("platform", platform.defaults);
+      return platform.projection(current.value, now());
+    }
+    if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
+      const { value } = await store.getConfig("platform", platform.defaults);
+      if (value.maintenance || (path === "/cards" && !value.submissions)) throw new HttpError(503, "maintenance");
+    }
+    if (path === "/internal/activity/telegram" && m === "POST") {
+      const body = readJson(req);
+      const event = audience.botEvent(body,body.serviceKey,config.telegramAnalyticsKey,config.jwtSecret);
+      return store.recordActivity(event.id,event.kind,event.subject,event.data);
+    }
+    if (path === "/activity" && m === "POST") {
+      if (/bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
+      let entered = false;
+      if (req.headers.authorization) {
+        const id = authUserId(req);
+        const state = await store.getAccountState(id);
+        if (id === config.adminOwnerId || state.role !== "member" || state.status !== "active" || !await store.getUser(id))
+          return {recorded:false};
+        entered = true;
+      }
+      const body = readJson(req);
+      if (body.kind === "delivery") throw badRequest("invalid_event");
+      const event = audience.event(body,config.jwtSecret,entered);
+      return store.recordActivity(event.id,event.kind,event.subject,event.data);
+    }
+    if (path.startsWith("/admin/v1/")) {
+      const id = authUserId(req);
+      const state = await activeState(id);
+      const role = id === config.adminOwnerId ? "owner" : state.role;
+      if (!config.adminOwnerId || !["owner", "editor", "moderator", "publisher", "administrator", "observer"].includes(role)) throw new HttpError(403, "admin_denied");
+      if (!await store.getUser(id)) throw unauthorized("user_gone");
+      if (path === "/admin/v1/confirm" && m === "POST")
+        return confirmation.issue(id,role,readJson(req),config.jwtSecret,now());
+      if (confirmation.rolesFor(m,path)) confirmation.check(id,role,{method:m,path},readJson(req),config.jwtSecret,now());
+      if (path.startsWith("/admin/v1/ai/limits/") && ["owner","administrator"].includes(role)) {
+        const user = path.split("/").pop();
+        if (!/^[a-f0-9-]{36}$/.test(user) || !await store.getUser(user)) throw new HttpError(404,"user_not_found");
+        const name = "ai_limit:" + user;
+        if (m === "GET") return store.getConfig(name,null);
+        if (m === "PUT") {
+          const { value,revision,confirmed } = readJson(req);
+          if (!Number.isSafeInteger(revision) || revision < 0 || !confirmed || (value !== null &&
+            (!Number.isSafeInteger(value) || value < 0 || value > 1000000000))) throw badRequest("invalid_ai_limit");
+          return store.saveConfig(name,value,revision,id);
+        }
+      }
+      if (path === "/admin/v1/ai" && ["owner","administrator"].includes(role)) {
+        if (m === "GET") return { ...await store.getConfig("ai", ai.defaults), ...await store.aiSummary(new Date(now()).toISOString().slice(0,7)) };
+        if (m === "PUT") {
+          const { value, revision, confirmed } = readJson(req);
+          if (!Number.isSafeInteger(revision) || revision < 0 || !confirmed) throw badRequest("confirmation_required");
+          return store.saveConfig("ai", ai.policy(value), revision, id);
+        }
+      }
+      if (path === "/admin/v1/decks" && ["owner","moderator"].includes(role))
+        return decks.deckRoute(req, store, id, limits, Array.from(publishers), readJson);
+      if (path === "/admin/v1/releases" && ["owner","publisher"].includes(role))
+        return require("./admin-releases").releases(req,id,store,config,readJson);
+      if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
+        return platform.settingsAdmin(req, store, id, readJson);
+      if (path === "/admin/v1/health" && m === "GET") return insights.health({ fetcher:options.healthFetch, store, deployedSha:config.deployedSha });
+      if (path === "/admin/v1/overview" && m === "GET") {
+        const rows = inventory();
+        const [actions,saved,registrations,release] = await Promise.all([
+          ["owner","administrator"].includes(role) && store.recentAudit ? store.recentAudit().catch(() => []) : [],
+          store.countOpenDrafts?.().catch(() => null),
+          store.registrationCount?.(new Date(now() - 7 * 86400000)).catch(() => null),
+          store.latestRelease?.().catch(() => null)
+        ]);
+        return { published:rows.filter(r => r.status === "published").length,
+          drafts:rows.filter(r => r.status === "draft").length,saved,registrations,release,actions };
+      }
+      if (path === "/admin/v1/analytics/now" && m === "GET" && ["owner","observer","administrator"].includes(role))
+        return { total:await store.audienceNow(now() - 300000) };
+      if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
+        const current = now();
+        const report = await store.audienceReport(audience.period(req.query || {},current),current);
+        return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
+      }
+      if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());
+        if (path === "/admin/v1/uploads/attach") return require("./admin-files").attachFile(readJson(req),id,store);
+        if (path === "/admin/v1/uploads/cover") return require("./admin-files").setCover(readJson(req),id,store);
+        if (path === "/admin/v1/uploads/detach") return require("./admin-files").detachFile(readJson(req),id,store);
+        const storage = require("./upload-storage").createUploadStorage(config.uploadCredentials);
+        return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());
+      }
+      if (path.startsWith("/admin/v1/storage") && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/storage/buckets" && m === "GET") return require("./admin-buckets").bucketPage(req.query || {},config.inventoryCredentials);
+        if (path === "/admin/v1/storage" && m === "GET") return insights.storageInventory();
+        if (path === "/admin/v1/storage/check" && m === "POST") {
+          const { material,index } = readJson(req);
+          if (!Number.isInteger(index) || index < 0) throw badRequest("invalid_index");
+          return insights.inspectFile(material,index,config.library?.bindings);
+        }
+      }
+      if (path.startsWith("/admin/v1/access") && ["owner", "administrator"].includes(role))
+        return require("./admin-access").accessAdmin(req, store, id, config.library || {}, readJson);
+      if (path.startsWith("/admin/v1/users") && ["owner", "administrator"].includes(role))
+        return require("./admin-accounts").accountAdmin(req, store, id, config.adminOwnerId, readJson);
+      if (path.startsWith("/admin/v1/library/") && ["owner", "editor"].includes(role))
+        return libraryAdmin(req, store, id, readJson);
+      if (path === "/admin/v1/session" && m === "GET") return { role };
+      throw new HttpError(404, "not_found");
+    }
+
     let auth = /^\/auth\/(link\/)?([a-z-]+)$/.exec(path);
     if (auth) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");
       limit("ip-auth:" + req.ip, rates.ipAuth);
       const linking = !!auth[1];
-      const userId = linking ? authUserId(req) : null;
+      const userId = linking ? await activeId(req) : null;
       const identity = await identityFrom(auth[2], readJson(req));
-      if (!linking) return issue(await store.login(identity, now()));
+      if (!linking) {
+        const user = await store.login(identity, now());
+        await activeState(user.id);
+        return issue(user);
+      }
       const res = await store.link(userId, identity, limits, now());
       return { user: userOut(res.user), merged: res.merged };
     }
@@ -134,24 +275,38 @@ function createApp(options) {
     const file = /^\/library\/([a-z0-9-]+\/[a-z0-9-]+)$/.exec(path);
     if (file) {
       if (m !== "POST") throw new HttpError(405, "method_not_allowed");
-      const user = await store.getUser(authUserId(req));
+      const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
-      return libraryFile(file[1], user.id, readJson(req).download === true, config.library || {});
+      const grant = await store.getFileGrant(file[1], user.id);
+      const body = readJson(req);
+      const signed = libraryFile(file[1],user.id,body.download === true,config.library || {},grant?.allowed);
+      if (body.download !== true || body.relay !== true) return signed;
+      const result = await libraryDelivery(file[1],signed,options.libraryFetch);
+      if (result.data && body.analytics && user.id !== config.adminOwnerId) {
+        try {
+          const state = await store.getAccountState(user.id);
+          if (state.role === "member") {
+            const event = audience.event({...body.analytics,kind:"delivery",material:file[1].split("/")[0]},config.jwtSecret,true);
+            await store.recordActivity(event.id,event.kind,event.subject,event.data);
+          }
+        } catch { /* Analytics must not prevent delivery. */ }
+      }
+      return result;
     }
 
     if (path === "/me") {
       if (m !== "GET") throw new HttpError(405, "method_not_allowed");
-      const user = await store.getUser(authUserId(req));
+      const user = await store.getUser(await activeId(req));
       if (!user) throw unauthorized("user_gone");
       return { user: userOut(user) };
     }
 
     if (path === "/chat") {
-      return chatRoute(m, authUserId(req), m === "POST" ? readJson(req) : {}, store);
+      return chatRoute(m, await activeId(req), m === "POST" ? readJson(req) : {}, store);
     }
 
     if (path === "/cards") {
-      const userId = authUserId(req);
+      const userId = await activeId(req);
       if (m === "GET") {
         const q = req.query || {};
         const rev = q.rev ? Number(q.rev) : 0;
@@ -166,9 +321,11 @@ function createApp(options) {
       throw new HttpError(405, "method_not_allowed");
     }
 
+    if (path === "/reports" && m === "POST") return decks.deckRoute(req, store, await activeId(req), limits, Array.from(publishers), readJson);
     if (path === "/public") {
       if (m !== "GET") throw new HttpError(405, "method_not_allowed");
-      return store.publicCards(Array.from(publishers), limits);
+      const hidden = await store.getConfig("deck_visibility", []);
+      return decks.filterDecks(await store.publicCards(Array.from(publishers), { ...limits, moderationKeys: true }), hidden.value);
     }
 
     throw new HttpError(404, "not_found");
@@ -186,7 +343,7 @@ function createApp(options) {
         const extra = err.status === 429 && /^\d+$/.test(err.message) ? { "Retry-After": err.message } : undefined;
         return json(err.status, { error: err.code }, origin, extra);
       }
-      log("Unhandled error:", err && err.stack ? err.stack : err);
+      log("Unhandled API error", { name:err?.name || "Error" });
       return json(500, { error: "server_error" }, origin);
     }
   };

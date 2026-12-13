@@ -28,13 +28,13 @@ async function checkLibraryConfig(env) {
 
   for (const ref of refs) {
     const users = grants[ref];
-    if (!Array.isArray(users) || !users.length || users.some(id =>
-      typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))) {
+    if (!files[ref].managed && (!Array.isArray(users) || !users.length || users.some(id =>
+      typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))) {
       throw new Error("LIBRARY_GRANTS: нужны ID аккаунтов для " + ref);
     }
     let url;
     try {
-      ({ url } = libraryFile(ref, users[0], true, { bindings, grants, credentials }));
+      ({ url } = libraryFile(ref, users?.[0], true, { bindings, grants, credentials }, true));
     } catch {
       throw new Error("LIBRARY_BINDINGS: проверьте объект для " + ref);
     }

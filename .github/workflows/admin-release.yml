@@ -1,0 +1,53 @@
+name: Подготовка выпуска Chineasy
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        required: true
+        type: string
+        description: ID подтверждённого выпуска
+permissions:
+  contents: read
+concurrency:
+  group: admin-catalog-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      RELEASE_ID: ${{ inputs.release_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Получить подтверждённый снимок и собрать сайт
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9a-f-]{36}$ ]]
+          python3 scripts/admin_release.py build
+          python3 scripts/generate_pages.py
+          python3 scripts/generate_pages.py --check
+          python3 scripts/test_library_catalog.py
+          git diff --check
+      - name: Подготовить отдельную ветку выпуска и запрос на слияние
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          branch="admin-release/$RELEASE_ID"
+          git switch -c "$branch"
+          git config user.name "Chineasy release"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add --update
+          git add -- flashcards/decks
+          git commit -m "Выпуск каталога $RELEASE_ID"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "Выпуск каталога $RELEASE_ID" --body "Сборка и проверки каталога пройдены. Снимок и исходная версия сохранены в журнале панели."
+          python3 scripts/admin_release.py review
+      - name: Зарегистрировать сбой
+        if: failure()
+        run: python3 scripts/admin_release.py failed
