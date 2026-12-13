@@ -126,6 +126,7 @@ async function releases(req, actor, store, config, readJson) {
     return { preview:rollback ? await rollbackPreview(rollback,store) : await proposal(store), history:await store.releaseHistory() };
   }
   if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
+  if (config.loadReleaseConfig) config = {...config,...await config.loadReleaseConfig()};
   const input = readJson(req);
   if (input.backup === true) return require("./admin-backups").backupStep(input.id,actor,store,config);
   if (input.promote === true) {
@@ -149,6 +150,7 @@ async function releases(req, actor, store, config, readJson) {
 
 async function releaseJob(body,store,config) {
   const run = await verifyJob(body.oidc);
+  if (config.loadReleaseConfig) await config.loadReleaseConfig();
   if (!/^[a-f0-9-]{36}$/.test(body.id || "")) throw badRequest("invalid_release");
   const r = await store.getRelease(body.id);
   if (!r) throw new HttpError(404,"not_found");

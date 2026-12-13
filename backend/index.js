@@ -20,6 +20,8 @@ const { createApp } = require("./src/app");
 const { createYdbStore } = require("./src/store-ydb");
 const { parseYdbEndpoint } = require("./src/ydb-endpoint");
 const { requestFromEvent } = require("./src/event");
+const { loadSnapshot } = require("./src/runtime-config");
+const { HttpError } = require("./src/errors");
 
 class ContextTokenAuth extends TokenAuthService {
   setToken(token) {
@@ -76,17 +78,35 @@ const config = {
     publisherTelegramIds: (process.env.PUBLISHER_TELEGRAM_IDS || "").split(/[|,\s]+/).filter(Boolean)
 };
 let app;
+let retryAt = 0;
 async function configuredApp() {
-  const [id,key] = (process.env.RUNTIME_CONFIG || "").split(".");
-  if (!id || !key) throw Error("configuration_missing");
-  const ciphertext = await store.deploymentConfig(id);
-  const values = require("./src/runtime-config").open(ciphertext,key);
-  return createApp({ store, config:{...config,...values} });
+  let values;
+  try {
+    values = await loadSnapshot(process.env.SERVICE_CONFIG,"service","chineasy-private",auth.token);
+  } catch {
+    retryAt = Date.now() + 15000;
+  }
+  const loadReleaseConfig = async () => {
+    try {
+      if (!values) throw Error("service_configuration_unavailable");
+      const [,release] = await Promise.all([
+        loadSnapshot(process.env.SERVICE_CONFIG,"service","chineasy-private",auth.token),
+        loadSnapshot(process.env.RELEASE_CONFIG,"release","chineasy-private",auth.token)
+      ]);
+      return release;
+    } catch {
+      throw new HttpError(503,"release_not_configured");
+    }
+  };
+  return createApp({ store, config:{...config,...values,loadReleaseConfig} });
 }
 
 module.exports.handler = async function (event, context) {
   if (context && context.token && context.token.access_token) auth.setToken(context.token.access_token);
-  if (!app) app = configuredApp().catch(err => { app = null; throw err; });
+  if (!app || (retryAt && Date.now() >= retryAt)) {
+    retryAt = 0;
+    app = configuredApp().catch(err => { app = null; throw err; });
+  }
   let handle;
   try { handle = await app; }
   catch { return {statusCode:503,headers:{"Cache-Control":"no-store"},body:JSON.stringify({error:"configuration_unavailable"})}; }

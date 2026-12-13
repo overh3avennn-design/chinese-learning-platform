@@ -39,6 +39,7 @@ env:
   RUNTIME_IAM_REVIEWED: ${{ vars.RUNTIME_IAM_REVIEWED }}
   RUNTIME_SA_ID: ${{ vars.RUNTIME_SA_ID }}
   GATEWAY_SA_ID: ${{ vars.GATEWAY_SA_ID }}
+  CONFIG_WRITER_SA_ID: ${{ vars.CONFIG_WRITER_SA_ID }}
   DB_NAME: chinese-db
   FUNCTION_NAME: chinese-api
   GATEWAY_NAME: chinese-api
@@ -98,6 +99,8 @@ jobs:
             [[ "$RUNTIME_IAM_REVIEWED" == true ]] || { echo "Проверьте эффективные права runtime и gateway"; exit 1; }
             [[ "$RUNTIME_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$GATEWAY_SA_ID" =~ ^[a-z0-9]{12,32}$ ]]
             [[ "$RUNTIME_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$SA_ID" && "$GATEWAY_SA_ID" != "$RUNTIME_SA_ID" ]]
+            [[ "$CONFIG_WRITER_SA_ID" =~ ^[a-z0-9]{12,32}$ && "$CONFIG_WRITER_SA_ID" != "$SA_ID" &&
+               "$CONFIG_WRITER_SA_ID" != "$RUNTIME_SA_ID" && "$CONFIG_WRITER_SA_ID" != "$GATEWAY_SA_ID" ]]
           fi
           yc --version
 
@@ -174,9 +177,14 @@ jobs:
           ENV_VARS="DEPLOYED_SHA=$GITHUB_SHA,TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,JWT_SECRET=$JWT_SECRET,YDB_CONNECTION=$YDB_CONNECTION,ALLOWED_ORIGINS=$ALLOWED_ORIGINS"
           config_file="$RUNNER_TEMP/runtime-config-pointer"
           YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS="$RUNNER_TEMP/sa-key.json" node backend/scripts/stage-runtime.js "$config_file"
-          config_pointer=$(cat "$config_file")
-          echo "::add-mask::$config_pointer"
-          ENV_VARS="$ENV_VARS,RUNTIME_CONFIG=$config_pointer"
+          {
+            read -r service_config
+            read -r release_config
+          } < "$config_file"
+          rm -f "$config_file"
+          echo "::add-mask::$service_config"
+          echo "::add-mask::$release_config"
+          ENV_VARS="$ENV_VARS,SERVICE_CONFIG=$service_config,RELEASE_CONFIG=$release_config"
           [[ "$SCANNER_TRIGGER_READY" != true ]] || ENV_VARS="$ENV_VARS,SCANNER_TRIGGER_READY=true"
           if [[ -n "$SCANNER_FUNCTION_ID" ]]; then
             [[ "$SCANNER_FUNCTION_ID" =~ ^[a-z0-9]{12,32}$ ]] || exit 1
@@ -313,4 +321,4 @@ jobs:
 
       - name: Убрать ключ
         if: always()
-        run: rm -f "$RUNNER_TEMP/sa-key.json"
+        run: rm -f "$RUNNER_TEMP/sa-key.json" "$RUNNER_TEMP/runtime-config-pointer"
