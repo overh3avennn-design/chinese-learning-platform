@@ -3,9 +3,10 @@
 # или в этом файле и вручную (Actions → backend → Run workflow; галочка
 # «Только проверить API» — без выкладки, около двух минут).
 #
-# Всё идемпотентно: что уже есть — обновляется, чего нет — создаётся.
-# Секреты — в Settings → Secrets → Actions: YC_SA_KEY (ключ сервисного
-# аккаунта github-deployer), YC_CLOUD_ID, YC_FOLDER_ID, TELEGRAM_BOT_TOKEN,
+# Рабочие ресурсы и таблицы должны быть подготовлены до выкладки.
+# YC_ADMIN_CI_SA_KEY хранится в окружении chineasy-production, доступном
+# только ветке main после подтверждения владельцем. Остальные секреты:
+# YC_CLOUD_ID, YC_FOLDER_ID, TELEGRAM_BOT_TOKEN,
 # GOOGLE_CLIENT_ID, JWT_SECRET; необязательный PUBLISHER_TELEGRAM_IDS —
 # Telegram id тех, чьи папки с отметкой «общая» видят все. В лог они не
 # выводятся.
@@ -48,8 +49,8 @@ env:
 
 jobs:
   deploy:
-    # A branch run may inspect the existing deployment, but cannot update it.
-    if: github.ref == 'refs/heads/main' || inputs.only_check == true
+    if: github.ref == 'refs/heads/main'
+    environment: chineasy-production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -83,7 +84,7 @@ jobs:
 
       - name: Вход в Yandex Cloud
         env:
-          YC_SA_KEY: ${{ secrets.YC_SA_KEY }}
+          YC_SA_KEY: ${{ secrets.YC_ADMIN_CI_SA_KEY }}
           YC_CLOUD_ID: ${{ secrets.YC_CLOUD_ID }}
           YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
         run: |
@@ -132,12 +133,12 @@ jobs:
             echo "API_URL=https://$domain"
           } >> "$GITHUB_ENV"
 
-      - name: Таблицы
+      - name: Проверка таблиц
         if: ${{ !inputs.only_check }}
         working-directory: backend
         env:
           YDB_SERVICE_ACCOUNT_KEY_FILE_CREDENTIALS: ${{ runner.temp }}/sa-key.json
-        run: node scripts/migrate.js
+        run: node scripts/migrate.js --check
 
       - name: Функция
         if: ${{ !inputs.only_check }}
