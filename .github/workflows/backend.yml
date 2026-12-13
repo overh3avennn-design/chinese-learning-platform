@@ -43,7 +43,6 @@ env:
   CONFIG_WRITER_SA_ID: ${{ vars.CONFIG_WRITER_SA_ID }}
   DB_NAME: chinese-db
   FUNCTION_NAME: chinese-api
-  GATEWAY_NAME: chinese-api
   # Сайты, которым можно обращаться к API (через |).
   ALLOWED_ORIGINS: "https://overh3avennn-design.github.io|http://localhost:8765|http://127.0.0.1:8765|http://localhost"
 
@@ -51,6 +50,10 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     environment: chineasy-production
+    env:
+      PRODUCTION_YDB_ID: ${{ vars.PRODUCTION_YDB_ID }}
+      PRODUCTION_FUNCTION_ID: ${{ vars.PRODUCTION_FUNCTION_ID }}
+      PRODUCTION_GATEWAY_ID: ${{ vars.PRODUCTION_GATEWAY_ID }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -110,8 +113,8 @@ jobs:
         if: ${{ inputs.only_check }}
         run: |
           set -euo pipefail
-          FUNCTION_ID=$(yc serverless function get "$FUNCTION_NAME" --format json | jq -r .id)
-          DOMAIN=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json | jq -r .domain)
+          FUNCTION_ID=$(yc serverless function get --id "$PRODUCTION_FUNCTION_ID" --format json | jq -er .id)
+          DOMAIN=$(yc serverless api-gateway get --id "$PRODUCTION_GATEWAY_ID" --format json | jq -er .domain)
           echo "FUNCTION_ID=$FUNCTION_ID" >> "$GITHUB_ENV"
           echo "API_URL=https://$DOMAIN" >> "$GITHUB_ENV"
 
@@ -119,12 +122,12 @@ jobs:
         if: ${{ !inputs.only_check }}
         run: |
           set -euo pipefail
-          database=$(yc ydb database get "$DB_NAME" --format json)
-          endpoint=$(jq -er 'select(.status == "RUNNING") | .endpoint | select(length > 0)' <<< "$database")
-          function=$(yc serverless function get "$FUNCTION_NAME" --format json)
-          function_id=$(jq -er '.id | select(length > 0)' <<< "$function")
-          gateway=$(yc serverless api-gateway get "$GATEWAY_NAME" --format json)
-          gateway_id=$(jq -er '.id | select(length > 0)' <<< "$gateway")
+          database=$(yc ydb database get --id "$PRODUCTION_YDB_ID" --format json)
+          endpoint=$(jq -er --arg name "$DB_NAME" 'select(.name == $name and .status == "RUNNING") | .endpoint | select(length > 0)' <<< "$database")
+          function=$(yc serverless function get --id "$PRODUCTION_FUNCTION_ID" --format json)
+          function_id=$(jq -er --arg name "$FUNCTION_NAME" 'select(.name == $name) | .id | select(length > 0)' <<< "$function")
+          gateway=$(yc serverless api-gateway get --id "$PRODUCTION_GATEWAY_ID" --format json)
+          gateway_id=$(jq -er --arg name "$FUNCTION_NAME" 'select(.name == $name) | .id | select(length > 0)' <<< "$gateway")
           domain=$(jq -er '.domain | select(length > 0)' <<< "$gateway")
           {
             echo "YDB_CONNECTION=$endpoint"
@@ -273,7 +276,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          echo "Шлюз: $(yc serverless api-gateway get "$GATEWAY_NAME" --format json | jq -c '{status, domain}')"
+          echo "Шлюз: $(yc serverless api-gateway get --id "$GATEWAY_ID" --format json | jq -c '{status, domain}')"
           for target in "$API_URL/me" "https://functions.yandexcloud.net/$FUNCTION_ID?r=/me" "https://storage.yandexcloud.net/"; do
             curl -4 -sS -o /dev/null --connect-timeout 8 --max-time 15 \
               -w "  curl $target → HTTP %{http_code}, ip %{remote_ip}, connect %{time_connect}s\n" "$target" 2>&1 | tail -1
