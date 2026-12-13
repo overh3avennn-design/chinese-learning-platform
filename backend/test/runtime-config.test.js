@@ -42,16 +42,38 @@ test("release storage failure blocks changes before a release or backup is writt
   }
 });
 
-test("the function serves its public version without either storage snapshot",async () => {
-  const saved = process.env.DEPLOYED_SHA;
-  process.env.DEPLOYED_SHA = "e".repeat(40);
-  try {
-    const {handler} = require("../index");
-    const result = await handler({httpMethod:"GET",path:"/version",headers:{}},{});
-    assert.equal(result.statusCode,200);
-    assert.deepEqual(JSON.parse(result.body),{sha:"e".repeat(40)});
-  } finally {
-    if (saved === undefined) delete process.env.DEPLOYED_SHA;
-    else process.env.DEPLOYED_SHA = saved;
+test("a cold instance keeps ordinary routes working when storage snapshots are unavailable",async t => {
+  const {createMemoryStore} = require("./memory-store");
+  const {signToken} = require("../src/jwt");
+  const store = createMemoryStore();
+  const secret = "local-test-secret".repeat(3);
+  const user = await store.login({provider:"telegram",subject:1,name:"Fixture"},Date.now());
+  t.mock.method(require("../src/store-ydb"),"createYdbStore",()=>store);
+  const service = prepareSnapshot({},"service","chineasy-private");
+  const storage = t.mock.method(globalThis,"fetch",async url => {
+    assert.equal(url,service.url);
+    return new Response(null,{status:503});
+  });
+  const values = {DEPLOYED_SHA:"e".repeat(40),JWT_SECRET:secret,SERVICE_CONFIG:service.pointer};
+  for (const [name,value] of Object.entries(values)) {
+    const saved = process.env[name];
+    t.after(()=>{
+      if (saved === undefined) delete process.env[name];
+      else process.env[name] = saved;
+    });
+    process.env[name] = value;
   }
+  const {handler} = require("../index");
+  const context = {token:{access_token:"fixture"}};
+  const version = await handler({httpMethod:"GET",path:"/version",headers:{}},context);
+  assert.equal(version.statusCode,200);
+  assert.deepEqual(JSON.parse(version.body),{sha:values.DEPLOYED_SHA});
+  const headers = {authorization:"Bearer " + signToken(user.id,secret).token};
+  const account = await handler({httpMethod:"GET",path:"/me",headers},context);
+  assert.equal(account.statusCode,200);
+  assert.equal(JSON.parse(account.body).user.id,user.id);
+  const cards = await handler({httpMethod:"GET",path:"/cards",headers},context);
+  assert.equal(cards.statusCode,200);
+  assert.deepEqual(JSON.parse(cards.body).items,[]);
+  assert.equal(storage.mock.callCount(),1);
 });
