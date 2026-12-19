@@ -123,9 +123,8 @@
     historyClear.disabled = c.busy || !c.epoch;
   }
 
-  function showThread(c, newest) {
+  function showThread(c) {
     var all = rows(c);
-    if (newest && all.length) c.thread = all[all.length - 1].chat;
     messages = all.filter(function (m) { return m.chat === c.thread; });
     topics(c, all);
     render();
@@ -143,10 +142,9 @@
       if (!c.epoch || refresh) {
         var snapshot = await account.api("GET", "/chat");
         if (c !== chat) return;
-        var first = !c.epoch;
         c.epoch = snapshot.epoch;
         c.saved = snapshot.messages;
-        if (!pending) showThread(c, first);
+        if (!pending) showThread(c);
       }
       // Читаем очередь после каждой записи: ответ ИИ может прийти, пока
       // идёт запись вопроса. Подтверждённую операцию повторять безопасно.
@@ -170,7 +168,7 @@
             stop(true);
             c.epoch = current.epoch;
             c.saved = current.messages;
-            showThread(c, true);
+            showThread(c);
           }
           continue;
         }
@@ -257,7 +255,7 @@
       c.epoch = result.epoch;
       c.saved = [];
       c.thread = uid();
-      showThread(c, false);
+      showThread(c);
       notice("");
     } catch (err) {
       if (c === chat) notice("Не удалось подтвердить удаление. Обновите историю и проверьте результат.", true);
@@ -270,7 +268,7 @@
     var button = event.target.closest("[data-thread]");
     if (!button || !chat || pending || chat.busy) return;
     chat.thread = button.getAttribute("data-thread");
-    showThread(chat, false);
+    showThread(chat);
     input.focus();
   });
   root.querySelector("[data-history-toggle]").addEventListener("click", function () {
@@ -297,6 +295,11 @@
   });
   window.addEventListener("online", function () { if (chat) sync(chat, !pending); });
   window.addEventListener("load", connect);
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted || !chat) return;
+    newChat(false);
+    sync(chat, true);
+  });
 
   // ------------------------------------------------------------ сообщения
   function bubble(msg) {
@@ -432,14 +435,14 @@
     update();
   }
 
-  function newChat() {
+  function newChat(focusInput) {
     greet();
     stop(true);
     messages = [];
     if (chat) { chat.thread = uid(); topics(chat, rows(chat)); }
     else saveGuest();
     render();
-    input.focus();
+    if (focusInput !== false) input.focus();
   }
 
   // ------------------------------------------------------------- события

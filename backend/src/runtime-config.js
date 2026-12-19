@@ -5,14 +5,14 @@ const prefix = "deployment-config/";
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const pointerPattern = new RegExp("^(" + uuid + ")\\.([a-f0-9]{64})\\.([A-Za-z0-9_-]{43})$");
 const fields = {
-  service: ["aiServiceKey","telegramAnalyticsKey","aiPriceCaps","uploadCredentials","inventoryCredentials","library"],
+  service: ["aiServiceKey","materialAI","telegramAnalyticsKey","aiPriceCaps","uploadCredentials","inventoryCredentials","library"],
   release: ["releaseApp","backupCredentials","publisherCredentials"]
 };
 const credentials = (env,id,key) => ({accessKeyId:env[id],secretAccessKey:env[key]});
 function deploymentValues(env) {
   return {
     releaseApp:JSON.parse(env.RELEASE_APP || "{}"), aiServiceKey:env.AI_SERVICE_KEY, telegramAnalyticsKey:env.TELEGRAM_ANALYTICS_KEY,
-    aiPriceCaps:JSON.parse(env.AI_PRICE_CAPS || "{}"),
+    aiPriceCaps:JSON.parse(env.AI_PRICE_CAPS || "{}"), materialAI:env.MATERIAL_AI_APPROVED === "true",
     backupCredentials:credentials(env,"BACKUP_KEY_ID","BACKUP_SECRET_KEY"),
     publisherCredentials:credentials(env,"STORAGE_PUBLISH_ID","STORAGE_PUBLISH_SECRET"),
     uploadCredentials:credentials(env,"UPLOAD_KEY_ID","UPLOAD_SECRET_KEY"),

@@ -472,3 +472,22 @@ test("analytics rejects delivery claims, excludes admin sessions and accepts onl
   await call("POST","/internal/activity/telegram",bot);
   assert.equal(saved.size,2);
 });
+
+test("platform settings pause deck writes and maintenance also pauses chat and reports", async () => {
+  const { call,tg,store } = setup();
+  const token = (await tg(91)).data.token;
+  const getConfig = store.getConfig;
+  let settings = {maintenance:false,submissions:false,ai:true};
+  store.getConfig = (name,value) => name === "platform" ? {value:settings,revision:1} : getConfig(name,value);
+  assert.equal((await call("PUT","/cards",{items:[{id:"deck:maint",data:deck("Test"),updatedAt:1}]},token)).status,503);
+  assert.equal((await call("GET","/cards",undefined,token)).status,200);
+  assert.equal((await call("GET","/platform/settings")).data.submissions,false);
+  settings = {...settings,submissions:true};
+  assert.equal((await call("PUT","/cards",{items:[{id:"deck:maint",data:deck("Test"),updatedAt:1}]},token)).status,200);
+  settings = {...settings,maintenance:true};
+  for (const [method,path] of [["PUT","/cards"],["POST","/chat"],["POST","/reports"]]) {
+    const response = await call(method,path,{},token);
+    assert.deepEqual([response.status,response.data.error],[503,"maintenance"]);
+  }
+  assert.equal((await call("GET","/cards",undefined,token)).status,200);
+});

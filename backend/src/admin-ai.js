@@ -3,7 +3,7 @@
 const { createHash, timingSafeEqual, createHmac } = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
 const { signToken, verifyToken } = require("./jwt");
-const tasks = new Set(["chat","explain-word","notebook-cards","check-cards"]);
+const tasks = new Set(["chat","explain-word","notebook-cards","check-cards","material-metadata"]);
 const defaults = { model: "", visionModel: "", prompt: "", monthly: 0, perUser: 0, maxCharge: 0 };
 const money = n => Number.isSafeInteger(n) && n >= 0 && n <= 1000000000;
 function policy(value) {
@@ -32,6 +32,11 @@ async function internalAI(path, body, store, config, now) {
     if (body.ticket) {
       subject = verifyToken(body.ticket, ticketKey(config.jwtSecret), { now }).sub;
       if (!(await store.getUser(subject)) || (await store.getAccountState(subject)).status !== "active") throw new HttpError(403, "account_blocked");
+    }
+    if (body.task === "material-metadata" &&
+        (config.materialAI !== true || subject === "guests" ||
+          (subject !== config.adminOwnerId && (await store.getAccountState(subject)).role !== "editor"))) {
+      throw new HttpError(403,"material_ai_disabled");
     }
     return store.reserveAI(body.requestId, subject, body.task, new Date(now).toISOString().slice(0,7), config.aiPriceCaps || {});
   }

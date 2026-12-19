@@ -11,7 +11,7 @@ const catalogVersion = createHash("sha256").update(bytes).digest("hex");
 const { covers, officialDecks, pageFields, cleanWords } = require("./admin-content");
 const { materials, textbookPages } = JSON.parse(bytes);
 const records = new Map(materials.map(record => [record.id, record]));
-const fields = { title: 500, description: 12000, author: 500, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000, source: 1000, badge: 100 };
+const fields = { title: 500, description: 12000, author: 500, language: 80, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000, source: 1000, badge: 100 };
 
 const pages = Object.entries(textbookPages).map(([id,page]) => ({ id:"page:" + id,...pageFields(page) }));
 const decks = officialDecks().map(d => ({ id:"deck:" + d.id, title:d.title, words:d.words }));
@@ -20,6 +20,21 @@ const levels = [...new Set(materials.flatMap(r => r.levels))].sort();
 const standards = ["2.0","3.0"];
 const categories = [...new Set(materials.map(r => r.category))].sort();
 const lists = {levels,standards,tags:null};
+const templateCovers = [
+  "images/icons/bamboo.svg", "images/icons/plum-blossom.svg",
+  "images/icons/lantern-round.svg", "images/icons/fan.svg"
+];
+const intakeCategories = Object.fromEntries(categories.map(category => [category,
+  [...new Set(materials.filter(r => r.category === category && r.placements.length && r.subcategory !== "resources")
+    .map(r => r.subcategory))].sort()
+]));
+const intakeSections = Object.fromEntries(Object.entries(intakeCategories).flatMap(([category, subcategories]) =>
+  subcategories.map(subcategory => [
+    category + "/" + subcategory,
+    [...new Set(materials.filter(r => r.category === category && r.subcategory === subcategory)
+      .flatMap(r => r.placements.map(p => p.section)))].sort()
+  ])
+));
 
 function sourceFor(id) {
   return records.get(id) || [...pages,...decks].find(r => r.id === id);
@@ -67,7 +82,7 @@ function patchFor(record, input) {
         url.hostname.endsWith("storage.yandexcloud.net") || [...url.searchParams.keys()].some(k => k.toLowerCase().startsWith("x-amz-")))
         throw badRequest("invalid_url");
     }
-    if (key === "cover" && value && !covers.includes(value)) throw badRequest("invalid_cover");
+    if (key === "cover" && value && !covers.includes(value) && !templateCovers.includes(value)) throw badRequest("invalid_cover");
     if (!Object.hasOwn(allowed, key) || typeof value !== "string" || value.length > (fields[key] || 4000) ||
         /[<>\u0000-\u0008]/u.test(value) || (["category", "subcategory", "title"].includes(key) && !value.trim())) {
       throw badRequest("invalid_fields");
@@ -117,7 +132,7 @@ async function libraryAdmin(req, store, actor, readJson) {
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
     const attachments = (draft?.patch.files || record.files || []).map(({id,format,size,checksum}) => ({id,format,size,checksum}));
     return { id, attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
-      covers,sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
+      covers:[...covers,...templateCovers],sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
   const { base, revision, fields: input, rebaseFrom } = readJson(req);
@@ -138,4 +153,6 @@ async function libraryAdmin(req, store, actor, readJson) {
   if (draft?.patch.audience && draft.patch.audience !== record.audience) patch.audience = draft.patch.audience;
   return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create && !sourceFor(id) ? { create:{ ...record,...patch } } : patch,draft?.base);
 }
-module.exports = { sourceFor, catalogVersion, libraryAdmin, inventory: () => materials };
+module.exports = { sourceFor, catalogVersion, libraryAdmin, emptyMaterial, patchFor,
+  intakeOptions: { levels,standards,categories:intakeCategories,sections:intakeSections,covers:templateCovers },
+  inventory: () => materials };

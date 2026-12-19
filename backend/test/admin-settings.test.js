@@ -7,3 +7,9 @@ test("scheduled announcement respects both UTC boundaries", () => {
   assert.equal(projection(v, Date.parse(v.until)).announcement, "");
   assert.throws(() => validateSettings({ ...v, until: v.from }));
 });
+
+test("schedule requires an explicit timezone and saves a canonical UTC instant", () => {
+  const value = validateSettings({...defaults,from:"2026-12-19T13:15:00+03:00"});
+  assert.equal(value.from,"2026-12-19T10:15:00.000Z");
+  assert.throws(() => validateSettings({...defaults,from:"2026-12-19T13:15"}),{code:"invalid_schedule"});
+});

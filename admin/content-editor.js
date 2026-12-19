@@ -1,7 +1,7 @@
 "use strict";
 
 const captions = { title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
-  source:"Источник",badge:"Метка материала",cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
+  language:"Язык",source:"Источник",badge:"Метка материала",cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
   tag:"Метка",meta:"Дополнительная подпись",note:"Примечание" };
 
 function choice(options,current) {

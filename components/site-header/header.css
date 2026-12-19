@@ -165,7 +165,7 @@
   display: none;
 }
 
-.site-header .account__button {
+:is(.site-header, .admin-header) .account__button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -180,20 +180,20 @@
   cursor: pointer;
 }
 
-.site-header .account__button:hover,
-.site-header .account__button[aria-expanded="true"] {
+:is(.site-header, .admin-header) .account__button:hover,
+:is(.site-header, .admin-header) .account__button[aria-expanded="true"] {
   background: var(--surface, #E1E5ED);
   color: var(--accent-text, #B3302A);
 }
 
-.site-header .account__button:focus-visible,
-.site-header .account__panel a:focus-visible,
-.site-header .account__action:focus-visible {
+:is(.site-header, .admin-header) .account__button:focus-visible,
+:is(.site-header, .admin-header) .account__panel a:focus-visible,
+:is(.site-header, .admin-header) .account__action:focus-visible {
   outline: 2px solid var(--text, #2F3441);
   outline-offset: -3px;
 }
 
-.site-header .account__name {
+:is(.site-header, .admin-header) .account__name {
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -201,7 +201,7 @@
 }
 
 /* Аватар: фото профиля или первая буква имени, если фото нет. */
-.site-header .account__avatar {
+:is(.site-header, .admin-header) .account__avatar {
   position: relative;
   flex: none;
   display: flex;
@@ -220,7 +220,7 @@
   line-height: 1;
 }
 
-.site-header .account__avatar img {
+:is(.site-header, .admin-header) .account__avatar img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -228,13 +228,13 @@
   object-fit: cover;
 }
 
-.site-header .account__avatar--big {
+:is(.site-header, .admin-header) .account__avatar--big {
   width: 44px;
   height: 44px;
   font-size: 18px;
 }
 
-.site-header .account__panel {
+:is(.site-header, .admin-header) .account__panel {
   position: absolute;
   top: 100%;
   right: 0;
@@ -254,66 +254,66 @@
   text-transform: none;
 }
 
-.site-header .account__panel[hidden] {
+:is(.site-header, .admin-header) .account__panel[hidden] {
   display: none;
 }
 
-.site-header .account__panel p {
+:is(.site-header, .admin-header) .account__panel p {
   margin: 0;
 }
 
-.site-header .account__title {
+:is(.site-header, .admin-header) .account__title {
   font-size: 18px;
   font-weight: 600;
 }
 
-.site-header .account__subtitle {
+:is(.site-header, .admin-header) .account__subtitle {
   padding-top: 12px;
   border-top: 1px solid var(--line, #B8BECB);
   font-size: 15px;
   font-weight: 600;
 }
 
-.site-header .account__text {
+:is(.site-header, .admin-header) .account__text {
   color: var(--text, #2F3441);
 }
 
-.site-header .account__text--muted,
-.site-header .account__who-ways {
+:is(.site-header, .admin-header) .account__text--muted,
+:is(.site-header, .admin-header) .account__who-ways {
   color: var(--text-2, #555B6B);
 }
 
-.site-header .account__providers {
+:is(.site-header, .admin-header) .account__providers {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-height: 40px;
 }
 
-.site-header .account__provider:empty {
+:is(.site-header, .admin-header) .account__provider:empty {
   display: none;
 }
 
-.site-header .account__provider iframe {
+:is(.site-header, .admin-header) .account__provider iframe {
   display: block;
   max-width: 100%;
 }
 
-.site-header .account__legal {
+:is(.site-header, .admin-header) .account__legal {
   color: var(--text-2, #555B6B);
   font-size: 12px;
 }
 
-.site-header .account__legal a {
+:is(.site-header, .admin-header) .account__legal a {
   color: var(--text, #2F3441);
   text-decoration: underline;
 }
 
-.site-header .account__legal a:hover {
+:is(.site-header, .admin-header) .account__legal a:hover {
   color: var(--accent-text, #B3302A);
 }
 
-.site-header .account__who {
+:is(.site-header, .admin-header) .account__who {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -321,11 +321,11 @@
   border-bottom: 1px solid var(--line, #B8BECB);
 }
 
-.site-header .account__who-text {
+:is(.site-header, .admin-header) .account__who-text {
   min-width: 0;
 }
 
-.site-header .account__who-name {
+:is(.site-header, .admin-header) .account__who-name {
   overflow: hidden;
   font-size: 16px;
   font-weight: 600;
@@ -335,7 +335,7 @@
 
 /* Состояние синхронизации — строка с точкой: серая — всё хорошо, красная —
    что-то не сохранилось. */
-.site-header .account__status {
+:is(.site-header, .admin-header) .account__status {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -343,7 +343,7 @@
   font-size: 13px;
 }
 
-.site-header .account__status::before {
+:is(.site-header, .admin-header) .account__status::before {
   content: "";
   flex: none;
   width: 6px;
@@ -353,13 +353,13 @@
   transform: translateY(-1px);
 }
 
-.site-header .account__status--offline::before,
-.site-header .account__status--quota::before,
-.site-header .account__status--error::before {
+:is(.site-header, .admin-header) .account__status--offline::before,
+:is(.site-header, .admin-header) .account__status--quota::before,
+:is(.site-header, .admin-header) .account__status--error::before {
   background: var(--accent, #EE5A52);
 }
 
-.site-header .account__action {
+:is(.site-header, .admin-header) .account__action {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -375,15 +375,15 @@
   cursor: pointer;
 }
 
-.site-header .account__action:hover {
+:is(.site-header, .admin-header) .account__action:hover {
   background: var(--surface, #E1E5ED);
 }
 
-.site-header .account__error {
+:is(.site-header, .admin-header) .account__error {
   color: var(--accent-text, #B3302A);
 }
 
-.site-header .account--busy .account__panel {
+:is(.site-header, .admin-header) .account--busy .account__panel {
   opacity: 0.6;
   pointer-events: none;
 }

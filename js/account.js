@@ -301,6 +301,8 @@
     return el("p", { "class": "account__status account__status--" + s, "data-sync-status": "", text: text });
   }
 
+  var roleLabel = "";
+
   function panelContent() {
     var nodes = [];
     var user = session && session.user;
@@ -326,7 +328,8 @@
         avatar(user, true),
         el("div", { "class": "account__who-text" }, [
           el("p", { "class": "account__who-name", text: user.name || "Без имени" }),
-          el("p", { "class": "account__who-ways", text: "вход: " + ways })
+          el("p", { "class": "account__who-ways", text: "вход: " + ways }),
+          roleLabel ? el("p", { "class": "account__role", text: roleLabel }) : document.createTextNode("")
         ])
       ]));
       nodes.push(status());
@@ -494,6 +497,14 @@
     user: function () { return session && session.user; },
     api: api,
     isMiniApp: isMiniApp,
+    setRoleLabel: function (label) {
+      roleLabel = label;
+      var who = panel && panel.querySelector(".account__who-text");
+      if (!who) return;
+      var existing = who.querySelector(".account__role");
+      if (existing) existing.remove();
+      if (label) who.appendChild(el("p", { "class": "account__role", text: label }));
+    },
     onChange: function (fn) { listeners.push(fn); }
   };
 
