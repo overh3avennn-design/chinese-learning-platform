@@ -16,6 +16,7 @@ class Node {
     this.children = [];
     this.controls = new Map();
     this.handlers = {};
+    this.attributes = new Map();
     this.value = "";
     this.style = {};
     this.scrollHeight = 20;
@@ -32,7 +33,9 @@ class Node {
     return this.controls.get(s);
   }
   querySelectorAll() { return []; }
-  setAttribute() {}
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  getAttribute(name) { return this.attributes.get(name); }
+  closest(selector) { return this.attributes.has(selector.slice(1, -1)) ? this : null; }
   focus() {}
 }
 
@@ -70,7 +73,7 @@ function client(initialUser, histories, disk = storage()) {
     createElement: () => new Node(), documentElement: {} }, Option: class {} });
   const control = name => root.querySelector("[data-" + name + "]");
   return {
-    control, root, disk, ask(text) {
+    control, root, disk, window, ask(text) {
       control("input").value = text;
       control("form").fire("submit", { preventDefault() {} });
     },
@@ -93,7 +96,9 @@ test("помощник: сервер подтвердил запись, отве
   assert.equal(a.disk.length, 0);
   const otherDevice = client("alice", histories);
   await settle();
-  assert.equal(otherDevice.control("log").children.length, 2);
+  assert.equal(otherDevice.control("log").children.length, 0);
+  assert.equal(otherDevice.control("history-list").children.length, 1);
+  assert.equal(b.control("intro").hidden, false);
 });
 
 test("помощник: смена пользователя, гостевой диалог, удаление только своей истории", async () => {
@@ -117,4 +122,64 @@ test("помощник: смена пользователя, гостевой д
   tab.login(null);
   assert.equal(tab.control("history").hidden, true);
   assert.equal(tab.control("log").children.length, 2);
+});
+
+test("помощник: история загружается отдельно, выбранный чат сохраняется при синхронизации", async () => {
+  const histories = new Map();
+  const first = client("alice", histories);
+  await settle();
+  first.ask("Первый сохранённый вопрос");
+  await settle();
+  const tab = client("alice", histories, first.disk);
+  await settle();
+  const historyList = tab.control("history-list");
+  assert.equal(tab.control("intro").hidden, false);
+  assert.equal(tab.control("log").children.length, 0);
+  assert.equal(historyList.children.length, 1);
+  assert.equal(historyList.children[0].getAttribute("aria-current"), "false");
+
+  const oldThread = historyList.children[0].getAttribute("data-thread");
+  historyList.fire("click", { target: historyList.children[0] });
+  assert.equal(tab.control("log").children[0].children[0].innerHTML, "Первый сохранённый вопрос");
+
+  const remote = client("alice", histories);
+  await settle();
+  remote.ask("Другой диалог с другого устройства");
+  await settle();
+  tab.window.fire("online");
+  await settle();
+  assert.equal(tab.control("log").children[0].children[0].innerHTML, "Первый сохранённый вопрос");
+  assert.equal(historyList.children.length, 2);
+  assert.equal(historyList.children.find(item => item.getAttribute("aria-current") === "true").getAttribute("data-thread"), oldThread);
+
+  tab.window.fire("pageshow", { persisted: true });
+  await settle();
+  assert.equal(tab.control("intro").hidden, false);
+  assert.equal(tab.control("log").children.length, 0);
+  assert.equal(historyList.children.length, 2);
+  assert.equal(histories.get("alice").messages.length, 4);
+  tab.ask("Вопрос в новом диалоге");
+  await settle();
+  assert.equal(historyList.children.length, 3);
+  assert.notEqual(histories.get("alice").messages.find(m => m.content === "Вопрос в новом диалоге").chat, oldThread);
+});
+
+test("помощник: при переключении на аккаунт с историей открывается пустой чат", async () => {
+  const histories = new Map();
+  const tab = client("alice", histories);
+  await settle();
+  tab.ask("Вопрос Алисы");
+  await settle();
+  tab.login("bob");
+  await settle();
+  tab.ask("Вопрос Боба");
+  await settle();
+  tab.login("alice");
+  await settle();
+  assert.equal(tab.control("intro").hidden, false);
+  assert.equal(tab.control("log").children.length, 0);
+  const list = tab.control("history-list");
+  assert.deepEqual(list.children.map(row => row.textContent), ["Вопрос Алисы"]);
+  assert.equal(histories.get("alice").messages.length, 2);
+  assert.equal(histories.get("bob").messages.length, 2);
 });
