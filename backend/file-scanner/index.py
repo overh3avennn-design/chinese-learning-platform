@@ -79,6 +79,9 @@ def check_pdf(stream):
             seen.add(ident)
             stack.append(obj.get_object())
         elif isinstance(obj,dict):
+            if ("/EmbeddedFiles" in obj or "/EmbeddedFile" in obj or
+                    obj.get("/Type") == "/EmbeddedFile" or obj.get("/Subtype") == "/FileAttachment"):
+                raise ValueError("pdf_attachment")
             if "/OpenAction" in obj:
                 # A local initial page/zoom is common. Continue walking all nested objects.
                 action = obj["/OpenAction"]
@@ -376,7 +379,7 @@ def handler(event, context):
         result = {"token": task["token"], "id": uid, "retry": True}
     except Exception as error:
         code = str(error) if isinstance(error, ValueError) else ""
-        reason = code if code in {"office_external", "office_active", "pdf_active", "pdf_pages",
+        reason = code if code in {"office_external", "office_active", "pdf_active", "pdf_attachment", "pdf_pages",
                                   "office_size", "office_expansion", "pdf_complexity", "image_format",
                                   "part_changed", "short_file", "copy_failed", "missing_source_etag"} else "invalid_document"
         result = {"token": task["token"], "id": uid, "rejected": True, "reason": reason}

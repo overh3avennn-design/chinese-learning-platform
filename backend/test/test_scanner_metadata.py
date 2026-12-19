@@ -61,6 +61,16 @@ class ScannerMetadataTest(unittest.TestCase):
             else:
                 self.examine(data.getvalue(), "pdf")
 
+    def test_embedded_files_still_block_publication(self):
+        from pypdf import PdfWriter
+        writer = PdfWriter()
+        writer.add_blank_page(200, 200)
+        writer.add_attachment("example.txt", b"fixture")
+        data = io.BytesIO()
+        writer.write(data)
+        with self.assertRaisesRegex(ValueError, "pdf_attachment"):
+            self.examine(data.getvalue(), "pdf")
+
     def test_pdf_metadata_and_first_page_text(self):
         try:
             from pypdf import PdfWriter
