@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
-const { catalogVersion, sourceFor } = require("./admin-library");
+const { catalogVersion, sourceFor, intakeOptions } = require("./admin-library");
 const { createJwksCache } = require("./google");
 const repository = "overh3avennn-design/chinese-learning-platform";
 const workflow = "admin-release.yml";
@@ -37,8 +37,11 @@ async function github(config, permissions = {actions:"write",contents:"read"}) {
   async function send(path, token, method = "GET", data) {
     const r = await fetch("https://api.github.com" + path, { method, redirect:"error", signal:AbortSignal.timeout(6000),
       headers:{ Authorization:"Bearer " + token, "User-Agent":"Chineasy-admin", Accept:"application/vnd.github+json" },
-      body:data ? JSON.stringify(data) : undefined });
-    if (!r.ok) throw new HttpError(502, "github_request_failed");
+      body:data ? JSON.stringify(data) : undefined }).catch(() => { throw new HttpError(502,"github_unavailable"); });
+    if (!r.ok) throw new HttpError(502, ({
+      401:"github_auth_failed",403:"github_permission_denied",404:"github_resource_missing",
+      409:"github_conflict",422:"github_request_invalid",429:"github_rate_limit"
+    })[r.status] || "github_request_failed");
     return r.status === 204 ? {} : r.json();
   }
   const install = await send("/app/installations/" + app.installation + "/access_tokens",claims + "." + signature,"POST",
@@ -54,15 +57,26 @@ function selection(value) {
   return new Set(value);
 }
 
-async function proposal(store, selected = null) {
+async function proposal(store, selected = null, ownerSelection = false) {
   const drafts = await store.releaseDrafts();
 
   const changes = drafts.filter(d => (!selected || selected.has(d.id)) && d.base === catalogVersion && Object.keys(d.patch).length).map(d => {
     const record = sourceFor(d.id);
-    if (!record && d.patch.create) return { id:d.id,revision:d.revision,before:{},after:d.patch.create,create:true };
+    if (!record && d.patch.create) {
+      const row = d.patch.create;
+      if (selected) {
+        if (row.status === "draft" && !d.patch.ready && !ownerSelection) throw new HttpError(409,"release_selection_changed");
+        if (row.id !== d.id || !["draft","published"].includes(row.status) ||
+            !row.files?.length || row.files.some(f => !f.managed) || !row.placements?.length ||
+            row.placements.some(p => !intakeOptions.sections[row.category + "/" + row.subcategory]?.includes(p.section)
+              || p.section === "films" && row.files.some(f => f.format !== "mp4")))
+          throw new HttpError(409,"invalid_intake");
+      } else if (row.files && row.status !== "published") return null;
+      return {id:d.id,revision:d.revision,before:{},after:selected ? {...row,status:"published"} : row,create:true};
+    }
     if (!record) throw new HttpError(409,"catalog_changed");
     return { id:d.id, revision:d.revision, before:Object.fromEntries(Object.keys(d.patch).map(k => [k,record[k] ?? null])), after:d.patch };
-  });
+  }).filter(Boolean);
   if (selected && (changes.length !== selected.size || changes.some(change => !change.create || change.after.status !== "published")))
     throw new HttpError(409,"release_selection_changed");
   const spec = { catalogVersion, changes };
@@ -73,16 +87,24 @@ async function promote(id,actor,store,config) {
   if (!config.enablePromotion) throw new HttpError(503,"production_approval_required");
   const release = await store.getRelease(id);
   const marker = await store.getConfig("release_candidate:" + id,null);
-  if (!release || release.state !== "review" || !marker.value) throw new HttpError(409,"release_not_ready");
+  if (!release || !["review","published"].includes(release.state) || !marker.value) throw new HttpError(409,"release_not_ready");
   const backup = await store.getConfig("release_backup:" + id,null);
   if (!backup.value?.ready) throw new HttpError(409,"backup_required");
-  const client = await github(config,{ contents:"write",pages:"read",pull_requests:"read",actions:"read" });
+  const client = await github(config,{ contents:"write",pages:"read",actions:"read" });
   const sha = marker.value;
   const [head,pages,commit,run] = await Promise.all([client("/git/ref/heads/main"),client("/pages"),
     client("/git/commits/" + sha),client("/actions/runs/" + release.run)]);
+  if (run.head_sha !== release.base || run.event !== "workflow_dispatch" || run.path !== ".github/workflows/" + workflow)
+    throw new HttpError(409,"release_changed");
   if (pages.build_type !== "workflow" || run.conclusion !== "success") throw new HttpError(409,"release_checks_pending");
   if (commit.parents.length !== 1 || commit.parents[0].sha !== release.base) throw new HttpError(409,"release_changed");
   if (head.object.sha !== sha) {
+    if (release.state !== "review" || release.manifest.catalogVersion !== catalogVersion) throw new HttpError(409,"catalog_changed");
+    if (!release.manifest.restores) {
+      const drafts = await store.releaseDrafts();
+      if (release.manifest.changes.some(c => !drafts.some(d => d.id === c.id && d.base === catalogVersion && d.revision === c.revision)))
+        throw new HttpError(409,"release_selection_changed");
+    }
     if (head.object.sha !== release.base) throw new HttpError(409,"release_changed");
     const live = await fetch("https://overh3avennn-design.github.io/chinese-learning-platform/release.json", {
       cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4000) });
@@ -98,7 +120,7 @@ async function promote(id,actor,store,config) {
 
 async function rollbackPreview(id,store) {
   const prior = await store.getRelease(id);
-  if (!prior || prior.state !== "review") throw new HttpError(409,"release_not_ready");
+  if (!prior || !["review","published"].includes(prior.state)) throw new HttpError(409,"release_not_ready");
   const changes = prior.manifest.changes.map(c => {
     if (Object.hasOwn(c.after,"audience") || (!c.create && Object.hasOwn(c.after,"access")))
       throw new HttpError(409,"rollback_requires_editor");
@@ -126,6 +148,7 @@ async function verifyLive(id,store,config) {
     { cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4500) });
   const sha = response.ok ? (await response.json()).sha : null;
   if (sha !== marker.value || sha !== config.deployedSha) throw new HttpError(409,"live_base_unverified");
+  await store.finishRelease(id,"review","published");
   return { state:"published",sha };
 }
 
@@ -140,7 +163,11 @@ async function releases(req, actor, store, config, readJson) {
       const [backup,promotion] = await Promise.all([
         store.getConfig("release_backup:" + id,null),store.getConfig("release_delivery:" + id,null)
       ]);
-      return {id,state:release.state,backup:backup.value && {
+      const changes = release.manifest.changes;
+      const materials = changes.filter(c => c.create && c.after.files?.[0]?.managed && c.after.placements?.length)
+        .map(c => ({id:c.id,title:c.after.title,section:c.after.placements[0].section}));
+      const summary = changes.map(c => (c.after.title || c.id) + (c.after.access === "public" ? " · открытый доступ" : ""));
+      return {id,state:release.state,run:release.run,materials,summary,backup:backup.value && {
         ready:backup.value.ready,index:backup.value.index,total:backup.value.total
       },promotion:Boolean(promotion.value),promotionEnabled:config.enablePromotion === true};
     }
@@ -148,7 +175,7 @@ async function releases(req, actor, store, config, readJson) {
     if (rollback && !/^[a-f0-9-]{36}$/.test(rollback)) throw badRequest("invalid_release");
     const selected = selection(req.query?.materials?.split(","));
     if (rollback && selected) throw badRequest("invalid_selection");
-    if (selected) return {preview:await proposal(store,selected)};
+    if (selected) return {preview:await proposal(store,selected,actor === config.adminOwnerId)};
     return { preview:rollback ? await rollbackPreview(rollback,store) : await proposal(store), history:await store.releaseHistory() };
   }
   if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
@@ -162,17 +189,23 @@ async function releases(req, actor, store, config, readJson) {
   if (!/^[a-f0-9-]{36}$/.test(input.id || "") || !/^[a-f0-9]{64}$/.test(input.digest || "")) throw badRequest("invalid_release");
   const existing = await store.getRelease(input.id);
   if (existing && (existing.actor !== actor || existing.digest !== input.digest)) throw new HttpError(409,"release_changed");
-  if (existing && existing.state !== "queued") return { state:existing.state, run:existing.run };
+  if (existing?.state === "failed") throw new HttpError(409,"release_failed");
+  if (existing) return { state:existing.state, run:existing.run };
   const selected = selection(input.materials);
   if (selected && input.rollback) throw badRequest("invalid_selection");
-  const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store,selected);
+  const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store,selected,actor === config.adminOwnerId);
   if (input.digest !== manifest.digest || !manifest.changes.length) throw new HttpError(409,"release_changed");
   const client = await github(config);
   const head = await client("/git/ref/heads/main");
   const base = head.object.sha;
-  if (!existing) await store.createRelease(input.id, actor, base, manifest);
-  else if (existing.base !== base) throw new HttpError(409,"release_changed");
-  await client("/actions/workflows/" + workflow + "/dispatches","POST",{ ref:"main",inputs:{ release_id:input.id } });
+  if (base !== config.deployedSha) throw new HttpError(409,"live_base_unverified");
+  await store.createRelease(input.id, actor, base, manifest);
+  try {
+    await client("/actions/workflows/" + workflow + "/dispatches","POST",{ref:"main",inputs:{release_id:input.id}});
+  } catch (error) {
+    await store.finishRelease(input.id,"queued","failed");
+    throw error;
+  }
   return { state:"queued" };
 }
 

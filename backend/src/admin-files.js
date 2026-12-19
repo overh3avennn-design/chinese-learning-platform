@@ -12,8 +12,8 @@ async function scanUpload(body, actor, store, config, now) {
   if (!u || u.actor !== actor) throw new HttpError(404,"upload_not_found");
   if (u.state === "verified") return {state:u.state,sha256:u.sha256};
   if (u.state === "scanning" && now < u.started + 900000) return {state:u.state};
-  if (body.status === true) return {state:u.state === "scanning" ? "expired" : u.state};
-  if (!["quarantined","scanning","rejected"].includes(u.state)) throw new HttpError(409,"upload_not_complete");
+  if (body.status === true) return {state:u.state === "scanning" ? "expired" : u.state,reason:u.reason};
+  if (!["quarantined","scanning","rejected","scan_error"].includes(u.state)) throw new HttpError(409,"upload_not_complete");
   if (!config.invokeScanner) throw new HttpError(503,"scanner_unconfigured");
   const nonce = crypto.randomUUID();
   await store.saveUpload({...u,state:"scanning",nonce,started:now},u.revision);
@@ -35,9 +35,13 @@ async function scanResult(body,store,config,now) {
   if (!u || u.nonce !== nonce) throw new HttpError(409,"scan_replaced");
   if (body.check === true) return { active:u.state === "scanning" };
   if (u.state !== "scanning") return {recorded:true};
+  if (body.retry === true) {
+    await store.saveUpload({...u,state:"scan_error",reason:"scanner_unavailable"},u.revision);
+    return {recorded:true};
+  }
   if (body.rejected !== true && !/^[a-f0-9]{64}$/.test(body.sha256 || "")) throw badRequest("invalid_scan");
   const evidence = body.rejected === true ? undefined : require("./admin-intake").cleanEvidence(body.evidence);
-  await store.saveUpload({...u,evidence,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
+  await store.saveUpload({...u,evidence,reason:body.rejected && /^[a-z_]{1,40}$/.test(body.reason || "") ? body.reason : undefined,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
   return {recorded:true};
 }
 

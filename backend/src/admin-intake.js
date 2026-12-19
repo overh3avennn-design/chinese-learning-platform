@@ -25,7 +25,7 @@ function cleanEvidence(input) {
 function duplicateOf(upload, drafts) {
   const records = new Map(inventory().map(row => [row.id,row]));
   for (const draft of drafts) {
-    if (draft.base !== catalogVersion) continue;
+    if (draft.base !== catalogVersion && !draft.patch.create) continue;
     const old = records.get(draft.id);
     // Keep published attachments visible to duplicate checking until a release applies.
     if (!old && draft.patch.create) records.set(draft.id,draft.patch.create);
@@ -131,14 +131,16 @@ async function saveIntake(body,actor,role,store,now) {
   if (sourceFor(body.id)) throw new HttpError(409,"id_exists");
   const prior = await store.getAdminDraft(body.id);
   const date = prior?.patch.create?.added || new Date(now).toISOString().slice(0,10);
-  const status = publish ? "published" : "draft";
+  const status = "draft";
   const record = {...emptyMaterial(body.id,date),access,files:[managedFile(upload,body.id,access)]};
   const patch = patchFor(record,{...fields,status,placements:[{section:placement,order:999999}]});
   const create = {...record,...patch,badge:upload.format.toUpperCase()};
-  await store.saveAdminDraft(body.id,actor,catalogVersion,0,{create},catalogVersion,drafts => {
+  if (prior && JSON.stringify(prior.patch.create) !== JSON.stringify(create)) throw new HttpError(409,"draft_changed");
+  if (prior?.base === catalogVersion && Boolean(prior.patch.ready) === publish) return {id:body.id,revision:prior.revision};
+  await store.saveAdminDraft(body.id,actor,catalogVersion,prior?.revision || 0,{create,ready:publish},prior?.base || catalogVersion,drafts => {
     if (duplicateOf(upload,drafts)) throw new HttpError(409,"duplicate_material");
   });
-  return {id:body.id};
+  return {id:body.id,revision:(prior?.revision || 0)+1};
 }
 
 module.exports = {cleanEvidence,options,analyze,saveIntake};

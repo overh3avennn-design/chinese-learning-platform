@@ -8,7 +8,8 @@ import tempfile
 import warnings
 import zipfile
 from pathlib import PurePosixPath
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
@@ -44,8 +45,16 @@ def check_office(stream, fmt):
                     raise ValueError("office_xml")
                 root = ElementTree.fromstring(data)
                 for el in root.iter():
-                    if el.attrib.get("TargetMode","").lower() == "external" or "macroenabled" in el.attrib.get("ContentType","").lower():
-                        raise ValueError("office_external")
+                    if "macroenabled" in el.attrib.get("ContentType", "").lower():
+                        raise ValueError("office_active")
+                    if el.attrib.get("TargetMode", "").lower() == "external":
+                        # Only user-activated web hyperlinks, never linked resources or templates.
+                        target = urlsplit(el.attrib.get("Target", ""))
+                        if (not name.endswith(".rels") or el.tag.split("}")[-1] != "Relationship" or
+                                el.get("Type") not in {"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+                                                       "http://purl.oclc.org/ooxml/officeDocument/relationships/hyperlink"} or
+                                target.scheme not in {"https", "http"} or not target.hostname or target.username is not None):
+                            raise ValueError("office_external")
 
 
 def check_pdf(stream):
@@ -54,7 +63,7 @@ def check_pdf(stream):
     pdf = PdfReader(stream, strict=True)
     if pdf.is_encrypted or not len(pdf.pages) or len(pdf.pages)>4000:
         raise ValueError("pdf_pages")
-    blocked = {"/JS","/JavaScript","/Launch","/EmbeddedFiles","/EmbeddedFile","/RichMedia","/XFA","/OpenAction","/AA",
+    blocked = {"/JS","/JavaScript","/Launch","/EmbeddedFiles","/EmbeddedFile","/RichMedia","/XFA","/AA",
                "/SubmitForm","/ImportData","/GoToR","/GoToE","/Movie","/Sound","/Rendition","/FileAttachment"}
     stack,seen = [pdf.trailer],set()
     count = 0
@@ -70,6 +79,13 @@ def check_pdf(stream):
             seen.add(ident)
             stack.append(obj.get_object())
         elif isinstance(obj,dict):
+            if "/OpenAction" in obj:
+                # A local initial page/zoom is common. Continue walking all nested objects.
+                action = obj["/OpenAction"]
+                if not (isinstance(action, list) and len(action) >= 2 or
+                        isinstance(action, dict) and action.get("/S") == "/GoTo" and
+                        "/D" in action and "/Next" not in action):
+                    raise ValueError("pdf_active")
             if blocked.intersection(obj) or str(obj.get("/S","")) in blocked or str(obj.get("/Subtype","")) in blocked:
                 raise ValueError("pdf_active")
             stack.extend(obj.values())
@@ -351,6 +367,19 @@ def handler(event, context):
         result["sha256"]=checksum
         if evidence:
             result["evidence"] = evidence
-    except Exception:
-        result["rejected"]=True
+    except HTTPError as error:
+        if error.code == 412:
+            result = {"token": task["token"], "id": uid, "rejected": True, "reason": "part_changed"}
+        else:
+            result = {"token": task["token"], "id": uid, "retry": True}
+    except (URLError, TimeoutError, ConnectionError):
+        result = {"token": task["token"], "id": uid, "retry": True}
+    except Exception as error:
+        code = str(error) if isinstance(error, ValueError) else ""
+        reason = code if code in {"office_external", "office_active", "pdf_active", "pdf_pages",
+                                  "office_size", "office_expansion", "pdf_complexity", "image_format",
+                                  "part_changed", "short_file", "copy_failed", "missing_source_etag"} else "invalid_document"
+        result = {"token": task["token"], "id": uid, "rejected": True, "reason": reason}
+        if reason in {"copy_failed", "missing_source_etag", "short_file"}:
+            result = {"token": task["token"], "id": uid, "retry": True}
     return {"recorded": callback(result, token).get("recorded") is True}

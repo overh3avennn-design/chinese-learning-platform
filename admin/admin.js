@@ -137,12 +137,29 @@ async function library(search = "", filter = "", offset = 0, category = "") {
     statusLine.textContent = "Материалов по запросу — " + data.total;
     const table = element("table");
     const header = table.createTHead().insertRow();
-    for (const title of ["Материал", "Категория"]) header.append(element("th", title));
+    for (const title of ["Материал", "Категория", "Статус"]) header.append(element("th", title));
     const body = table.createTBody();
     for (const item of data.items) {
       const row = body.insertRow();
       row.insertCell().append(button(item.title, () => editMaterial(item.id)));
-      row.insertCell().textContent = item.category;
+      row.insertCell().textContent = labelFor(item.category);
+      const cell = row.insertCell();
+      cell.append(element("span",({published:"Опубликован",draft:"Черновик",archived:"Архив"})[item.status]));
+      if (item.managed && item.section) {
+        if (item.status === "published") cell.append(materialLink(item));
+        else if (item.unpublished && adminRole === "owner") {
+          cell.append(element("p",sectionName(item.section) + (item.access === "public" ? " · открытый файл" : " · закрытый файл")));
+          const start = button("Опубликовать",async () => {
+            if (item.access === "public" && !confirm("Открыть файл всем посетителям?")) return;
+            start.disabled = true;
+            const done = await publishMaterials([item],progress);
+            if (done) cell.firstChild.textContent = "Опубликован";
+            start.disabled = done;
+          });
+          const progress = element("div");
+          cell.append(start,progress);
+        }
+      }
     }
     workspace.append(table);
     if (offset) workspace.append(button("Назад", () => library(search, filter, Math.max(0, offset - 40), category)));
@@ -540,7 +557,7 @@ function releasesPanel(rollback) {
     if (preview.changes.length) {
       const id = crypto.randomUUID();
       workspace.append(button("Подготовить выпуск в GitHub Actions",async () => {
-        if (!confirm("Передать показанные правки в ветку выпуска и создать запрос на слияние?")) return;
+        if (!confirm("Собрать проверенную ветку выпуска с показанными правками?")) return;
         try {
           await adminApi("POST","/admin/v1/releases",{ id,digest:preview.digest,rollback:target });
           if (view === generation) releasesPanel();
@@ -551,7 +568,7 @@ function releasesPanel(rollback) {
     workspace.append(element("h2","История"));
     for (const item of data.history) {
       const row = element("article");
-      row.append(element("p",fullDate(item.created) + " · " + (releaseNames[item.state] || "Обновление")));
+      row.append(element("p",fullDate(item.created) + " · " + (releaseNames[item.promotion && item.state === "review" ? "deploying" : item.state] || "Обновление")));
       const technical = detailsBlock("Сведения о сборке",element("p","Версия " + item.base.slice(0,7)));
       row.append(technical);
       if (/^\d+$/.test(item.run)) {
@@ -559,33 +576,22 @@ function releasesPanel(rollback) {
         link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + item.run;
         technical.append(link);
       }
-      if (item.promotion) row.append(button("Сверить версию сайта и API",async () => {
-        try {
-          const live = await adminApi("GET","/admin/v1/releases?verify=" + item.id);
-          statusLine.textContent = "Публикация подтверждена · " + live.sha.slice(0,7);
-        } catch { statusLine.textContent = "Совпадение версий сайта и API пока не подтверждено."; }
-      }));
       if (item.state === "review") {
-        row.append(button("Создать резервную копию",async () => {
-          if (!confirm("Скопировать затронутые объекты в закрытое хранилище?")) return;
+        const progress = element("div");
+        const resume = button(item.promotion ? "Проверить выкладку" : "Опубликовать",async () => {
+          resume.disabled = true;
           try {
-            let progress;
-            do {
-              progress = await adminApi("POST","/admin/v1/releases",{id:item.id,backup:true});
-              if (generation !== view) return;
-              statusLine.textContent = progress.ready ? "Резервная копия проверена." : "Скопировано " + progress.index + " из " + progress.total;
-            } while (!progress.ready);
-          } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
-        }));
-        row.append(button("Опубликовать проверенную версию",async () => {
-          if (!confirm("Продвинуть проверенный выпуск в main и на Pages?")) return;
-          try {
-            await adminApi("POST","/admin/v1/releases",{id:item.id,promote:true});
-            statusLine.textContent = "Выпуск принят. Идёт проверка выкладки.";
-          } catch (e) { statusLine.textContent = e.code === "production_approval_required" ?
-            "Публикация ожидает согласования защиты production." : failure(e); }
-        }),button("Предпросмотр отката",() => releasesPanel(item.id)));
+            const info = await adminApi("GET",releaseEndpoint + "?release=" + item.id);
+            if (generation !== view) return;
+            if (!info.promotion && !confirm("Опубликовать этот проверенный выпуск?\n" + info.summary.join("\n"))) return;
+            const done = await publishMaterials(info.materials,progress,item.id);
+            if (done) resume.hidden = true;
+          } catch (error) { progress.textContent = releaseErrors[error.code] || failure(error); }
+          finally { resume.disabled = false; }
+        });
+        row.append(resume,progress);
       }
+      if (item.state === "published" || item.promotion) row.append(button("Предпросмотр отката",() => releasesPanel(item.id)));
       workspace.append(row);
     }
     workspace.append(button("Обновить историю",releasesPanel));

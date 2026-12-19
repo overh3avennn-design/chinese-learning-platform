@@ -32,7 +32,7 @@ const intakeSections = Object.fromEntries(Object.entries(intakeCategories).flatM
   subcategories.map(subcategory => [
     category + "/" + subcategory,
     [...new Set(materials.filter(r => r.category === category && r.subcategory === subcategory)
-      .flatMap(r => r.placements.map(p => p.section)))].sort()
+      .flatMap(r => r.placements.filter(p => p.style !== "figure").map(p => p.section)))].sort()
   ])
 ));
 
@@ -114,11 +114,11 @@ async function libraryAdmin(req, store, actor, readJson) {
     const start = Number(offset);
     if (!Number.isSafeInteger(start) || start < 0 || typeof q !== "string" || q.length > 200) throw badRequest("invalid_query");
     const query = q.toLowerCase().trim();
-    const additions = store.releaseDrafts ? (await store.releaseDrafts()).filter(d => d.patch.create && !d.id.includes(":") && !records.has(d.id)).map(d => d.patch.create) : [];
+    const additions = store.releaseDrafts ? (await store.releaseDrafts()).filter(d => d.patch.create && !d.id.includes(":") && !records.has(d.id)).map(d => ({...d.patch.create,status:"draft",unpublished:true,revision:d.revision})) : [];
     const filtered = [...materials,...additions].filter(row => (!status || row.status === status) && (!category || row.category === category) &&
       [row.title, row.id, row.category, row.author, ...row.tags].some(v => String(v ?? "").toLowerCase().includes(query)));
-    return { categories:[...new Set([...categories,...additions.map(r=>r.category)])], total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category }) =>
-      ({ id, title, status, category })), next: start + 40 < filtered.length ? start + 40 : null };
+    return { categories:[...new Set([...categories,...additions.map(r=>r.category)])], total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category, unpublished, revision, placements, files, access }) =>
+      ({ id, title, status, category, unpublished, revision, access, section:placements[0]?.section, managed:files[0]?.managed === true })), next: start + 40 < filtered.length ? start + 40 : null };
   }
   let id;
   try { id = decodeURIComponent(route.slice(root.length + 1)); }
@@ -128,10 +128,10 @@ async function libraryAdmin(req, store, actor, readJson) {
   if (!route.startsWith(root + "/") || !record) throw new HttpError(404, "not_found");
   if (method === "GET") {
     const differs = draft && draft.base !== catalogVersion && (draft.patch.create
-      ? Object.entries(draft.patch.create).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
+      ? sourceFor(id) && Object.entries(draft.patch.create).some(([k,v]) => k !== "status" && JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
     const attachments = (draft?.patch.files || record.files || []).map(({id,format,size,checksum}) => ({id,format,size,checksum}));
-    return { id, attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
+    return { id, unpublished:!sourceFor(id), attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
       covers:[...covers,...templateCovers],sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
@@ -140,7 +140,7 @@ async function libraryAdmin(req, store, actor, readJson) {
   if (!Number.isSafeInteger(revision) || revision < 0) throw badRequest("invalid_revision");
   if (draft && draft.base !== base) {
     const delta = draft.patch.create || draft.patch;
-    const applied = Object.entries(delta).every(([k,v]) => JSON.stringify(record[k] ?? null) === JSON.stringify(v));
+    const applied = Object.entries(delta).every(([k,v]) => (draft.patch.create && k === "status") || JSON.stringify(record[k] ?? null) === JSON.stringify(v));
     if (!applied && (rebaseFrom !== draft.base || Object.hasOwn(delta,"audience"))) throw new HttpError(409,"catalog_changed");
   }
   const effective = { ...record,files:draft?.patch.files || record.files,access:draft?.patch.access || record.access };

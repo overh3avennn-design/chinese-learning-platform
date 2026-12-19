@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: admin-catalog-release
+  group: admin-catalog-release-${{ inputs.release_id }}
   cancel-in-progress: false
 jobs:
   prepare:
@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: write
       id-token: write
     env:
       RELEASE_ID: ${{ inputs.release_id }}
@@ -34,7 +33,7 @@ jobs:
           python3 scripts/generate_pages.py --check
           python3 scripts/test_library_catalog.py
           git diff --check
-      - name: Подготовить отдельную ветку выпуска и запрос на слияние
+      - name: Сохранить проверенный кандидат выпуска
         run: |
           set -euo pipefail
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
@@ -46,7 +45,6 @@ jobs:
           git add -- flashcards/decks
           git commit -m "Выпуск каталога $RELEASE_ID"
           git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title "Выпуск каталога $RELEASE_ID" --body "Сборка и проверки каталога пройдены. Снимок и исходная версия сохранены в журнале панели."
           python3 scripts/admin_release.py review
       - name: Зарегистрировать сбой
         if: failure()
