@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -43,4 +44,4 @@ jobs:
           python scripts/generate_pages.py --check
 
       - name: Whitespace check
-        run: git diff --check HEAD
+        run: git diff --check HEAD^1 HEAD
