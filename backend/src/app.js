@@ -229,7 +229,11 @@ function createApp(options) {
         const report = await store.audienceReport(audience.period(req.query || {},current),current);
         return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
       }
+      if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
+        return require("./admin-intake").options(config);
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
+        if (path === "/admin/v1/uploads/analyze") return require("./admin-intake").analyze(readJson(req),id,store,config,now());
+        if (path === "/admin/v1/uploads/intake") return require("./admin-intake").saveIntake(readJson(req),id,role,store,now());
         if (path === "/admin/v1/uploads/scan") return require("./admin-files").scanUpload(readJson(req),id,store,config,now());
         if (path === "/admin/v1/uploads/attach") return require("./admin-files").attachFile(readJson(req),id,store);
         if (path === "/admin/v1/uploads/cover") return require("./admin-files").setCover(readJson(req),id,store);

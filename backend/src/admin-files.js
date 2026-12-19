@@ -12,13 +12,14 @@ async function scanUpload(body, actor, store, config, now) {
   if (!u || u.actor !== actor) throw new HttpError(404,"upload_not_found");
   if (u.state === "verified") return {state:u.state,sha256:u.sha256};
   if (u.state === "scanning" && now < u.started + 900000) return {state:u.state};
+  if (body.status === true) return {state:u.state === "scanning" ? "expired" : u.state};
   if (!["quarantined","scanning","rejected"].includes(u.state)) throw new HttpError(409,"upload_not_complete");
   if (!config.invokeScanner) throw new HttpError(503,"scanner_unconfigured");
   const nonce = crypto.randomUUID();
   await store.saveUpload({...u,state:"scanning",nonce,started:now},u.revision);
   const ticket = signToken(u.id + "/" + nonce,scanKey(config.jwtSecret),{now,ttl:900});
   try {
-    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),token:ticket.token},nonce);
+    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),analyze:body.analyze === true,token:ticket.token},nonce);
   } catch {
     // An ambiguous network error can mean the scanner accepted the job. Keep its valid lease.
     throw new HttpError(503,"scanner_dispatch_unconfirmed");
@@ -35,8 +36,17 @@ async function scanResult(body,store,config,now) {
   if (body.check === true) return { active:u.state === "scanning" };
   if (u.state !== "scanning") return {recorded:true};
   if (body.rejected !== true && !/^[a-f0-9]{64}$/.test(body.sha256 || "")) throw badRequest("invalid_scan");
-  await store.saveUpload({...u,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
+  const evidence = body.rejected === true ? undefined : require("./admin-intake").cleanEvidence(body.evidence);
+  await store.saveUpload({...u,evidence,state:body.rejected ? "rejected" : "verified",sha256:body.rejected ? null : body.sha256},u.revision);
   return {recorded:true};
+}
+
+function managedFile(upload, material, access) {
+  const id = "file-" + upload.sha256.slice(0,20);
+  const file = { id,format:upload.format,size:upload.size,managed:true,checksum:{algorithm:"sha256",value:upload.sha256},
+    path:"library/materials/" + material + "/" + id + "." + upload.format };
+  if (access === "public") file.storage = { bucket:"chineasy-public",key:"catalog/" + upload.sha256 + "." + upload.format };
+  return file;
 }
 
 async function attachFile(body,actor,store) {
@@ -52,11 +62,8 @@ async function attachFile(body,actor,store) {
   if (!original) throw new HttpError(404,"not_found");
   const item = {...original,...(draft?.patch.create || draft?.patch)};
   if (item.url || (item.files.length && item.access !== access)) throw new HttpError(409,"mixed_access");
-  const fileId = "file-" + u.sha256.slice(0,20);
-  const files = item.files.filter(f => f.id !== fileId);
-  const file = { id:fileId,format:u.format,size:u.size,managed:true,checksum:{algorithm:"sha256",value:u.sha256},
-    path:"library/materials/" + material + "/" + fileId + "." + u.format };
-  if (access === "public") file.storage = { bucket:"chineasy-public",key:"catalog/" + u.sha256 + "." + u.format };
+  const file = managedFile(u, material, access);
+  const files = item.files.filter(f => f.id !== file.id);
   files.push(file);
   const patch = draft?.patch.create ? {create:{...item,files,access}} : {...draft?.patch,files,access};
   return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
@@ -98,4 +105,4 @@ async function detachFile(body,actor,store) {
   const patch = draft?.patch.create ? {create:{...item,files,status}} : {...draft?.patch,files,status};
   return store.saveAdminDraft(material,actor,catalogVersion,revision,patch);
 }
-module.exports = {scanUpload,scanResult,attachFile,detachFile,setCover};
+module.exports = {scanUpload,scanResult,attachFile,detachFile,setCover,managedFile};

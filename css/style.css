@@ -6825,3 +6825,23 @@ button.hz-ai-word:hover {
     margin-top: 40px;
   }
 }
+
+.fc-camera {
+  width: min(660px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+.fc-camera::backdrop { background: rgb(0 0 0 / 55%); }
+.fc-camera h2 { margin: 0 0 8px; }
+.fc-camera video {
+  display: block; width: 100%; max-height: min(40vh, 360px); background: var(--text); object-fit: contain;
+}
+.fc-camera-shots { list-style: none; display: flex; gap: 8px; padding: 0 0 8px; overflow-x: auto; }
+.fc-camera-shots li { display: grid; gap: 4px; flex: 0 0 105px; }
+.fc-camera-shots img { display: block; width: 105px; height: 75px; object-fit: cover; }
+.fc-camera [hidden] { display: none; }

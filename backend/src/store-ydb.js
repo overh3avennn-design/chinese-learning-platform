@@ -132,7 +132,7 @@ function createYdbStore(getDriver,ownerId) {
       });
     },
 
-    async saveAdminDraft(id, actor, base, revision, patch, previousBase = base) {
+    async saveAdminDraft(id, actor, base, revision, patch, previousBase = base, verifyDrafts) {
       return tx("saveAdminDraft", RW, async session => {
         const key = { $id: TypedValues.utf8(id) };
         const [rows] = await run(session, "DECLARE $id AS Utf8; SELECT base_sha AS base, revision, patch FROM admin_drafts WHERE id=$id;", key);
@@ -140,6 +140,10 @@ function createYdbStore(getDriver,ownerId) {
         const serialized = JSON.stringify(patch);
         if (row && row.base === base && row.revision === revision + 1 && row.patch === serialized) return { revision: row.revision };
         if ((row?.revision ?? 0) !== revision || (row && row.base !== previousBase)) throw new HttpError(409, "draft_changed");
+        if (verifyDrafts) {
+          const [drafts] = await run(session, "SELECT id,base_sha AS base,patch FROM admin_drafts;");
+          verifyDrafts(drafts.map(draft => ({...draft,patch:JSON.parse(draft.patch)})));
+        }
         await run(session, `DECLARE $id AS Utf8; DECLARE $actor AS Utf8; DECLARE $base AS Utf8;
           DECLARE $rev AS Uint32; DECLARE $patch AS Utf8; DECLARE $event AS Utf8;
           UPSERT INTO admin_drafts (id, base_sha, revision, patch) VALUES ($id, $base, $rev, $patch);

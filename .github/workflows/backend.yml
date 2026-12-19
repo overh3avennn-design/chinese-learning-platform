@@ -150,6 +150,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           AI_PRICE_CAPS: ${{ vars.AI_PRICE_CAPS }}
+          MATERIAL_AI_APPROVED: ${{ vars.MATERIAL_AI_APPROVED }}
           TELEGRAM_ANALYTICS_KEY: ${{ secrets.TELEGRAM_ANALYTICS_KEY }}
           AI_SERVICE_KEY: ${{ secrets.AI_SERVICE_KEY }}
           INVENTORY_KEY_ID: ${{ secrets.INVENTORY_KEY_ID }}

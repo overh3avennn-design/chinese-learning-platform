@@ -84,15 +84,11 @@
   var job = null;          // { token, url, image, busy } — текущее фото
   var active = false;      // на экране #photo есть что показать
 
-  // «Сфотографировать» — только на телефонах и планшетах: на компьютере
-  // capture не работает, и кнопка открыла бы тот же выбор файла.
   var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-  $("[data-photo-camera]").hidden = !touch;
-  if (!touch) {
-    var pickBtn = $(".fc-photo-cta [data-photo-pick]");
-    pickBtn.classList.remove("btn-secondary");
-    pickBtn.classList.add("btn-primary");
-  }
+  var cameraSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  $$("[data-photo-camera]").forEach(function (control) {
+    control.hidden = !touch && !cameraSupported;
+  });
 
   // ------------------------------------------------------------- фото
   // add — фото по кнопке «+ Ещё фото»: добавить к словам, что уже есть.
@@ -113,7 +109,8 @@
       adding = false;
       inputs[kind].value = "";
       if (!files.length) return;
-      if (add || files.length > 1) startBatch(files, add);
+      if (camera.open) addCameraFiles(files);
+      else if (add || files.length > 1) startBatch(files, add);
       else if (files[0]) start(files[0]);
     });
   });
@@ -881,10 +878,197 @@
     batchBox.hidden = true;
   }
 
+  // Буфер съёмки передаётся существующей очереди только после подтверждения.
+  var camera = $("[data-camera-dialog]");
+  var video = $("[data-camera-video]");
+  var shotList = $("[data-camera-shots]");
+  var cameraStatus = $("[data-camera-status]");
+  var take = $("[data-camera-take]");
+  var readPhotos = $("[data-camera-read]");
+  var shots = [];
+  var stream = null;
+  var cameraSession = 0;
+  var appendShots = false;
+  var capturing = false;
+  var replaceShot = null;
+
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    take.disabled = true;
+  }
+
+  function closeCamera() {
+    cameraSession++;
+    stopCamera();
+    shots.forEach(function (shot) { URL.revokeObjectURL(shot.url); });
+    shots = [];
+    replaceShot = null;
+    capturing = false;
+    shotList.replaceChildren();
+    if (camera.open) camera.close();
+  }
+
+  function cameraRoom() {
+    return MAX_BATCH - (appendShots ? (batch ? batch.items.length : job ? 1 : 0) : 0);
+  }
+
+  function renderShots(focusIndex) {
+    shotList.replaceChildren();
+    shots.forEach(function (shot, index) {
+      var row = el("li");
+      var photo = el("img");
+      photo.src = shot.url;
+      photo.alt = "Фото " + (index + 1);
+      row.appendChild(photo);
+      ["Переснять", "Удалить"].forEach(function (label) {
+        var control = el("button", "btn btn--outline btn--sm", label);
+        control.type = "button";
+        control.setAttribute("aria-label", label + " фото " + (index + 1));
+        control.addEventListener("click", function () {
+          if (label === "Переснять") {
+            replaceShot = shot;
+            if (stream && !video.hidden) {
+              cameraStatus.textContent = "Наведите камеру и снимите замену для фото " + (index + 1) + ".";
+              renderShots();
+              take.focus();
+            } else choose(touch ? "camera" : "pick", appendShots);
+          } else {
+            if (replaceShot === shot) replaceShot = null;
+            URL.revokeObjectURL(shot.url);
+            shots.splice(index, 1);
+            renderShots(index);
+          }
+        });
+        row.appendChild(control);
+      });
+      shotList.appendChild(row);
+    });
+    $("[data-camera-count]").textContent = "Фото " + shots.length + " из " + cameraRoom();
+    take.textContent = replaceShot ? "Снять замену" : "Снять фото";
+    take.disabled = capturing || video.hidden || !video.videoWidth || (!replaceShot && shots.length >= cameraRoom());
+    readPhotos.disabled = capturing || !shots.length;
+    if (focusIndex !== undefined) {
+      var row = shotList.children[Math.min(focusIndex, shots.length - 1)];
+      (row ? row.querySelector("button") : take.disabled ? $("[data-camera-gallery]") : take).focus();
+    }
+  }
+
+  function addCameraFiles(files) {
+    var target = shots.indexOf(replaceShot);
+    var added = 0;
+    for (var file of files) {
+      if (target < 0 && shots.length >= cameraRoom()) break;
+      var shot = { file: file, url: URL.createObjectURL(file) };
+      if (target >= 0) {
+        URL.revokeObjectURL(shots[target].url);
+        shots[target] = shot;
+        target = -1;
+        replaceShot = null;
+      } else shots.push(shot);
+      added++;
+    }
+    cameraStatus.textContent = added < files.length ? "Достигнут предел фотографий на одну загрузку."
+      : stream ? "Можно снять ещё фото." : "Можно добавить другие снимки из галереи.";
+    renderShots();
+  }
+
+  async function openCamera(add) {
+    if (camera.open) return;
+    if (!camera.showModal) { choose(touch ? "camera" : "pick", add); return; }
+    var session = ++cameraSession;
+    appendShots = add;
+    var nativeButton = $("[data-camera-native]");
+    nativeButton.hidden = !touch;
+    camera.showModal();
+    renderShots();
+    var unavailable = "Камера недоступна. Добавьте фото из галереи" + (touch ? " или снимите через камеру устройства." : ".");
+    cameraStatus.textContent = cameraRoom() > 0 ? "Запрашиваем доступ к камере…" : "Уже добавлено " + MAX_BATCH + " фото.";
+    if (cameraRoom() <= 0) return;
+    if (!cameraSupported) { cameraStatus.textContent = unavailable; return; }
+    try {
+      var media = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: {ideal:"environment"}, width:{ideal:1920}, height:{ideal:1440} }
+      });
+      if (session !== cameraSession || document.hidden) {
+        media.getTracks().forEach(function (track) { track.stop(); });
+        if (session === cameraSession) cameraStatus.textContent = unavailable;
+        return;
+      }
+      stream = media;
+      media.getVideoTracks().forEach(function (track) {
+        track.addEventListener("ended", function () {
+          if (stream !== media) return;
+          stopCamera();
+          cameraStatus.textContent = unavailable;
+        });
+      });
+      video.srcObject = media;
+      video.hidden = false;
+      await video.play();
+      if (session !== cameraSession || stream !== media) return;
+      cameraStatus.textContent = "Наведите камеру на страницу.";
+      renderShots();
+    } catch (error) {
+      if (session === cameraSession) {
+        stopCamera();
+        cameraStatus.textContent = unavailable;
+      }
+    }
+  }
+
+  video.addEventListener("loadeddata", function () { if (stream) renderShots(); });
+  take.onclick = function () {
+    if (take.disabled || !video.videoWidth) return;
+    var canvas = document.createElement("canvas");
+    var scale = Math.min(1, 2000 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) { cameraStatus.textContent = "Не удалось сделать снимок."; return; }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var session = cameraSession;
+    capturing = true;
+    renderShots();
+    canvas.toBlob(function (blob) {
+      canvas.width = canvas.height = 0;
+      if (session !== cameraSession) return;
+      capturing = false;
+      if (blob) addCameraFiles([blob]);
+      else {
+        cameraStatus.textContent = "Снимок не сохранился. Попробуйте ещё раз.";
+        renderShots();
+      }
+    }, "image/jpeg", .91);
+  };
+  $("[data-camera-close]").onclick = closeCamera;
+  $("[data-camera-native]").onclick = function () { replaceShot = null; choose("camera", appendShots); };
+  $("[data-camera-gallery]").onclick = function () { replaceShot = null; choose("pick", appendShots); };
+  readPhotos.onclick = function () {
+    if (!shots.length) return;
+    var files = shots.map(function (shot) { return shot.file; });
+    closeCamera();
+    startBatch(files, appendShots);
+  };
+  camera.addEventListener("cancel", function (event) { event.preventDefault(); closeCamera(); });
+  window.addEventListener("hashchange", function () { if (camera.open) closeCamera(); });
+  window.addEventListener("pagehide", closeCamera);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden || !camera.open || !stream) return;
+    cameraSession++;
+    stopCamera();
+    capturing = false;
+    cameraStatus.textContent = "Камера остановлена. Можно распознать снятые фото или добавить фото из галереи.";
+    renderShots();
+  });
+
   // ------------------------------------------------------------- события
   root.addEventListener("click", function (e) {
-    if (e.target.closest("[data-photo-camera]")) {
-      choose("camera");
+    var cameraControl = e.target.closest("[data-photo-camera]");
+    if (cameraControl) {
+      openCamera(cameraControl.hasAttribute("data-camera-add"));
       return;
     }
     if (e.target.closest("[data-photo-pick]")) {

@@ -46,15 +46,25 @@ async function github(config, permissions = {actions:"write",contents:"read"}) {
   return (path, method, data) => send("/repos/" + repository + path,install.token,method,data);
 }
 
-async function proposal(store) {
+function selection(value) {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || !value.length || value.length > 20 ||
+      value.some(id => typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) ||
+      new Set(value).size !== value.length) throw badRequest("invalid_selection");
+  return new Set(value);
+}
+
+async function proposal(store, selected = null) {
   const drafts = await store.releaseDrafts();
 
-  const changes = drafts.filter(d => d.base === catalogVersion && Object.keys(d.patch).length).map(d => {
+  const changes = drafts.filter(d => (!selected || selected.has(d.id)) && d.base === catalogVersion && Object.keys(d.patch).length).map(d => {
     const record = sourceFor(d.id);
     if (!record && d.patch.create) return { id:d.id,revision:d.revision,before:{},after:d.patch.create,create:true };
     if (!record) throw new HttpError(409,"catalog_changed");
     return { id:d.id, revision:d.revision, before:Object.fromEntries(Object.keys(d.patch).map(k => [k,record[k] ?? null])), after:d.patch };
   });
+  if (selected && (changes.length !== selected.size || changes.some(change => !change.create || change.after.status !== "published")))
+    throw new HttpError(409,"release_selection_changed");
   const spec = { catalogVersion, changes };
   return { ...spec, digest:digest(spec) };
 }
@@ -82,6 +92,7 @@ async function promote(id,actor,store,config) {
     await require("./publish-files").publishFiles(release.manifest,config.publisherCredentials);
     await client("/git/refs/heads/main","PATCH",{ sha,force:false });
   }
+  await store.saveConfig("release_delivery:" + id,{sha},0,actor);
   return { state:"deploying",sha };
 }
 
@@ -121,8 +132,23 @@ async function verifyLive(id,store,config) {
 async function releases(req, actor, store, config, readJson) {
   if (req.method === "GET") {
     if (req.query?.verify && /^[a-f0-9-]{36}$/.test(req.query.verify)) return verifyLive(req.query.verify,store,config);
+    if (req.query?.release) {
+      const id = req.query.release;
+      if (!/^[a-f0-9-]{36}$/.test(id)) throw badRequest("invalid_release");
+      const release = await store.getRelease(id);
+      if (!release) throw new HttpError(404,"not_found");
+      const [backup,promotion] = await Promise.all([
+        store.getConfig("release_backup:" + id,null),store.getConfig("release_delivery:" + id,null)
+      ]);
+      return {id,state:release.state,backup:backup.value && {
+        ready:backup.value.ready,index:backup.value.index,total:backup.value.total
+      },promotion:Boolean(promotion.value),promotionEnabled:config.enablePromotion === true};
+    }
     const rollback = req.query?.rollback;
     if (rollback && !/^[a-f0-9-]{36}$/.test(rollback)) throw badRequest("invalid_release");
+    const selected = selection(req.query?.materials?.split(","));
+    if (rollback && selected) throw badRequest("invalid_selection");
+    if (selected) return {preview:await proposal(store,selected)};
     return { preview:rollback ? await rollbackPreview(rollback,store) : await proposal(store), history:await store.releaseHistory() };
   }
   if (req.method !== "POST") throw new HttpError(405,"method_not_allowed");
@@ -137,7 +163,9 @@ async function releases(req, actor, store, config, readJson) {
   const existing = await store.getRelease(input.id);
   if (existing && (existing.actor !== actor || existing.digest !== input.digest)) throw new HttpError(409,"release_changed");
   if (existing && existing.state !== "queued") return { state:existing.state, run:existing.run };
-  const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store);
+  const selected = selection(input.materials);
+  if (selected && input.rollback) throw badRequest("invalid_selection");
+  const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store,selected);
   if (input.digest !== manifest.digest || !manifest.changes.length) throw new HttpError(409,"release_changed");
   const client = await github(config);
   const head = await client("/git/ref/heads/main");

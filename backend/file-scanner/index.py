@@ -76,6 +76,67 @@ def check_pdf(stream):
         elif isinstance(obj,list):
             stack.extend(obj)
 
+    return pdf
+
+
+def document_sample(stream, fmt, pdf=None):
+    """Bounded excerpt for optional metadata suggestions, after format validation."""
+    sample = {}
+    if fmt == "pdf":
+        meta = pdf.metadata
+        if meta:
+            sample = {"title": meta.title, "author": meta.author, "description": meta.subject}
+        pieces = []
+        # Read the text layer of the first pages. A scanned PDF can lack text.
+        for page in list(pdf.pages[:3]):
+            contents = page.get_contents()
+            if contents is None or len(contents.get_data()) > 256 * 1024:
+                continue
+            text = page.extract_text()
+            if text:
+                pieces.append(text[:4000])
+            if sum(map(len, pieces)) >= 6000:
+                break
+        sample["text"] = "\n".join(pieces)
+    elif fmt in {"docx", "pptx"}:
+        with zipfile.ZipFile(stream) as archive:
+            def read_xml(name):
+                if archive.getinfo(name).file_size > 512 * 1024:
+                    return None
+                return ElementTree.fromstring(archive.read(name))
+
+            if "docProps/core.xml" in archive.namelist():
+                meta = read_xml("docProps/core.xml")
+                keys = {"title": "title", "creator": "author", "description": "description",
+                        "language": "language"}
+                if meta is not None:
+                    for part in meta:
+                        key = keys.get(part.tag.split("}")[-1])
+                        if key:
+                            sample[key] = part.text
+            pages = ["word/document.xml"] if fmt == "docx" else sorted(
+                (name for name in archive.namelist() if re.fullmatch(r"ppt/slides/slide[0-9]+\.xml", name)),
+                key=lambda name: int(name.rsplit("slide", 1)[1][:-4]))[:4]
+            pieces = []
+            size = 0
+            for name in pages:
+                root = read_xml(name)
+                if root is None:
+                    continue
+                for item in root.iter():
+                    if item.tag.endswith("}t") and item.text:
+                        text = item.text[:1000]
+                        pieces.append(text)
+                        size += len(text)
+                    if size >= 6000:
+                        break
+                if size >= 6000:
+                    break
+            sample["text"] = "\n".join(pieces)
+    limits = {"title": 500, "author": 500, "description": 1000, "language": 40, "text": 6000}
+    return {key: value.strip()[:limits[key]] for key, value in sample.items()
+            if isinstance(value, str) and value.strip()}
+
 
 def check_image(stream, fmt):
     from PIL import Image
@@ -130,8 +191,9 @@ def check_video(container, first_bytes, total):
         raise ValueError("mp4_video")
 
 
-def scan(response, size, fmt, expected_parts):
+def scan(response, size, fmt, expected_parts, evidence=None):
     sha = hashlib.sha256()
+    legacy = hashlib.md5(usedforsecurity=False) if evidence is not None else None
     if fmt != "mp4" and size > MAX_OFFICE:
         raise ValueError("document_size")
     class Reader:
@@ -148,6 +210,8 @@ def scan(response, size, fmt, expected_parts):
                 if not chunk:
                     raise ValueError("short_file")
                 sha.update(chunk)
+                if legacy is not None:
+                    legacy.update(chunk)
                 self.part.update(chunk)
                 self.pos+=len(chunk)
                 out.extend(chunk)
@@ -188,16 +252,26 @@ def scan(response, size, fmt, expected_parts):
             while reader.pos<size:
                 temp.write(reader.read(min(size-reader.pos,1024**2)))
             temp.seek(0)
+            pdf = None
             if fmt in {"docx","pptx"}:
                 check_office(temp,fmt)
             elif fmt=="pdf":
-                check_pdf(temp)
+                pdf = check_pdf(temp)
             elif fmt in {"jpg","jpeg","png"}:
                 check_image(temp,fmt)
             else:
                 raise ValueError("format")
+            if evidence is not None and fmt in {"docx", "pptx", "pdf"} and size <= 12 * 1024**2:
+                try:
+                    temp.seek(0)
+                    evidence.update(document_sample(temp, fmt, pdf))
+                except Exception:
+                    # Suggestions are optional. A parsing failure leaves the verified file intact.
+                    pass
     if response.read(1) or reader.index!=len(expected_parts):
         raise ValueError("size")
+    if legacy is not None:
+        evidence["md5"] = legacy.hexdigest()
     return sha.hexdigest()
 
 
@@ -258,13 +332,14 @@ def handler(event, context):
     result = {"token":task["token"],"id":uid}
     if "messages" in event and callback({**result, "check": True}, token).get("active") is not True:
         return {"recorded": False}
+    evidence = {}
     try:
         req = Request(BUCKET+origin,headers={"Authorization":"Bearer "+token})
         with urlopen(req,timeout=30) as data:
             etag = data.headers.get("ETag", "")
             if not re.fullmatch(r'"[a-fA-F0-9-]+"', etag):
                 raise ValueError("missing_source_etag")
-            checksum=scan(data,task["size"],fmt,task["parts"])
+            checksum=scan(data,task["size"],fmt,task["parts"], evidence if task.get("analyze") else None)
         target="verified/"+checksum+"."+fmt
         copy=Request(BUCKET+target,method="PUT",headers={"Authorization":"Bearer "+token,
             "x-amz-copy-source":"/"+BUCKET_NAME+"/"+origin,"x-amz-copy-source-if-match":etag,
@@ -274,6 +349,8 @@ def handler(event, context):
             if ElementTree.fromstring(copied.read(8192)).tag.split("}")[-1]!="CopyObjectResult":
                 raise ValueError("copy_failed")
         result["sha256"]=checksum
+        if evidence:
+            result["evidence"] = evidence
     except Exception:
         result["rejected"]=True
     return {"recorded": callback(result, token).get("recorded") is True}

@@ -113,3 +113,69 @@
   .chart-plot { gap: 1px; }
 }
 .admin-page [hidden] { display: none !important; }
+
+.admin-page { padding-bottom: 0; }
+.admin-header { padding-top: env(safe-area-inset-top, 0px); }
+.admin-header .account { position: relative; margin-left: auto; flex: none; }
+.admin-header .account__button { height: 44px; padding: 0 10px; }
+.admin-header .account__panel {
+  top: calc(100% + 10px);
+  width: min(320px, calc(100vw - 32px));
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  background: var(--paper);
+}
+.admin-header .account__role { font-size: 13px; font-weight: 650; color: var(--secondary); }
+
+@media (max-width: 760px) {
+  .admin-header .account { margin-left: 0; }
+  .admin-header .account__button { min-width: 44px; justify-content: center; padding-inline: 8px; }
+  .admin-header .account__name { display: none; }
+}
+
+.settings-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
+.settings-schedule .schedule-field { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.schedule-field input { min-width: 0; }
+.settings-preview { padding: 14px; margin-bottom: 14px; border: 1px solid var(--divider); background: var(--panel); }
+.settings-preview p { white-space: pre-wrap; }
+.settings-toggle { padding-block: 12px; border-top: 1px solid var(--divider); }
+#workspace .settings-toggle label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+.settings-toggle p { color: var(--secondary); font-size: 13px; }
+.settings-toggle input {
+  appearance: none; flex: none; width: 44px; height: 26px; border-radius: 20px;
+  margin: 0; border: 1px solid #6b7986; background: var(--panel); cursor: pointer;
+}
+.settings-toggle input::before {
+  content: ""; display: block; width: 18px; height: 18px; margin: 3px;
+  background: #6b7986; border-radius: 50%;
+}
+.settings-toggle input:checked { background: var(--button); border-color: var(--button); }
+.settings-toggle input:checked::before { transform: translateX(18px); background: var(--paper); }
+@media (max-width: 760px) {
+  .settings-schedule { grid-template-columns: minmax(0, 1fr); }
+}
+
+.intake-drop {
+  margin-bottom: 12px; padding: 18px; border: 1px dashed #778595; background: var(--panel);
+}
+.intake-drop.is-over { border-style: solid; background: var(--active); }
+#workspace .intake-item { margin-block: 16px; }
+#workspace .intake-item .quick-actions { align-items: baseline; }
+#workspace .intake-item .quick-actions label { margin: 0; }
+.intake-fields {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 12px;
+}
+.intake-fields label:has(textarea) { grid-column: 1 / -1; }
+.intake-fields :is(input, select) { min-width: 0; }
+.intake-preview {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px; margin-block: 10px;
+  border: 1px solid var(--divider); background: var(--panel);
+}
+.intake-preview h3 { margin: 0; }
+.intake-preview img { width: 58px; height: 66px; object-fit: contain; }
+.intake-release { border: 1px solid var(--divider); padding: 14px; margin-top: 16px; }
+.intake-release button { margin: 0; }
+
+@media (max-width: 760px) {
+  .intake-fields { grid-template-columns: minmax(0,1fr); }
+}

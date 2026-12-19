@@ -50,6 +50,9 @@ def validate(document):
         require(date.fromisoformat(r["added"]) <= date.fromisoformat(r["updated"]), f"{mid}: даты")
         for field in ("description", "author", "source", "cover", "tags", "levels", "placements"):
             require(field in r, f"{mid}: отсутствует {field}")
+        if "language" in r:
+            require(r["language"] is None or isinstance(r["language"], str) and len(r["language"]) <= 80 and
+                    "<" not in r["language"] and ">" not in r["language"], f"{mid}: язык")
         if r.get("cover"):
             cover = PurePosixPath(r["cover"])
             require(not cover.is_absolute() and ".." not in cover.parts and cover.parts and cover.parts[0] == "images", f"{mid}: обложка")

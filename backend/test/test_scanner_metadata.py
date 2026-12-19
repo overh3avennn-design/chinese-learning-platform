@@ -1,0 +1,62 @@
+import hashlib
+import importlib.util
+import io
+from pathlib import Path
+import unittest
+import zipfile
+
+
+scanner_path = Path(__file__).resolve().parents[1] / "file-scanner/index.py"
+spec = importlib.util.spec_from_file_location("file_scanner_metadata", scanner_path)
+scanner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(scanner)
+
+
+class ScannerMetadataTest(unittest.TestCase):
+    def examine(self, content, format):
+        evidence = {}
+        digest = hashlib.sha256(content).hexdigest()
+        self.assertEqual(scanner.scan(io.BytesIO(content), len(content), format, [digest], evidence), digest)
+        self.assertEqual(evidence.pop("md5"), hashlib.md5(content, usedforsecurity=False).hexdigest())
+        return evidence
+
+    def test_verified_docx_metadata_and_short_excerpt(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("[Content_Types].xml", "<Types/>")
+            archive.writestr("docProps/core.xml", '''<core xmlns:dc="urn:dc">
+                <dc:title>Упражнения HSK 5</dc:title>
+                <dc:creator>Автор из метаданных</dc:creator>
+                <dc:language>ru</dc:language></core>''')
+            archive.writestr("word/document.xml", '<w:document xmlns:w="urn:word"><w:t>练习</w:t></w:document>')
+        evidence = self.examine(buffer.getvalue(), "docx")
+        self.assertEqual(evidence, {"title":"Упражнения HSK 5","author":"Автор из метаданных","language":"ru","text":"练习"})
+
+    def test_pdf_metadata_and_first_page_text(self):
+        try:
+            from pypdf import PdfWriter
+            from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+        except ModuleNotFoundError:
+            self.skipTest("Установите зависимости приватного сканера")
+        writer = PdfWriter()
+        writer.add_metadata({"/Title":"HSK 3.0", "/Author":"Author"})
+        page = writer.add_blank_page(width=200,height=200)
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"):DictionaryObject({
+                NameObject("/F1"):DictionaryObject({NameObject("/Type"):NameObject("/Font"),
+                    NameObject("/Subtype"):NameObject("/Type1"),NameObject("/BaseFont"):NameObject("/Helvetica")})
+            })
+        })
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F1 14 Tf 10 100 Td (Basic vocabulary) Tj ET")
+        page[NameObject("/Contents")] = writer._add_object(stream)
+        data = io.BytesIO()
+        writer.write(data)
+        evidence = self.examine(data.getvalue(), "pdf")
+        self.assertEqual(evidence["title"], "HSK 3.0")
+        self.assertEqual(evidence["author"], "Author")
+        self.assertEqual(evidence["text"], "Basic vocabulary")
+
+
+if __name__ == "__main__":
+    unittest.main()

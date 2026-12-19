@@ -19,8 +19,13 @@ document.addEventListener("keydown",event => {
   if (event.key === "Escape" && nav.classList.contains("open")) { closeMenu(); menu.focus(); }
 });
 
+const roleNames = {owner:"Владелец", administrator:"Администратор", editor:"Редактор",
+  publisher:"Издатель", moderator:"Модератор", observer:"Наблюдатель", member:"Пользователь"};
+let adminRole = "";
 async function refresh() {
   const request = ++generation;
+  adminRole = "";
+  Account.setRoleLabel("");
   workspace.replaceChildren();
   nav.hidden = menu.hidden = true;
   closeMenu();
@@ -30,6 +35,8 @@ async function refresh() {
   try {
     const {role} = await adminApi("GET", "/admin/v1/session");
     if (request !== generation) return;
+    adminRole = role;
+    Account.setRoleLabel(roleNames[role] || role);
     nav.hidden = menu.hidden = false;
     const canEdit = ["owner","editor"].includes(role);
     const canAdminister = ["owner","administrator"].includes(role);
@@ -66,7 +73,7 @@ async function refresh() {
 async function adminApi(method,path,body) {
   const protectedWrite = method === "PUT" && (path.startsWith("/admin/v1/access/") || path.startsWith("/admin/v1/users/") ||
     path.startsWith("/admin/v1/ai") || path === "/admin/v1/settings" || path === "/admin/v1/decks") ||
-    method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/attach","/admin/v1/uploads/detach","/admin/v1/uploads/cover"].includes(path);
+    method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/intake","/admin/v1/uploads/attach","/admin/v1/uploads/detach","/admin/v1/uploads/cover"].includes(path);
   if (!protectedWrite) return Account.api(method,path,body);
   const { token } = await Account.api("POST","/admin/v1/confirm",{method,target:path,payload:body});
   return Account.api(method,path,{...body,confirmation:token});
@@ -114,7 +121,11 @@ async function library(search = "", filter = "", offset = 0, category = "") {
   const categorySelect = field(form,"Категория",choice([["","Все"]],""));
   form.append(element("button", "Найти"));
   form.onsubmit = event => { event.preventDefault(); library(query.value,state.value,0,categorySelect.value); };
-  workspace.append(button("Новый материал",() => createContent("material")),button("Страницы, серии и официальные колоды",structurePanel),form);
+  const actions = element("div");
+  actions.className = "quick-actions";
+  actions.append(button("Загрузить материалы",intakePanel),button("Новый материал",() => createContent("material")),
+    button("Страницы, серии и официальные колоды",structurePanel));
+  workspace.append(actions,form);
   try {
     const params = new URLSearchParams({ q: search, status: filter, offset, category });
     const data = await adminApi("GET", materialsUrl + "?" + params);
@@ -267,7 +278,7 @@ function overview(role) {
     if (data.release) workspace.append(element("p","Последний выпуск · " + (releaseNames[data.release.state] || "Обновление")));
     const actions = element("div");
     actions.className = "quick-actions";
-    if (["owner","editor"].includes(role)) actions.append(button("Новый материал",() => createContent("material")),button("Проверить файлы",storage));
+    if (["owner","editor"].includes(role)) actions.append(button("Загрузить материалы",intakePanel),button("Новый материал",() => createContent("material")),button("Проверить файлы",storage));
     if (["owner","publisher"].includes(role)) actions.append(button("Открыть выпуски",() => releasesPanel()));
     if (actions.children.length) workspace.append(actions);
     if (data.actions.length) workspace.append(detailsBlock("Последние действия",
@@ -277,9 +288,10 @@ function overview(role) {
 }
 function storage() {
   return panel("Файлы каталога", "storage", data => {
-    uploadForm(workspace);
+    workspace.append(button("Загрузить материалы",intakePanel));
     const details = element("details");
-    details.append(element("summary","Проверка загрузок и использование хранилища"));
+    details.append(element("summary","Служебные операции с вложениями и хранилищем"));
+    uploadForm(details);
     scanControls(details);
     bucketInventoryControls(details);
     workspace.append(details);
@@ -318,30 +330,122 @@ function systemHealth() {
   });
 }
 
+function scheduleField(form, caption, original) {
+  const box = element("fieldset");
+  box.className = "schedule-field";
+  box.append(element("legend", caption));
+  const date = field(box, "Дата", element("input"));
+  const time = field(box, "Время", element("input"));
+  date.type = "date";
+  time.type = "time";
+  const pad = n => String(n).padStart(2, "0");
+  if (original) {
+    const local = new Date(original);
+    date.value = [local.getFullYear(), pad(local.getMonth() + 1), pad(local.getDate())].join("-");
+    time.value = pad(local.getHours()) + ":" + pad(local.getMinutes());
+  }
+  const initial = [date.value, time.value].join("T");
+  date.oninput = () => {
+    if (date.value && !time.value) time.value = "00:00";
+    if (!date.value) time.value = "";
+  };
+  form.append(box);
+  return () => {
+    if (!date.value && !time.value) return "";
+    const local = date.value + "T" + time.value;
+    if (local === initial) return new Date(original).toISOString();
+    const value = new Date(local);
+    if (!date.value || !time.value || !Number.isFinite(value.getTime()) ||
+      value.getHours() !== Number(time.value.slice(0, 2)) || value.getMinutes() !== Number(time.value.slice(3, 5))) {
+      throw new Error("Выберите дату и время, которые существуют в вашем часовом поясе.");
+    }
+    return value.toISOString();
+  };
+}
+
 function platformSettings() {
   return panel("Настройки платформы", "settings", data => {
     const form = element("form");
-    const inputs = {};
-    for (const [k,name] of Object.entries({ announcement:"Объявление", from:"Начало (UTC)", until:"Окончание (UTC)",
-      maintenance:"Режим обслуживания", submissions:"Синхронизация изменений колод", ai:"AI-помощник" })) {
-      const input = field(form, name, element(k === "announcement" ? "textarea" : "input"));
-      if (typeof data.value[k] === "boolean") { input.type = "checkbox"; input.checked = data.value[k]; }
-      else { input.value = data.value[k]; if (k !== "announcement") input.placeholder = "2026-12-12T12:00:00Z"; }
-      inputs[k] = input;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const announcement = field(form, "Текст объявления", element("textarea"));
+    announcement.value = data.value.announcement;
+    announcement.maxLength = 2000;
+    form.append(element("p", "Объявление появится под шапкой сайта. Пустая дата начала означает показ сразу, пустая дата окончания — показ без срока."));
+    form.append(element("p", "Время на этом устройстве · " + zone));
+    const schedule = element("div");
+    schedule.className = "settings-schedule";
+    const from = scheduleField(schedule, "Начало показа", data.value.from);
+    const until = scheduleField(schedule, "Окончание показа", data.value.until);
+    form.append(schedule);
+    const preview = element("section");
+    preview.className = "settings-preview";
+    preview.append(element("h2", "Предпросмотр объявления"));
+    const previewText = element("p");
+    const previewSchedule = element("p");
+    preview.append(previewText, previewSchedule);
+    form.append(preview);
+    function refreshPreview() {
+      previewText.textContent = announcement.value.trim() || "Объявление скрыто.";
+      try {
+        const dateFormat = new Intl.DateTimeFormat("ru", {dateStyle:"medium", timeStyle:"short"});
+        const start = from(), end = until();
+        if (start && end && Date.parse(start) >= Date.parse(end)) throw new Error("Окончание должно быть позже начала.");
+        previewSchedule.textContent = announcement.value.trim()
+          ? [start ? "С " + dateFormat.format(new Date(start)) : "Сразу после сохранения",
+            end ? "до " + dateFormat.format(new Date(end)) : "без даты окончания"].join(" · ")
+          : "";
+        return {from:start, until:end};
+      } catch (error) { previewSchedule.textContent = error.message; }
     }
-    form.append(element("button", "Сохранить настройки"));
+    form.oninput = refreshPreview;
+    refreshPreview();
+
+    const switches = {};
+    for (const [key, label, description] of [
+      ["maintenance", "Режим обслуживания", "Приостанавливает запись изменений колод в аккаунт, сохранение истории чата, отправку жалоб и запросы к AI. Чтение и локальные колоды доступны."],
+      ["submissions", "Запись изменений колод в облако", "Разрешает отправлять изменения колод и прогресса в аккаунт. При выключении загрузка колод из облака и работа на устройстве остаются доступны."],
+      ["ai", "AI-помощник", "Разрешает запросы к нейросети. При выключении распознавание фото может продолжаться на устройстве."]
+    ]) {
+      const row = element("div");
+      row.className = "settings-toggle";
+      const input = field(row, label, element("input"));
+      input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.checked = data.value[key];
+      const help = element("p", description);
+      help.id = "setting-description-" + key;
+      input.setAttribute("aria-describedby",help.id);
+      row.append(help);
+      form.append(row);
+      switches[key] = input;
+    }
+
+    const save = element("button", "Сохранить настройки");
+    form.append(save);
     workspace.append(form);
     const view = generation;
+    let saving = false;
     async function apply(value) {
-      if (!confirm("Применить настройки ко всей платформе?")) return;
+      if (saving || !confirm("Применить настройки ко всей платформе?")) return;
+      saving = save.disabled = true;
       try {
         await adminApi("PUT", "/admin/v1/settings", { value, revision: data.revision, confirmed: true });
         if (generation === view) platformSettings();
       } catch (e) { if (view === generation) statusLine.textContent = failure(e); }
+      finally { saving = save.disabled = false; }
     }
-    form.onsubmit = e => { e.preventDefault(); apply(Object.fromEntries(Object.entries(inputs).map(([k,input]) =>
-      [k,input.type === "checkbox" ? input.checked : input.value]))); };
-    for (const prior of data.history) workspace.append(button("Вернуть версию " + prior.revision, () => apply(prior.value)));
+    form.onsubmit = e => {
+      e.preventDefault();
+      const dates = refreshPreview();
+      if (!dates) return previewSchedule.scrollIntoView({block:"nearest"});
+      apply({announcement:announcement.value, ...dates,
+        ...Object.fromEntries(Object.entries(switches).map(([k,input]) => [k,input.checked]))});
+    };
+    if (data.history?.length) {
+      const history = detailsBlock("История настроек");
+      for (const prior of data.history) history.append(button("Вернуть версию " + prior.revision, () => apply(prior.value)));
+      workspace.append(history);
+    }
   });
 }
 
