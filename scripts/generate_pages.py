@@ -125,7 +125,7 @@ COLLECTIONS = {
     },
 }
 
-ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview"}
+ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "anchor"}
 SECTION_KEYS = {"items", "data", "pdf"}
 STANDARD_KEYS = {"id", "dir", "title", "label", "desc"}
 LEVEL_STANDARD_KEYS = {"subtitle", "next", "sections"}
