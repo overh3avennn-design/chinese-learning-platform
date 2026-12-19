@@ -12393,6 +12393,43 @@
         }
       ],
       "placements": []
+    },
+    {
+      "id": "6931ad3a-3b2e-47f5-b1b8-646a50d724ac",
+      "title": "Chineasy · проверка публикации",
+      "description": "",
+      "category": "additional",
+      "subcategory": "books",
+      "levels": [],
+      "standards": [],
+      "author": null,
+      "source": null,
+      "cover": null,
+      "tags": [],
+      "added": "2026-12-19",
+      "updated": "2026-12-19",
+      "access": "private",
+      "status": "published",
+      "files": [
+        {
+          "id": "file-79959236c6927c73411d",
+          "format": "pdf",
+          "size": 852,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "79959236c6927c73411d45b885eb67dd7d3c9e515d934001a0a6942acd35a590"
+          },
+          "path": "library/materials/6931ad3a-3b2e-47f5-b1b8-646a50d724ac/file-79959236c6927c73411d.pdf"
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/books",
+          "order": 999999
+        }
+      ],
+      "badge": "PDF"
     }
   ],
   "textbookPages": {
