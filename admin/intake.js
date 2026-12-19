@@ -17,9 +17,9 @@ const accessChoices = [
 const releaseEndpoint = "/admin/v1/releases";
 const labelFor = key => intakeLabels[key] || key.replace(/^hsk-(\d)$/, "HSK $1");
 
-function placementLabel(path, subcategory, index, count) {
-  if (path.startsWith("hsk-")) return path.split("/").map(labelFor).join(" · ");
-  return labelFor(subcategory) + (count > 1 ? " · раздел " + (index + 1) : "");
+function replaceChoices(select,options,value) {
+  select.replaceChildren(...options.map(([key,label]) => new Option(label,key)));
+  select.value = value;
 }
 
 function intakePanel() {
@@ -54,7 +54,7 @@ function intakeQueue(settings) {
     available.forEach(item => { item.selected.checked = checked; });
     update();
   });
-  const primary = button(owner ? "Проверить и подготовить выпуск" : "Сохранить черновики",saveSelected);
+  const primary = button(owner ? "Опубликовать" : "Сохранить черновики",saveSelected);
   const draft = owner ? button("Сохранить черновики",() => saveSelected(false)) : null;
   let external;
   let autoAnalyze;
@@ -79,8 +79,8 @@ function intakeQueue(settings) {
   const bulkLanguage = field(bulkForm,"Язык",element("input"));
   const bulkTags = field(bulkForm,"Добавить теги через запятую",element("input"));
   function bulkOptions() {
-    bulkSub.replaceChildren(...choice([["","Оставить как есть"],...(settings.categories[bulkCategory.value] || [])
-      .map(value => [value,labelFor(value)])],"").options);
+    replaceChoices(bulkSub,[["","Оставить как есть"],...(settings.categories[bulkCategory.value] || [])
+      .map(value => [value,labelFor(value)])],"");
     bulkSub.disabled = !bulkCategory.value;
   }
   bulkCategory.onchange = bulkOptions;
@@ -120,10 +120,8 @@ function intakeQueue(settings) {
 
   let running = 0;
   let writing = false;
-  let pending = null;
   let throttledUntil = 0;
   const active = () => container.isConnected && Account.user()?.id === account;
-  const releaseCache = "admin-release-progress:" + account;
 
   function tags(value) {
     return value.split(",").map(tag => tag.trim()).filter(Boolean);
@@ -132,7 +130,7 @@ function intakeQueue(settings) {
     const any = selected().length > 0;
     file.disabled = writing;
     if (autoAnalyze) autoAnalyze.disabled = writing;
-    primary.disabled = writing || !any || Boolean(pending);
+    primary.disabled = writing || !any;
     if (draft) draft.disabled = writing || !any;
     markAll.disabled = writing || !items.some(item => item.state === "ready");
     applyBulk.disabled = writing || !any;
@@ -141,7 +139,7 @@ function intakeQueue(settings) {
       item.selected.disabled = writing || item.state !== "ready";
       item.retry.hidden = !["error","scan-wait"].includes(item.state);
       item.retry.disabled = writing;
-      item.remove.disabled = writing || item.state === "busy" || item.state === "saved";
+      item.remove.disabled = writing || item.state === "busy";
       if (item.inputs) item.form.disabled = writing || item.state !== "ready";
     }
   }
@@ -149,7 +147,7 @@ function intakeQueue(settings) {
   function setLocations(item, subcategory, placement) {
     const inputs = item.inputs;
     const subs = settings.categories[inputs.category.value].filter(sub => sub !== "films" || item.format === "mp4");
-    inputs.subcategory.replaceChildren(...choice(subs.map(v => [v,labelFor(v)]),subs.includes(subcategory) ? subcategory : subs[0]).options);
+    replaceChoices(inputs.subcategory,subs.map(v => [v,labelFor(v)]),subs.includes(subcategory) ? subcategory : subs[0]);
     setPlacements(item,placement);
   }
 
@@ -160,9 +158,8 @@ function intakeQueue(settings) {
     const standards = [...inputs.standards.selectedOptions].map(o => o.value);
     const matched = sections.find(path => levels.some(level => path.startsWith(level + "/")) &&
       standards.some(standard => path.includes("/" + standard + "/")));
-    inputs.placement.replaceChildren(...choice(sections.map((path,index) => [
-      path,placementLabel(path,inputs.subcategory.value,index,sections.length)
-    ]),sections.includes(placement) ? placement : matched || sections[0]).options);
+    replaceChoices(inputs.placement,sections.map(path => [path,sectionName(path)]),
+      sections.includes(placement) ? placement : matched || sections[0]);
   }
 
   function preview(item) {
@@ -180,6 +177,7 @@ function intakeQueue(settings) {
     const details = [f.author.value,labelFor(f.category.value),labelFor(f.subcategory.value),f.language.value]
       .filter(Boolean).join(" · ");
     text.append(element("p",details));
+    if (f.placement.value) text.append(element("p","Библиотека → " + sectionName(f.placement.value)));
     if (f.description.value) text.append(element("p",f.description.value));
     text.append(element("p",f.access.selectedOptions[0].textContent + " · " + item.format.toUpperCase()));
     box.append(text);
@@ -297,9 +295,19 @@ function intakeQueue(settings) {
       item.status.textContent = "Проверка ещё не завершена. Продолжите проверку позже.";
       return;
     }
-    if (result.state === "rejected") {
-      item.state = "rejected";
-      item.status.textContent = "Файл отклонён проверкой. Выберите исправленный файл.";
+    if (["rejected","scan_error"].includes(result.state)) {
+      item.state = "error";
+      item.scanning = false;
+      item.status.textContent = ({
+        scanner_unavailable:"Хранилище временно недоступно. Повторите проверку.",
+        pdf_attachment:"В PDF есть вложенные файлы. Экспортируйте копию без вложений и загрузите её заново.",
+        pdf_active:"PDF содержит сценарии или активные действия. Загрузите копию без них.",
+        pdf_pages:"PDF защищён паролем, пуст или содержит более 4000 страниц.",
+        office_active:"Документ содержит макросы или встроенные объекты.",
+        office_external:"В документе есть внешние подключения.",
+        office_expansion:"Превышен предел распаковки документа.",
+        part_changed:"Файл изменился при загрузке. Загрузите его заново."
+      })[result.reason] || "Файл не прошёл проверку формата и безопасности. Проверьте, что он открывается без пароля.";
       return;
     }
     if (result.state !== "verified") throw new Error("scan_incomplete");
@@ -343,7 +351,7 @@ function intakeQueue(settings) {
     update();
   }
 
-  function add(files) {
+  function add(files,recovered) {
     if (writing) return;
     let accepted = 0;
     let rejected = 0;
@@ -356,9 +364,9 @@ function intakeQueue(settings) {
       }
       const key = uploadCache(account,upload);
       if (items.some(item => item.key === key && item.file === upload)) { rejected++; continue; }
-      const id = items.some(item => item.key === key) ? crypto.randomUUID() : sessionStorage.getItem(key) || crypto.randomUUID();
+      const id = recovered?.id || (items.some(item => item.key === key) ? crypto.randomUUID() : sessionStorage.getItem(key) || crypto.randomUUID());
       sessionStorage.setItem(key,id);
-      const item = {id,key,file:upload,format,state:"queued",edited:new Set(),useAI:Boolean(autoAnalyze?.checked)};
+      const item = {id,key,file:upload,format,state:"queued",received:Boolean(recovered),edited:new Set(),useAI:!recovered && Boolean(autoAnalyze?.checked)};
       const row = element("article");
       row.className = "intake-item";
       row.append(element("h2",upload.name));
@@ -454,9 +462,10 @@ function intakeQueue(settings) {
       return;
     }
     const publicFiles = batch.filter(({data}) => data.access === "public").length;
-    const message = (publish ? "Подготовить выпуск" : "Сохранить черновики") + " для " + batch.length +
+    const message = (publish ? "Опубликовать" : "Сохранить черновики") + " для " + batch.length +
       " материалов?" + (publicFiles ? " Открытых вложений в подборке · " + publicFiles + "." : " Все вложения закрыты.");
-    if (!confirm(message)) return;
+    if (publicFiles && publish && !confirm(message)) return;
+    feedback.textContent = "Сохраняем карточки…";
     writing = true;
     update();
     const saved = [];
@@ -464,10 +473,10 @@ function intakeQueue(settings) {
       for (const {item,data} of batch) {
         if (!active()) return;
         try {
-          await call("intake",{...data,publish});
+          const {revision} = await call("intake",{...data,publish});
           item.state = "saved";
           item.status.textContent = publish ? "Сохранено для выпуска" : "Черновик сохранён";
-          saved.push(item.id);
+          saved.push({id:item.id,revision,title:data.fields.title,section:data.placement,access:data.access});
         } catch (error) {
           item.status.textContent = ({
             duplicate_material:"В библиотеке уже есть такой файл.",
@@ -477,126 +486,140 @@ function intakeQueue(settings) {
         }
       }
       feedback.textContent = "Сохранено материалов · " + saved.length + " из " + batch.length + ".";
-      if (publish && saved.length) {
-        pending = {id:crypto.randomUUID(),materials:saved};
-        sessionStorage.setItem(releaseCache,JSON.stringify(pending));
-        offerRelease();
+      if (publish && saved.length === batch.length) {
+        release.hidden = false;
+        const done = await publishMaterials(saved,release);
+        for (const {item} of batch) {
+          item.status.textContent = done ? "Опубликовано" : "Черновик в библиотеке · ход выпуска ниже";
+        }
+      } else if (publish && saved.length) {
+        feedback.textContent += " Выпуск не запущен. Сохранённые карточки доступны в библиотеке.";
       }
     } finally { writing = false; update(); }
   }
 
-  function offerRelease(errorText) {
-    release.hidden = false;
-    release.replaceChildren(element("h2","Выпуск материалов"));
-    const message = element("p",errorText || "Сохранённые карточки готовы к сборке. Проверьте состав выпуска перед запуском.");
-    message.setAttribute("role","status");
-    const controls = element("div");
-    controls.className = "quick-actions";
-    const start = button("Проверить состав выпуска",async () => {
-      start.disabled = true;
-      try {
-        if (!pending.digest) {
-          const params = new URLSearchParams({materials:pending.materials.join(",")});
-          const {preview} = await adminApi("GET",releaseEndpoint + "?" + params);
-          if (!active()) return;
-          pending.digest = preview.digest;
-          const rows = element("ul");
-          for (const change of preview.changes) rows.append(element("li",change.after.title + " · " +
-            (change.after.access === "private" ? "закрытый файл" : "открытый файл")));
-          release.insertBefore(rows,controls);
-          start.textContent = "Подтвердить подготовку выпуска";
-          message.textContent = "Состав проверен. После сборки и резервного копирования появится действие публикации.";
-          return;
-        }
-        sessionStorage.setItem(releaseCache,JSON.stringify(pending));
-        await adminApi("POST",releaseEndpoint,{id:pending.id,digest:pending.digest,materials:pending.materials});
-        if (active()) monitorRelease(pending.id);
-      } catch (error) {
-        message.textContent = error.code === "release_not_configured" ? "Подключение для сборки выпуска пока не настроено." : failure(error);
-        if (error.status === 409) { delete pending.digest; offerRelease("Состав изменился. Откройте актуальный предпросмотр."); }
-      } finally { start.disabled = false; }
-    });
-    controls.append(start,button("К истории выпусков",() => releasesPanel()));
-    release.append(message,controls);
-  }
-
-  function monitorRelease(id) {
-    release.hidden = false;
-    release.replaceChildren(element("h2","Выпуск материалов"));
-    const status = element("p","Ожидает сборки…");
-    status.setAttribute("role","status");
-    const sync = button("Проверить статус",read);
-    const rebuild = button("Собрать выпуск заново",() => {
-      clearTimeout(timer);
-      pending = {id:crypto.randomUUID(),materials:pending.materials};
-      sessionStorage.setItem(releaseCache,JSON.stringify(pending));
-      offerRelease();
-    });
-    rebuild.hidden = true;
-    const publish = button("Опубликовать проверенный выпуск",async () => {
-      if (!confirm("Опубликовать проверенный выпуск на рабочем сайте?")) return;
-      clearTimeout(timer);
-      publish.disabled = true;
-      sync.disabled = true;
-      try {
-        await adminApi("POST",releaseEndpoint,{id,promote:true});
-        await read();
-      } catch (error) {
-        status.textContent = error.code === "production_approval_required" ? "Нужно согласование рабочего выпуска."
-          : error.code === "release_checks_pending" ? "Ожидаются обязательные проверки выпуска." : failure(error);
-      } finally { publish.disabled = false; sync.disabled = false; }
-    });
-    publish.hidden = true;
-    release.append(status,sync,publish,rebuild,button("К истории выпусков",() => releasesPanel()));
-    let timer;
-    function later(ms) { if (active()) timer = setTimeout(read,ms); }
-    async function read() {
-      if (!active()) return;
-      clearTimeout(timer);
-      sync.disabled = true;
-      try {
-        const data = await adminApi("GET",releaseEndpoint + "?release=" + id);
-        if (!active()) return;
-        if (data.promotion) {
-          try {
-            await adminApi("GET",releaseEndpoint + "?verify=" + id);
-            status.textContent = "Выпуск опубликован. Версии сайта и API совпадают.";
-            sessionStorage.removeItem(releaseCache);
-            pending = null;
-            update();
-          } catch {
-            status.textContent = "Проверяем выпуск на сайте и в API…";
-            later(12000);
-          }
-          return;
-        }
-        if (data.state === "review" && !data.backup?.ready) {
-          status.textContent = data.backup ? "Резервная копия · " + data.backup.index + " из " + data.backup.total : "Создаём резервную копию…";
-          const backup = await adminApi("POST",releaseEndpoint,{id,backup:true});
-          if (backup.ready) status.textContent = "Резервная копия проверена.";
-          later(100);
-        } else if (data.state === "review") {
-          status.textContent = data.promotionEnabled ? "Сборка и резервная копия готовы. Выпуск ожидает подтверждения."
-            : "Сборка и резервная копия готовы. Ожидается разрешение на рабочий выпуск.";
-          publish.hidden = !data.promotionEnabled;
-          if (!data.promotionEnabled) later(15000);
-        } else {
-          status.textContent = releaseNames[data.state] || "Обновление";
-          if (data.state === "failed") rebuild.hidden = false;
-          else later(7000);
-        }
-      } catch (error) { status.textContent = failure(error); }
-      finally { sync.disabled = false; }
+  if (settings.recent?.length) {
+    const recent = detailsBlock("Ранее загруженные файлы без карточек");
+    const states = {verified:"Проверен",rejected:"Отклонён",scanning:"Проверяется",quarantined:"Ожидает проверки",scan_error:"Ошибка проверки"};
+    for (const row of settings.recent) {
+      const name = row.id.slice(0,8) + "." + row.format;
+      const resume = button("Продолжить",() => {
+        if (writing || items.length >= 20) return;
+        resume.disabled = true;
+        add([{name,size:row.size}],row);
+      });
+      const line = element("p",name + " · " + row.size.toLocaleString("ru") + " байт · " + states[row.state] + " ");
+      line.append(resume);
+      recent.append(line);
     }
-    read();
-  }
-
-  if (owner) {
-    try { pending = JSON.parse(sessionStorage.getItem(releaseCache) || "null"); } catch { pending = null; }
-    if (pending?.digest) adminApi("GET",releaseEndpoint + "?release=" + pending.id).then(() => {
-      if (active()) monitorRelease(pending.id);
-    },() => { if (active()) { delete pending.digest; offerRelease(); } });
-    else if (pending) offerRelease();
+    drop.after(recent);
   }
   update();
+}
+
+function sectionName(section) {
+  if (section === "films") return "Культура → Фильмы";
+  return section.replace(/^library\//,"").replace(/\/index\.html|\.html/,"")
+    .replace("#","/раздел ").split("/").map(labelFor).join(" → ");
+}
+
+function materialLink(item) {
+  const section = item.section;
+  const path = section === "films" ? "library/culture/films.html" :
+    section.startsWith("library/") ? section.split("#")[0] : "library/" + section + ".html";
+  const link = element("a",item.title + " · " + sectionName(section));
+  link.href = "../" + path + "#material-" + encodeURIComponent(item.id);
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
+}
+
+const releaseErrors = {
+  invalid_intake:"Проверьте файл и раздел карточки в библиотеке.",
+  release_selection_changed:"Карточка изменилась. Откройте её в библиотеке, проверьте и сохраните заново.",
+  release_changed:"Версия выпуска устарела. Обновите библиотеку и повторите публикацию.",
+  catalog_changed:"Каталог изменился. Сохраните карточку заново.",
+  release_not_configured:"Не настроен GitHub App для выпуска.",
+  github_permission_denied:"GitHub запретил операцию. Проверьте права приложения и защиту ветки.",
+  github_auth_failed:"GitHub отклонил авторизацию приложения.",
+  github_resource_missing:"GitHub не нашёл репозиторий или workflow выпуска.",
+  github_request_invalid:"GitHub отклонил параметры запуска или обновление ветки.",
+  github_unavailable:"GitHub не ответил вовремя. Сверьте историю выпусков.",
+  release_failed:"Сборка не завершена. Проверьте журнал Actions и повторите публикацию из библиотеки.",
+  live_base_unverified:"Версии сайта, API и main пока не совпадают.",
+  production_approval_required:"Публикация отключена в настройках production.",
+  backup_manifest_failed:"Не удалось записать резервную копию выпуска в закрытое хранилище.",
+  backup_unconfigured:"Не настроен доступ к резервному хранилищу.",
+  release_timeout:"Истекло время ожидания. Откройте «Публикации», чтобы продолжить проверку.",
+  public_copy_failed:"Не удалось скопировать проверенный файл в публичное хранилище."
+};
+
+async function publishMaterials(items,box,resumeId) {
+  const account = Account.user()?.id;
+  const active = () => box.isConnected && account === Account.user()?.id;
+  const id = resumeId || crypto.randomUUID();
+  const materials = items.map(item => item.id);
+  const status = element("p","Проверяем карточки и разделы…");
+  status.setAttribute("role","status");
+  box.replaceChildren(status);
+  box.scrollIntoView({block:"nearest"});
+  const post = data => adminApi("POST",releaseEndpoint,{id,...data});
+  try {
+    if (!resumeId) {
+      const {preview} = await adminApi("GET",releaseEndpoint + "?" + new URLSearchParams({materials:materials.join(",")}));
+      if (!active()) return false;
+      if (preview.changes.length !== items.length || !items.every(item => preview.changes.some(c =>
+        c.id === item.id && c.revision === item.revision && c.after.access === item.access &&
+        c.after.placements[0]?.section === item.section && c.after.title === item.title)))
+        throw {code:"release_selection_changed"};
+      status.textContent = "Запускаем сборку GitHub Actions…";
+      await post({digest:preview.digest,materials});
+    }
+    const deadline = Date.now() + 15 * 60000;
+    let linked = false;
+    while (active() && Date.now() < deadline) {
+      const data = await adminApi("GET",releaseEndpoint + "?release=" + id);
+      if (!active()) return false;
+      if (!linked && /^\d+$/.test(data.run)) {
+        const link = element("a","Журнал сборки");
+        link.href = "https://github.com/overh3avennn-design/chinese-learning-platform/actions/runs/" + data.run;
+        link.target = "_blank";
+        link.rel = "noopener";
+        box.append(link);
+        linked = true;
+      }
+      if (data.state === "failed") throw {code:"release_failed"};
+      if (data.promotion || data.state === "published") {
+        status.textContent = "Выкладка API и Pages. Подтвердите запуск chineasy-production в GitHub Actions, если он ожидает согласования.";
+        try {
+          await adminApi("GET",releaseEndpoint + "?verify=" + id);
+          status.textContent = "Опубликовано в библиотеке";
+          for (const item of items) {
+            const row = element("p");
+            row.append(materialLink(item));
+            box.append(row);
+          }
+          return true;
+        } catch (error) {
+          if (error.code !== "live_base_unverified") throw error;
+        }
+      } else if (data.state === "review") {
+        if (!data.promotionEnabled) throw {code:"production_approval_required"};
+        if (!data.backup?.ready) {
+          status.textContent = "Резервная копия · " + (data.backup ? data.backup.index + " из " + data.backup.total : "создание");
+          await post({backup:true});
+          continue;
+        }
+        status.textContent = "Проверяем сборку и передаём выпуск на выкладку…";
+        try { await post({promote:true}); }
+        catch (error) { if (error.code !== "release_checks_pending") throw error; }
+      } else status.textContent = releaseNames[data.state] || "Ожидаем GitHub Actions…";
+      await pauseUpload(data.promotion ? 10000 : 4000);
+    }
+    throw {code:"release_timeout"};
+  } catch (error) {
+    status.textContent = releaseErrors[error.code] || failure(error) + (error.code ? " · " + error.code : "");
+    box.append(button("История выпусков",() => releasesPanel()));
+    return false;
+  }
 }

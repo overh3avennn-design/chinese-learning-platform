@@ -32,6 +32,45 @@ class ScannerMetadataTest(unittest.TestCase):
         evidence = self.examine(buffer.getvalue(), "docx")
         self.assertEqual(evidence, {"title":"Упражнения HSK 5","author":"Автор из метаданных","language":"ru","text":"练习"})
 
+    def test_hyperlinks_are_not_external_templates(self):
+        for kind in ("hyperlink", "attachedTemplate"):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                archive.writestr("[Content_Types].xml", "<Types/>")
+                archive.writestr("word/document.xml", "<document/>")
+                archive.writestr("word/_rels/document.xml.rels", f'<Relationship TargetMode="External" Target="https://example.org/" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}"/>')
+            if kind == "hyperlink":
+                self.examine(data.getvalue(), "docx")
+            else:
+                with self.assertRaisesRegex(ValueError, "office_external"):
+                    self.examine(data.getvalue(), "docx")
+
+    def test_pdf_local_page_is_safe_but_javascript_is_blocked(self):
+        from pypdf import PdfWriter
+        for active in (False, True):
+            writer = PdfWriter()
+            writer.add_blank_page(200, 200)
+            writer.open_destination = 0
+            if active:
+                writer.add_js("void(0)")
+            data = io.BytesIO()
+            writer.write(data)
+            if active:
+                with self.assertRaisesRegex(ValueError, "pdf_active"):
+                    self.examine(data.getvalue(), "pdf")
+            else:
+                self.examine(data.getvalue(), "pdf")
+
+    def test_embedded_files_still_block_publication(self):
+        from pypdf import PdfWriter
+        writer = PdfWriter()
+        writer.add_blank_page(200, 200)
+        writer.add_attachment("example.txt", b"fixture")
+        data = io.BytesIO()
+        writer.write(data)
+        with self.assertRaisesRegex(ValueError, "pdf_attachment"):
+            self.examine(data.getvalue(), "pdf")
+
     def test_pdf_metadata_and_first_page_text(self):
         try:
             from pypdf import PdfWriter

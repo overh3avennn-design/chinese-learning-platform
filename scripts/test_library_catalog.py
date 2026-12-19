@@ -70,6 +70,25 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.validate(dict(version=1, materials=[dict(material, access="private")]))
 
+    def test_private_upload_has_a_stable_link_to_the_library_row(self):
+        material = dict(id="fixture", title="Тестовый материал", description="", category="additional",
+                        subcategory="books", levels=[], standards=[], author=None, source=None,
+                        tags=[], cover=None, added="2020-01-01", updated="2020-01-01", access="private",
+                        status="published", placements=[dict(section="additional/books", order=0)],
+                        files=[dict(id="sample", format="pdf", path="library/materials/fixture/sample.pdf",
+                                    size=3, managed=True, checksum=dict(algorithm="sha256", value="a"*64))])
+        with patch.object(pages, "records", return_value=[material]):
+            pages.private_materials.cache_clear()
+            pages.disk_links.cache_clear()
+            self.addCleanup(pages.private_materials.cache_clear)
+            self.addCleanup(pages.disk_links.cache_clear)
+            content = pages.load_content()
+            self.assertFalse(pages.validate(content))
+            html = pages.build_all(content)["library/additional/books.html"]
+            self.assertIn('id="material-fixture"', html)
+            self.assertIn('data-library-file="fixture/sample"', html)
+            self.assertNotIn("verified/", html)
+
     def test_textbook_pages_and_cards_use_catalog(self):
         specs = pages.textbook_pages()
         slug = "gorelov-grammar"

@@ -119,3 +119,17 @@ test("AI budget only reserves this task for an authorized administration account
   await assert.rejects(internalAI("/internal/ai/reserve",{...input,ticket:ticket("member")},store,config,now),{status:403});
   assert.equal(await internalAI("/internal/ai/reserve",{...input,ticket:ticket("editor")},store,config,now),1);
 });
+
+test("publishing keeps a recoverable draft, excludes empty cards and retries without a second revision", async () => {
+  const {upload,store,drafts} = fixture();
+  const id = randomUUID();
+  drafts.set(id,{id,base:catalogVersion,patch:{create:{id,files:[],status:"draft"}},revision:1});
+  const body = {id:upload.id,fields,placement:"additional/books",publish:true};
+  const first = await saveIntake(body,"owner","owner",store,Date.now());
+  assert.deepEqual(await saveIntake(body,"owner","owner",store,Date.now()),first);
+  assert.equal(drafts.get(upload.id).patch.create.status,"draft");
+  assert.deepEqual((await proposal(store)).changes,[]);
+  assert.equal((await proposal(store,new Set([upload.id]))).changes[0].after.status,"published");
+  await assert.rejects(proposal(store,new Set([id]),true),{code:"invalid_intake"});
+  await assert.rejects(saveIntake({...body,access:"public"},"owner","owner",store,Date.now()),{code:"draft_changed"});
+});

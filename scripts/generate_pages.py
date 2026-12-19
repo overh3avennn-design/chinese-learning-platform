@@ -125,7 +125,7 @@ COLLECTIONS = {
     },
 }
 
-ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview"}
+ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "anchor"}
 SECTION_KEYS = {"items", "data", "pdf"}
 STANDARD_KEYS = {"id", "dir", "title", "label", "desc"}
 LEVEL_STANDARD_KEYS = {"subtitle", "next", "sections"}
@@ -465,6 +465,7 @@ def render_material(item, depth, num):
     desc = (f'<span class="row__text">{esc(item["desc"])}</span>'
             if item.get("desc") else "")
     ext = os.path.splitext(item["file"])[1].lstrip(".").upper()
+    anchor = f' id="{attr(item["anchor"])}"' if item.get("anchor") else ""
     badge = item.get("type") or ext
     tag = f'<span class="tag">{esc(badge)}</span>' if badge else ""
     if item.get("preview"):
@@ -472,7 +473,7 @@ def render_material(item, depth, num):
         src = preview if preview.startswith("https://storage.yandexcloud.net/chineasy-public/catalog/") else depth_prefix(depth) + preview
         title = f'<img src="{attr(src)}" alt="" width="48" loading="lazy"> ' + title
     return f'''
-          <li class="row mat">
+          <li class="row mat"{anchor}>
             <span class="row__num">{num:02d}</span>
             <span class="row__body">{title}{desc}</span>
             <span class="row__tags">{tag}</span>

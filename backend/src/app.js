@@ -230,7 +230,7 @@ function createApp(options) {
         return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
-        return require("./admin-intake").options(config);
+        return {...require("./admin-intake").options(config),recent:store.recentUploads ? await store.recentUploads(id,now()) : []};
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/uploads/analyze") return require("./admin-intake").analyze(readJson(req),id,store,config,now());
         if (path === "/admin/v1/uploads/intake") return require("./admin-intake").saveIntake(readJson(req),id,role,store,now());

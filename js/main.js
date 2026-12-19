@@ -109,6 +109,7 @@
 
     function card(item) {
       var button = el("button", "film-card");
+      if (item.anchor) button.id = item.anchor;
       button.type = "button";
       var cover = el("span", "film-cover");
       cover.appendChild(el("span", "film-play", "▶"));
@@ -168,6 +169,7 @@
         var cards = items.map(card);
         cards.forEach(function (entry) { grid.appendChild(entry.button); });
         list.appendChild(grid);
+        if (location.hash.startsWith("#material-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
         status.hidden = true;
         setPreviews(items, cards);
       })

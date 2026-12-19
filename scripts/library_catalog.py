@@ -135,6 +135,8 @@ def items(entries):
             rows.append(dict(base, url=r["url"]))
         for f in r["files"]:
             row = dict(base, file=f["path"])
+            if f.get("managed") and f == r["files"][0]:
+                row["anchor"] = "material-" + r["id"]
             if len(r["files"]) > 1 and (f != r["files"][0] or not row["type"]):
                 row["type"] = f["format"].upper()
             rows.append(row)
@@ -189,6 +191,8 @@ def projections(records):
         for file in material["files"]:
             require(file["format"] == "mp4", "Для плеера требуется MP4")
             film = dict(title=material["title"], size=file["size"])
+            if file.get("managed") and file == material["files"][0]:
+                film["anchor"] = "material-" + material["id"]
             if material["access"] == "private":
                 film["privateFile"] = material["id"] + "/" + file["id"]
             else:
