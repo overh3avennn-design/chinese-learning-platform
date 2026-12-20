@@ -133,9 +133,14 @@
   .admin-header .account__name { display: none; }
 }
 
-.settings-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
-.settings-schedule .schedule-field { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-.schedule-field input { min-width: 0; }
+.settings-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-block: 14px; }
+.settings-schedule .schedule-field { margin: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+.schedule-field legend { grid-column: 1 / -1; width: max-content; max-width: 100%; overflow-wrap: normal; }
+#workspace .schedule-field label { margin: 0; }
+.schedule-field input { min-width: 0; box-sizing: border-box; min-height: 42px; }
+@media (max-width: 400px) {
+  .settings-schedule .schedule-field { grid-template-columns: minmax(0, 1fr); }
+}
 .settings-preview { padding: 14px; margin-bottom: 14px; border: 1px solid var(--divider); background: var(--panel); }
 .settings-preview p { white-space: pre-wrap; }
 .settings-toggle { padding-block: 12px; border-top: 1px solid var(--divider); }
