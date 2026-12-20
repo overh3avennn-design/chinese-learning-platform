@@ -1,3 +1,4 @@
+#search-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; }
 .library-search form { margin-top: 28px; }
 .search-filters {
   display: grid;

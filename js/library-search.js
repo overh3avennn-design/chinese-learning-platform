@@ -2,6 +2,24 @@
   "use strict";
   const form = document.getElementById("material-search");
   const fields = form.elements;
+  const back = document.getElementById("search-back");
+  const root = new URL("../", location.href);
+  if (document.referrer.startsWith(root.href) && new URL(document.referrer).pathname !== location.pathname) {
+    // Restore the original scroll position and fragment in the same tab.
+    back.href = document.referrer;
+    back.addEventListener("click", event => {
+      if (history.length <= 1 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  }
+
+  document.querySelector(".site-header__search")?.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    fields.query.focus();
+  });
+
   const status = document.getElementById("search-status");
   const list = document.getElementById("search-results");
   const more = document.getElementById("search-more");
