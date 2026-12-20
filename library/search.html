@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Поиск материалов — chineasy</title>
+  <meta name="theme-color" content="#D6DBE6">
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../favicon-192.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../components/site-header/header.css">
+  <link rel="stylesheet" href="../css/library-search.css">
+</head>
+<body>
+  <script src="../components/site-header/header.js"></script>
+  <main class="page">
+    <div class="container library-search">
+      <nav class="crumbs crumbs--top" aria-label="Навигация">
+        <a href="../index.html">главная</a><span>/</span><a href="index.html">библиотека</a><span>/</span><span aria-current="page">поиск</span>
+      </nav>
+      <h1 class="page-title">поиск материалов</h1>
+      <form role="search" id="material-search">
+        <div class="field">
+          <input type="search" name="query" autofocus aria-label="Поиск материалов" placeholder="Название, автор или конструкция" maxlength="200">
+        </div>
+        <div class="search-filters">
+          <label>Уровень HSK<select name="levels"><option value="">Все уровни</option></select></label>
+          <label>Стандарт<select name="standards"><option value="">Все стандарты</option></select></label>
+          <label>Категория<select name="category"><option value="">Все категории</option></select></label>
+          <label>Формат<select name="format"><option value="">Все форматы</option></select></label>
+        </div>
+        <div class="search-summary">
+          <span id="search-status" role="status">Загрузка материалов…</span>
+          <button type="reset">Сбросить</button>
+        </div>
+      </form>
+      <ul class="list rows" id="search-results" hidden></ul>
+      <button type="button" class="btn" id="search-more" hidden>Показать ещё</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__brand">
+      <a class="site-footer__logo" href="../index.html"><span class="seal seal--sm" lang="zh-CN" aria-hidden="true">中</span>chineasy.</a>
+      <small>образовательная платформа · V2</small>
+    </div>
+    <div>
+      <small><a href="../support/contacts.html">контакты</a></small>
+      <span>Telegram: <a href="https://t.me/easily_chinesly" target="_blank" rel="noopener">@easily_chinesly</a></span>
+    </div>
+    <div>
+      <small>платформа</small>
+      <span>Есть пожелания к платформе — пишите в Telegram.</span>
+    </div>
+  </footer>
+  <script src="../js/main.js"></script>
+  <script src="../js/library-search.js"></script>
+</body>
+</html>
