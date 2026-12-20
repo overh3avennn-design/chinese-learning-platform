@@ -3,6 +3,7 @@ const crypto = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
 const { catalogVersion, sourceFor, intakeOptions } = require("./admin-library");
 const { createJwksCache } = require("./google");
+const uploadPolicy = require("./upload-policy");
 const repository = "overh3avennn-design/chinese-learning-platform";
 const workflow = "admin-release.yml";
 const audience = "chineasy-release-v1";
@@ -51,7 +52,7 @@ async function github(config, permissions = {actions:"write",contents:"read"}) {
 
 function selection(value) {
   if (value === undefined) return null;
-  if (!Array.isArray(value) || !value.length || value.length > 20 ||
+  if (!Array.isArray(value) || !value.length || value.length > uploadPolicy.maximum.files ||
       value.some(id => typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) ||
       new Set(value).size !== value.length) throw badRequest("invalid_selection");
   return new Set(value);
@@ -106,6 +107,7 @@ async function promote(id,actor,store,config) {
         throw new HttpError(409,"release_selection_changed");
     }
     if (head.object.sha !== release.base) throw new HttpError(409,"release_changed");
+    await uploadPolicy.checkRelease(store,release.manifest);
     const live = await fetch("https://overh3avennn-design.github.io/chinese-learning-platform/release.json", {
       cache:"no-store",redirect:"error",signal:AbortSignal.timeout(4000) });
     if (!live.ok || (await live.json()).sha !== release.base) throw new HttpError(409,"live_base_unverified");
@@ -195,6 +197,7 @@ async function releases(req, actor, store, config, readJson) {
   if (selected && input.rollback) throw badRequest("invalid_selection");
   const manifest = input.rollback ? await rollbackPreview(input.rollback,store) : await proposal(store,selected,actor === config.adminOwnerId);
   if (input.digest !== manifest.digest || !manifest.changes.length) throw new HttpError(409,"release_changed");
+  await uploadPolicy.checkRelease(store,manifest);
   const client = await github(config);
   const head = await client("/git/ref/heads/main");
   const base = head.object.sha;

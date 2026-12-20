@@ -57,14 +57,106 @@ def check_office(stream, fmt):
                             raise ValueError("office_external")
 
 
-def check_pdf(stream):
+def check_manifest(stream):
+    """Bounded structural recognition only. No external resolution or identity claims."""
+    import zlib
+    limit = 8 * 1024**2
+    raw = stream._data
+    encoding = stream.get("/Filter")
+    if len(raw) > limit or "/DecodeParms" in stream:
+        raise ValueError("pdf_attachment")
+    if encoding in ("/FlateDecode", ["/FlateDecode"]):
+        decoder = zlib.decompressobj()
+        raw = decoder.decompress(raw, limit + 1)
+        if not decoder.eof or decoder.unused_data or len(raw) > limit:
+            raise ValueError("pdf_attachment")
+    elif encoding is not None:
+        raise ValueError("pdf_attachment")
+
+    def boxes(data):
+        offset = 0
+        while offset < len(data):
+            if len(data) - offset < 8:
+                raise ValueError("pdf_attachment")
+            size, kind = struct.unpack_from(">I4s", data, offset)
+            if size < 8 or size > len(data) - offset:
+                raise ValueError("pdf_attachment")
+            yield kind, data[offset+8:offset+size]
+            offset += size
+
+    suffix = bytes.fromhex("00110010800000aa00389b71")
+    def group(kind, data):
+        children = boxes(data)
+        tag, desc = next(children, (None, b""))
+        if kind != b"jumb" or tag != b"jumd" or len(desc) < 17 or desc[4:16] != suffix:
+            raise ValueError("pdf_attachment")
+        return bytes(desc[:4]), children
+
+    root = boxes(memoryview(raw))
+    label, manifests = group(*next(root, (None, b"")))
+    if label != b"c2pa" or next(root, None):
+        raise ValueError("pdf_attachment")
+    count = 0
+    for manifest in manifests:
+        name, entries = group(*manifest)
+        count += 1
+        if name not in (b"c2ma", b"c2um") or count > 64:
+            raise ValueError("pdf_attachment")
+        required = {b"c2cl", b"c2cs"}
+        for entry in entries:
+            kind, parts = group(*entry)
+            if kind in required:
+                tag, payload = next(parts, (None, b""))
+                if tag != b"cbor" or not payload or next(parts, None):
+                    raise ValueError("pdf_attachment")
+                required.remove(kind)
+        if required:
+            raise ValueError("pdf_attachment")
+    if not count:
+        raise ValueError("pdf_attachment")
+
+
+def manifest_files(pdf):
+    from pypdf.generic import StreamObject
+    root = pdf.trailer["/Root"]
+    associated = root.get("/AF")
+    if associated is None:
+        return set(), set()
+    associated = associated.get_object()
+    specs, streams = set(), set()
+    for ref in associated if isinstance(associated, list) else [associated]:
+        spec = ref.get_object()
+        if (not isinstance(spec, dict) or spec.get("/AFRelationship") != "/C2PA_Manifest"
+                or spec.get("/Type") != "/Filespec" or "/EF" not in spec or len(specs) >= 8):
+            raise ValueError("pdf_attachment")
+        files = spec["/EF"]
+        if not files or set(files) - {"/F", "/UF"}:
+            raise ValueError("pdf_attachment")
+        for value in files.values():
+            obj = value.get_object()
+            if (not isinstance(obj, StreamObject) or obj.get("/Type") != "/EmbeddedFile"
+                    or str(obj.get("/Subtype", spec.get("/Subtype", ""))).lstrip("/") != "application/c2pa"):
+                raise ValueError("pdf_attachment")
+            if id(obj) not in streams:
+                check_manifest(obj)
+                streams.add(id(obj))
+        specs.add(id(spec))
+    return specs, streams
+
+
+def check_pdf(stream, owner=False):
     from pypdf import PdfReader
     from pypdf.generic import IndirectObject
-    pdf = PdfReader(stream, strict=True)
+    from pypdf.errors import PdfReadError
+    try:
+        pdf = PdfReader(stream, strict=True)
+    except PdfReadError as error:
+        raise ValueError("pdf_structure") from error
     if pdf.is_encrypted or not len(pdf.pages) or len(pdf.pages)>4000:
         raise ValueError("pdf_pages")
     blocked = {"/JS","/JavaScript","/Launch","/EmbeddedFiles","/EmbeddedFile","/RichMedia","/XFA","/AA",
                "/SubmitForm","/ImportData","/GoToR","/GoToE","/Movie","/Sound","/Rendition","/FileAttachment"}
+    specs, streams = manifest_files(pdf) if owner else (set(), set())
     stack,seen = [pdf.trailer],set()
     count = 0
     while stack:
@@ -79,17 +171,32 @@ def check_pdf(stream):
             seen.add(ident)
             stack.append(obj.get_object())
         elif isinstance(obj,dict):
-            if ("/EmbeddedFiles" in obj or "/EmbeddedFile" in obj or
-                    obj.get("/Type") == "/EmbeddedFile" or obj.get("/Subtype") == "/FileAttachment"):
+            forbidden = blocked.intersection(obj)
+            if "/EmbeddedFiles" in obj and specs:
+                tree = obj["/EmbeddedFiles"]
+                names = tree.get("/Names")
+                if names is None or "/Kids" in tree:
+                    raise ValueError("pdf_attachment")
+                pairs = names.get_object()
+                if not isinstance(pairs, list) or len(pairs) % 2 or any(
+                        id(ref.get_object()) not in specs for ref in pairs[1::2]):
+                    raise ValueError("pdf_attachment")
+                forbidden.discard("/EmbeddedFiles")
+            annotation = obj.get("/Subtype") == "/FileAttachment"
+            if ("/EmbeddedFiles" in forbidden or "/EmbeddedFile" in obj or
+                    ("/EF" in obj and id(obj) not in specs) or
+                    (obj.get("/Type") == "/EmbeddedFile" and id(obj) not in streams) or
+                    (annotation and ("/FS" not in obj or id(obj["/FS"]) not in specs))):
                 raise ValueError("pdf_attachment")
             if "/OpenAction" in obj:
                 # A local initial page/zoom is common. Continue walking all nested objects.
                 action = obj["/OpenAction"]
-                if not (isinstance(action, list) and len(action) >= 2 or
+                if not ((owner and isinstance(action, str) and action) or
+                        isinstance(action, list) and len(action) >= 2 or
                         isinstance(action, dict) and action.get("/S") == "/GoTo" and
                         "/D" in action and "/Next" not in action):
                     raise ValueError("pdf_active")
-            if blocked.intersection(obj) or str(obj.get("/S","")) in blocked or str(obj.get("/Subtype","")) in blocked:
+            if forbidden or str(obj.get("/S","")) in blocked or (not annotation and str(obj.get("/Subtype","")) in blocked):
                 raise ValueError("pdf_active")
             stack.extend(obj.values())
         elif isinstance(obj,list):
@@ -210,7 +317,7 @@ def check_video(container, first_bytes, total):
         raise ValueError("mp4_video")
 
 
-def scan(response, size, fmt, expected_parts, evidence=None):
+def scan(response, size, fmt, expected_parts, evidence=None, owner=False):
     sha = hashlib.sha256()
     legacy = hashlib.md5(usedforsecurity=False) if evidence is not None else None
     if fmt != "mp4" and size > MAX_OFFICE:
@@ -275,7 +382,7 @@ def scan(response, size, fmt, expected_parts, evidence=None):
             if fmt in {"docx","pptx"}:
                 check_office(temp,fmt)
             elif fmt=="pdf":
-                pdf = check_pdf(temp)
+                pdf = check_pdf(temp, owner)
             elif fmt in {"jpg","jpeg","png"}:
                 check_image(temp,fmt)
             else:
@@ -358,7 +465,7 @@ def handler(event, context):
             etag = data.headers.get("ETag", "")
             if not re.fullmatch(r'"[a-fA-F0-9-]+"', etag):
                 raise ValueError("missing_source_etag")
-            checksum=scan(data,task["size"],fmt,task["parts"], evidence if task.get("analyze") else None)
+            checksum=scan(data,task["size"],fmt,task["parts"], evidence if task.get("analyze") else None, owner=task.get("owner") is True)
         target="verified/"+checksum+"."+fmt
         copy=Request(BUCKET+target,method="PUT",headers={"Authorization":"Bearer "+token,
             "x-amz-copy-source":"/"+BUCKET_NAME+"/"+origin,"x-amz-copy-source-if-match":etag,
@@ -371,7 +478,9 @@ def handler(event, context):
         if evidence:
             result["evidence"] = evidence
     except HTTPError as error:
-        if error.code == 412:
+        if error.code == 404:
+            result = {"token": task["token"], "id": uid, "rejected": True, "reason": "source_missing"}
+        elif error.code == 412:
             result = {"token": task["token"], "id": uid, "rejected": True, "reason": "part_changed"}
         else:
             result = {"token": task["token"], "id": uid, "retry": True}
@@ -379,7 +488,7 @@ def handler(event, context):
         result = {"token": task["token"], "id": uid, "retry": True}
     except Exception as error:
         code = str(error) if isinstance(error, ValueError) else ""
-        reason = code if code in {"office_external", "office_active", "pdf_active", "pdf_attachment", "pdf_pages",
+        reason = code if code in {"office_external", "office_active", "pdf_active", "pdf_attachment", "pdf_structure", "pdf_pages",
                                   "office_size", "office_expansion", "pdf_complexity", "image_format",
                                   "part_changed", "short_file", "copy_failed", "missing_source_etag"} else "invalid_document"
         result = {"token": task["token"], "id": uid, "rejected": True, "reason": reason}

@@ -72,7 +72,7 @@ async function refresh() {
 
 async function adminApi(method,path,body) {
   const protectedWrite = method === "PUT" && (path.startsWith("/admin/v1/access/") || path.startsWith("/admin/v1/users/") ||
-    path.startsWith("/admin/v1/ai") || path === "/admin/v1/settings" || path === "/admin/v1/decks") ||
+    path.startsWith("/admin/v1/ai") || path === "/admin/v1/upload-limits" || path === "/admin/v1/settings" || path === "/admin/v1/decks") ||
     method === "POST" && ["/admin/v1/releases","/admin/v1/uploads/intake","/admin/v1/uploads/attach","/admin/v1/uploads/detach","/admin/v1/uploads/cover"].includes(path);
   if (!protectedWrite) return Account.api(method,path,body);
   const { token } = await Account.api("POST","/admin/v1/confirm",{method,target:path,payload:body});
@@ -380,8 +380,36 @@ function scheduleField(form, caption, original) {
   };
 }
 
+function uploadSettings(limits) {
+  const form = element("form");
+  const inputs = {};
+  form.append(element("h2","Загрузка материалов"),element("p","Для владельца разрешены метаданные C2PA в PDF. Проверка содержимого обязательна."));
+  for (const [key,label] of [["documentMiB","Документ или изображение, МиБ"],["videoMiB","Видео, МиБ"],["files","Файлов за выпуск"]]) {
+    const input = field(form,label + " (1–" + limits.maximum[key] + ")",element("input"));
+    Object.assign(input,{type:"number",required:true,min:1,max:limits.maximum[key],step:1,value:limits.value[key]});
+    inputs[key] = input;
+  }
+  const save = element("button","Сохранить лимиты загрузки");
+  const message = element("p");
+  message.setAttribute("role","status");
+  form.append(save,message);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    save.disabled = true;
+    const value = Object.fromEntries(Object.entries(inputs).map(([k,input]) => [k,input.valueAsNumber]));
+    try {
+      const result = await adminApi("PUT","/admin/v1/upload-limits",{value,revision:limits.revision});
+      limits.revision = result.revision;
+      message.textContent = "Лимиты сохранены.";
+    } catch (error) { message.textContent = failure(error); }
+    finally { save.disabled = false; }
+  };
+  workspace.append(form);
+}
+
 function platformSettings() {
   return panel("Настройки платформы", "settings", data => {
+    if (data.uploadLimits && adminRole === "owner") uploadSettings(data.uploadLimits);
     const form = element("form");
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const announcement = field(form, "Текст объявления", element("textarea"));

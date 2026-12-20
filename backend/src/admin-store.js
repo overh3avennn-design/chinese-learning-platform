@@ -96,15 +96,16 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
       return tx("recentUploads",RO,async s => {
         const [rows] = await run(s,`DECLARE $actor AS Utf8; DECLARE $now AS Utf8;
           SELECT id, JSON_VALUE(CAST(value AS Json),"$.state") AS state,
-            JSON_VALUE(CAST(value AS Json),"$.format") AS file_format,
+            JSON_VALUE(CAST(value AS Json),"$.format") AS fmt,
             JSON_VALUE(CAST(value AS Json),"$.size") AS size,
             JSON_VALUE(CAST(value AS Json),"$.expires") AS expires
           FROM admin_uploads WHERE JSON_VALUE(CAST(value AS Json),"$.actor")=$actor
-            AND JSON_VALUE(CAST(value AS Json),"$.expires")>$now
+            AND (JSON_VALUE(CAST(value AS Json),"$.expires")>$now OR
+                 JSON_VALUE(CAST(value AS Json),"$.state") IN ("rejected","scan_error"))
             AND JSON_VALUE(CAST(value AS Json),"$.state")!="receiving"
             AND id NOT IN (SELECT id FROM admin_drafts)
           ORDER BY expires DESC LIMIT 40;`,{$actor:V.utf8(actor),$now:V.utf8(String(now))});
-        return rows.map(({id,state,file_format,size})=>({id,state,format:file_format,size:Number(size)}));
+        return rows.map(({id,state,fmt,size})=>({id,state,format:fmt,size:Number(size)}));
       });
     },
     getUpload(id) {
