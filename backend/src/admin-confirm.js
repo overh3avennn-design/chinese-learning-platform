@@ -4,6 +4,7 @@ const {signToken,verifyToken} = require("./jwt");
 const {HttpError,badRequest} = require("./errors");
 
 function rolesFor(method,path) {
+  if (method === "PUT" && path === "/admin/v1/upload-limits") return ["owner"];
   if (method === "PUT" && /^\/admin\/v1\/users\/[a-f0-9-]+$/.test(path)) return ["owner"];
   if (method === "PUT" && (path === "/admin/v1/settings" || path === "/admin/v1/ai" ||
       path.startsWith("/admin/v1/ai/limits/") || path.startsWith("/admin/v1/access/"))) return ["owner","administrator"];

@@ -30,6 +30,7 @@ function intakePanel() {
 function intakeQueue(settings) {
   const account = Account.user()?.id;
   const owner = adminRole === "owner";
+  const limits = settings.limits || {documentMiB:256,videoMiB:1024,files:20};
   const items = [];
   const container = element("section");
   const list = element("div");
@@ -42,7 +43,9 @@ function intakeQueue(settings) {
   file.type = "file";
   file.multiple = true;
   file.accept = acceptedUploadTypes;
-  drop.append(element("p","PDF, DOCX, PPTX, MP4, JPG и PNG. До 20 материалов за один выпуск."));
+  drop.append(element("p","PDF, DOCX, PPTX, JPG и PNG до " + limits.documentMiB + " МиБ. MP4 до " + limits.videoMiB +
+    " МиБ. Файлов за выпуск — до " + limits.files + "."));
+  if (owner) drop.append(element("p","Режим владельца · PDF с метаданными C2PA поддерживаются."));
   const notice = element("p","Вложение по умолчанию закрыто. Название, описание и обложка опубликованной карточки видны в библиотеке.");
   const actions = element("div");
   actions.className = "quick-actions";
@@ -300,8 +303,10 @@ function intakeQueue(settings) {
       item.scanning = false;
       item.status.textContent = ({
         scanner_unavailable:"Хранилище временно недоступно. Повторите проверку.",
+        source_missing:"Срок хранения файла истёк. Загрузите файл заново.",
         pdf_attachment:"В PDF есть вложенные файлы. Экспортируйте копию без вложений и загрузите её заново.",
         pdf_active:"PDF содержит сценарии или активные действия. Загрузите копию без них.",
+        pdf_structure:"Не удалось разобрать структуру PDF. Экспортируйте документ в новый PDF и загрузите его заново.",
         pdf_pages:"PDF защищён паролем, пуст или содержит более 4000 страниц.",
         office_active:"Документ содержит макросы или встроенные объекты.",
         office_external:"В документе есть внешние подключения.",
@@ -341,6 +346,7 @@ function intakeQueue(settings) {
         if (!active()) return;
         item.state = "error";
         item.status.textContent = ({
+          upload_size_limit:"Размер превышает текущий лимит загрузки.",
           file_check_failed:"Содержимое не соответствует формату файла.",
           scanner_unconfigured:"Сканер пока не подключён.",
           scanner_dispatch_unconfirmed:"Не удалось подтвердить запуск сканера. Проверьте статус ещё раз."
@@ -357,8 +363,8 @@ function intakeQueue(settings) {
     let rejected = 0;
     for (const upload of files) {
       const format = upload.name.split(".").pop().toLowerCase();
-      const max = format === "mp4" ? 1024 ** 3 : 256 * 1024 ** 2;
-      if (items.length >= 20 || !acceptedUploadTypes.split(",").includes("." + format) || !upload.size || upload.size > max) {
+      const max = (format === "mp4" ? limits.videoMiB : limits.documentMiB) * 1024 ** 2;
+      if (items.length >= limits.files || !acceptedUploadTypes.split(",").includes("." + format) || !upload.size || upload.size > max) {
         rejected++;
         continue;
       }
@@ -503,8 +509,12 @@ function intakeQueue(settings) {
     const states = {verified:"Проверен",rejected:"Отклонён",scanning:"Проверяется",quarantined:"Ожидает проверки",scan_error:"Ошибка проверки"};
     for (const row of settings.recent) {
       const name = row.id.slice(0,8) + "." + row.format;
-      const resume = button("Продолжить",() => {
-        if (writing || items.length >= 20) return;
+      const resume = button(["rejected","scan_error"].includes(row.state) ? "Проверить заново" : "Продолжить",() => {
+        if (writing) return;
+        if (items.length >= limits.files || row.size > (row.format === "mp4" ? limits.videoMiB : limits.documentMiB)*1024**2) {
+          feedback.textContent = "Проверьте размер файла и число материалов в очереди. Лимиты доступны в настройках.";
+          return;
+        }
         resume.disabled = true;
         add([{name,size:row.size}],row);
       });
@@ -535,6 +545,8 @@ function materialLink(item) {
 }
 
 const releaseErrors = {
+  upload_count_limit:"Слишком много новых файлов для одного выпуска. Уменьшите подборку или измените лимит.",
+  upload_size_limit:"Размер файла превышает установленный лимит.",
   invalid_intake:"Проверьте файл и раздел карточки в библиотеке.",
   release_selection_changed:"Карточка изменилась. Откройте её в библиотеке, проверьте и сохраните заново.",
   release_changed:"Версия выпуска устарела. Обновите библиотеку и повторите публикацию.",

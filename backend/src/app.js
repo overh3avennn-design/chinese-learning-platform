@@ -36,6 +36,7 @@ const confirmation = require("./admin-confirm");
 const decks = require("./admin-decks");
 const ai = require("./admin-ai");
 const platform = require("./admin-settings");
+const uploadPolicy = require("./upload-policy");
 const audience = require("./audience");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
@@ -208,6 +209,10 @@ function createApp(options) {
         return decks.deckRoute(req, store, id, limits, Array.from(publishers), readJson);
       if (path === "/admin/v1/releases" && ["owner","publisher"].includes(role))
         return require("./admin-releases").releases(req,id,store,config,readJson);
+      if (path === "/admin/v1/upload-limits" && m === "PUT" && id === config.adminOwnerId)
+        return uploadPolicy.save(store,id,readJson(req));
+      if (path === "/admin/v1/settings" && m === "GET" && id === config.adminOwnerId)
+        return {...await platform.settingsAdmin(req,store,id,readJson),uploadLimits:await uploadPolicy.current(store)};
       if (path === "/admin/v1/settings" && ["owner","administrator"].includes(role))
         return platform.settingsAdmin(req, store, id, readJson);
       if (path === "/admin/v1/health" && m === "GET") return insights.health({ fetcher:options.healthFetch, store, deployedSha:config.deployedSha });
@@ -230,7 +235,7 @@ function createApp(options) {
         return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
-        return {...require("./admin-intake").options(config),recent:store.recentUploads ? await store.recentUploads(id,now()) : []};
+        return {...require("./admin-intake").options(config),limits:(await uploadPolicy.current(store)).value,recent:store.recentUploads ? await store.recentUploads(id,now()) : []};
       if (path.startsWith("/admin/v1/uploads/") && m === "POST" && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/uploads/analyze") return require("./admin-intake").analyze(readJson(req),id,store,config,now());
         if (path === "/admin/v1/uploads/intake") return require("./admin-intake").saveIntake(readJson(req),id,role,store,now());
@@ -239,7 +244,9 @@ function createApp(options) {
         if (path === "/admin/v1/uploads/cover") return require("./admin-files").setCover(readJson(req),id,store);
         if (path === "/admin/v1/uploads/detach") return require("./admin-files").detachFile(readJson(req),id,store);
         const storage = require("./upload-storage").createUploadStorage(config.uploadCredentials);
-        return require("./admin-uploads").uploads(path.split("/").pop(), readJson(req), id, store, storage, now());
+        const action = path.split("/").pop();
+        const limits = action === "start" ? (await uploadPolicy.current(store)).value : undefined;
+        return require("./admin-uploads").uploads(action,readJson(req),id,store,storage,now(),limits);
       }
       if (path.startsWith("/admin/v1/storage") && ["owner","editor"].includes(role)) {
         if (path === "/admin/v1/storage/buckets" && m === "GET") return require("./admin-buckets").bucketPage(req.query || {},config.inventoryCredentials);

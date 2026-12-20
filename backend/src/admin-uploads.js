@@ -2,6 +2,7 @@
 const { createHash } = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
 
+const policy = require("./upload-policy");
 const PART = 6 * 1024 * 1024;
 const BLOCK = 384 * 1024;
 const formats = new Set(["pdf","mp4","docx","pptx","jpg","jpeg","png"]);
@@ -17,7 +18,7 @@ function info(upload) {
   return { id: upload.id, state: upload.state, parts: upload.parts.map(p => p.sum), partSize: PART, blockSize: BLOCK, expires: upload.expires };
 }
 
-async function uploads(action, input, actor, store, s3, now) {
+async function uploads(action, input, actor, store, s3, now, limits = policy.maximum) {
   const { id } = input;
   if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) throw badRequest("invalid_upload_id");
   const dest = id + "/document";
@@ -26,8 +27,9 @@ async function uploads(action, input, actor, store, s3, now) {
   if (u && now >= u.expires) throw new HttpError(410, "upload_expired");
   if (action === "start") {
     const { size, format } = input;
-    const maximum = format === "mp4" ? 1024 ** 3 : 256 * 1024 ** 2;
+    const maximum = (format === "mp4" ? policy.maximum.videoMiB : policy.maximum.documentMiB) * 1024 ** 2;
     if (!formats.has(format) || !Number.isSafeInteger(size) || size <= 0 || size > maximum) throw badRequest("invalid_upload");
+    policy.checkSize(input,limits);
     if (u) {
       if (u.size !== size || u.format !== format) throw new HttpError(409, "upload_changed");
       return info(u);

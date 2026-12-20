@@ -491,3 +491,23 @@ test("platform settings pause deck writes and maintenance also pauses chat and r
   }
   assert.equal((await call("GET","/cards",undefined,token)).status,200);
 });
+
+test("upload limits require a confirmed owner session and reach intake",async()=>{
+  const config = {botToken:TOKEN,jwtSecret:crypto.randomBytes(48).toString("base64")};
+  const {call,tg,store} = setup({config});
+  const owner = (await tg(10)).data, other = (await tg(11)).data;
+  config.adminOwnerId = owner.user.id;
+  const target="/admin/v1/upload-limits",value={documentMiB:30,videoMiB:100,files:4};
+  const payload={revision:0,value};
+  store.getAccountState=async()=>({status:"active",role:"administrator"});
+  assert.equal((await call("PUT",target,payload)).status,401);
+  assert.equal((await call("PUT",target,payload,other.token)).status,403);
+  assert.equal((await call("PUT",target,payload,owner.token)).status,409);
+  const {data}=await call("POST","/admin/v1/confirm",{method:"PUT",target,payload},owner.token);
+  const values=new Map();
+  store.saveConfig=(key,v)=>{values.set(key,v);return {revision:1};};
+  store.getConfig=(key,v)=>({value:values.get(key)||v,revision:values.has(key)?1:0});
+  assert.equal((await call("PUT",target,{...payload,confirmation:data.token},owner.token)).status,200);
+  assert.deepEqual((await call("GET","/admin/v1/library/intake",{},owner.token)).data.limits,value);
+  assert.equal((await call("GET","/admin/v1/settings",{},other.token)).data.uploadLimits,undefined);
+});

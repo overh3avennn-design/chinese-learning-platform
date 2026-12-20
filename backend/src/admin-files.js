@@ -15,11 +15,12 @@ async function scanUpload(body, actor, store, config, now) {
   if (body.status === true) return {state:u.state === "scanning" ? "expired" : u.state,reason:u.reason};
   if (!["quarantined","scanning","rejected","scan_error"].includes(u.state)) throw new HttpError(409,"upload_not_complete");
   if (!config.invokeScanner) throw new HttpError(503,"scanner_unconfigured");
+  const owner = Boolean(config.adminOwnerId) && actor === config.adminOwnerId;
   const nonce = crypto.randomUUID();
   await store.saveUpload({...u,state:"scanning",nonce,started:now},u.revision);
   const ticket = signToken(u.id + "/" + nonce,scanKey(config.jwtSecret),{now,ttl:900});
   try {
-    await config.invokeScanner({id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),analyze:body.analyze === true,token:ticket.token},nonce);
+    await config.invokeScanner({owner,id:u.id,size:u.size,format:u.format,parts:u.parts.map(p=>p.sum),analyze:body.analyze === true,token:ticket.token},nonce);
   } catch {
     // An ambiguous network error can mean the scanner accepted the job. Keep its valid lease.
     throw new HttpError(503,"scanner_dispatch_unconfirmed");

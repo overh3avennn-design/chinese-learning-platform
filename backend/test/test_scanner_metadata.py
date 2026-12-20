@@ -61,6 +61,43 @@ class ScannerMetadataTest(unittest.TestCase):
             else:
                 self.examine(data.getvalue(), "pdf")
 
+    def test_c2pa_exception_is_narrow_and_still_scans_actions(self):
+        from pypdf import PdfWriter
+        from pypdf.generic import ArrayObject, NameObject
+
+        def box(kind, data):
+            return (len(data)+8).to_bytes(4, "big") + kind + data
+
+        def group(kind, data):
+            desc = kind + bytes.fromhex("00110010800000aa00389b71") + bytes([0])
+            return box(b"jumb", box(b"jumd", desc) + data)
+
+        claim = group(b"c2cl", box(b"cbor", bytes([160])))
+        signature = group(b"c2cs", box(b"cbor", bytes([128])))
+        manifest = group(b"c2pa", group(b"c2ma", claim + signature))
+
+        def document(content=manifest, active=False, extra=False):
+            writer = PdfWriter()
+            writer.add_blank_page(200, 200)
+            attachment = writer.add_attachment("manifest.c2pa", content)
+            attachment.subtype = NameObject("/application/c2pa")
+            attachment.associated_file_relationship = NameObject("/C2PA_Manifest")
+            writer.root_object[NameObject("/AF")] = ArrayObject([attachment.pdf_object.indirect_reference])
+            if active:
+                writer.add_js("void(0)")
+            if extra:
+                writer.add_attachment("second.txt", b"fixture")
+            output = io.BytesIO()
+            writer.write(output)
+            return io.BytesIO(output.getvalue())
+
+        scanner.check_pdf(document(), owner=True)
+        with self.assertRaises(ValueError):
+            scanner.check_pdf(document())
+        for data in [document(b"fake"), document(manifest+b"trailing"), document(active=True), document(extra=True)]:
+            with self.assertRaises(ValueError):
+                scanner.check_pdf(data, owner=True)
+
     def test_embedded_files_still_block_publication(self):
         from pypdf import PdfWriter
         writer = PdfWriter()
