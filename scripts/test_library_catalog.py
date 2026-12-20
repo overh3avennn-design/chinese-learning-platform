@@ -13,6 +13,21 @@ import resume
 
 
 class CatalogTests(unittest.TestCase):
+    def test_search_only_exposes_published_metadata_and_private_reference(self):
+        material = dict(id="fixture", title="如果……就", category="grammar", subcategory="grammar",
+                        description="", author=None, tags=["условие"], levels=["hsk-3"], standards=["3.0"],
+                        access="private", status="published", placements=[],
+                        files=[dict(id="exercise", format="pdf", path="library/private/lesson.pdf",
+                                    checksum={"value": "internal"})])
+        rows = pages.search_index([material, dict(material, status="archived"), dict(material, status="draft")])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["targets"], [{"ref": "fixture/exercise", "format": "pdf"}])
+        self.assertIn("lesson.pdf", rows[0]["terms"])
+        self.assertIn("условие", rows[0]["terms"])
+        self.assertIn("rúguǒjiù", rows[0]["terms"])
+        self.assertNotIn("library/private", str(rows))
+        self.assertNotIn("internal", str(rows))
+
     def test_file_appears_only_after_batch_verification(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

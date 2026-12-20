@@ -4,6 +4,7 @@ Run with --check to compare every generated output without writing files.
 content.json defines site navigation and level/section layout.
 """
 import library_catalog as catalog
+from library_search import search_index
 import csv
 import difflib
 import functools
@@ -60,6 +61,7 @@ MANUAL_PAGES = [
     "index.html",
     "library/index.html",
     "library/roadmap.html",
+    "library/search.html",
     "library/textbooks/index.html",
     "library/textbooks/practical-course.html",
     "library/textbooks/hanyu-jiaocheng.html",
@@ -1191,6 +1193,9 @@ def shared_chrome(block, path):
     """Compare shared markup while retaining each hand-written page's own additions."""
     if path in ("flashcards/index.html", "library/index.html"):
         block = re.sub(r"<style>.*?</style>", "", block, flags=re.S)
+    if path == "library/search.html":
+        block = block.replace('<link rel="stylesheet" href="../css/library-search.css">', "")
+        block = block.replace('<script src="../js/library-search.js"></script>', "")
     if path.startswith("support/"):
         block = re.sub(r'<meta name="description" content="[^"]*">', "", block)
     if path in ("assistant/index.html", "flashcards/index.html"):
@@ -1362,6 +1367,7 @@ def main(argv):
     outputs = manual_blocks(content)
     for path, data in catalog.projections(records()).items():
         outputs[path] = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    outputs["data/library-search.json"] = json.dumps(search_index(records()), ensure_ascii=False, indent=2) + "\n"
     if "--check-catalog" in argv:
         outputs.update(pages)
         stale = [p for p, text in outputs.items() if not os.path.isfile(os.path.join(BASE, p)) or read(p) != text]

@@ -69,6 +69,7 @@
       'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
   }
 
+  var ICON_SEARCH = svg(20, '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>');
   var ICON_TELEGRAM = svg(20, '<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/>');
   var ICON_ARROW = svg(18, '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>');
 
@@ -100,6 +101,9 @@
         '<span class="site-header__name">chineasy.</span>' +
       "</a>" +
       '<nav class="site-header__nav" aria-label="Основное меню">' + links + "</nav>" +
+      '<a class="site-header__icon site-header__search" href="' + prefix + 'library/search.html" aria-label="Поиск материалов">' +
+        ICON_SEARCH +
+      "</a>" +
       // Вход и меню аккаунта — js/account.js (пока API не настроено, ячейки нет).
       '<div class="site-header__account account" data-account hidden></div>' +
       '<a class="site-header__icon" href="' + TELEGRAM_URL + '" target="_blank" rel="noopener" aria-label="Написать в Telegram">' +
