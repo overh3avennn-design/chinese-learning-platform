@@ -161,7 +161,7 @@
           .catch(()=>{
             const notice = document.createElement("p");
             notice.setAttribute("role","alert");
-            notice.textContent = "Сбор отключён. Удаление прежней статистики не подтверждено. Обратитесь через раздел контактов.";
+            notice.textContent = "Расширенный сбор отключён. Удаление прежней статистики не подтверждено. Обратитесь через раздел контактов.";
             document.querySelector(".privacy-links")?.append(notice);
           });
       } catch {}

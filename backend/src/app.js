@@ -38,6 +38,7 @@ const ai = require("./admin-ai");
 const platform = require("./admin-settings");
 const uploadPolicy = require("./upload-policy");
 const audience = require("./audience");
+const { automated } = require("./event");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
 const { libraryFile, libraryDelivery } = require("./library");
@@ -166,7 +167,7 @@ function createApp(options) {
     }
     if (path === "/activity" || path === "/activity/basic") {
       if (req.headers.dnt === "1" || req.headers["sec-gpc"] === "1" ||
-          /bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
+          req.automated || automated(req.headers)) return {recorded:false};
       if (origins.size && !origins.has(req.headers.origin)) throw new HttpError(403,"origin_denied");
     }
     if (path === "/activity/basic" && m === "POST") {

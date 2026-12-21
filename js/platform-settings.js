@@ -7,7 +7,7 @@
       if (basic && !window.ChineasyAnalytics?.privacy()) {
         const description = document.querySelector(".privacy-banner p");
         if (description) description.prepend(daily ?
-          "Для подсчёта браузеров храним только дату. " : "Открытия и просмотры считаем без идентификаторов. ");
+          "Открытия считаем без идентификаторов. Для подсчёта браузеров за сутки храним только дату. " : "Открытия и просмотры считаем без идентификаторов. ");
       }
       const status = document.querySelector("[data-basic-status]");
       if (status && daily) status.textContent = "Включены общий счётчик и суточный подсчёт браузеров.";
