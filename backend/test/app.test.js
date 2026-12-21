@@ -467,6 +467,9 @@ test("analytics rejects delivery claims, excludes admin sessions and accepts onl
   assert.equal((await call("POST","/activity",draft,reader.token)).status,200);
   assert.equal(JSON.parse(saved.get(draft.event).data).entered,true);
   const bot = {update:100,serviceKey:config.telegramAnalyticsKey};
+  assert.equal((await call("POST","/internal/activity/telegram",bot)).data.recorded,false);
+  assert.equal(saved.size,1);
+  config.telegramAnalyticsApproved = true;
   assert.equal((await call("POST","/internal/activity/telegram",{...bot,serviceKey:"bad"})).status,403);
   await call("POST","/internal/activity/telegram",bot);
   await call("POST","/internal/activity/telegram",bot);
@@ -522,6 +525,8 @@ test("basic counters default off, accept only bounded aggregates without account
   for (const field of [{visitor:"x"},{section:"other"},{opening:1}])
     assert.equal((await call("POST",path,{...body,...field})).status,400);
   assert.equal((await call("POST",path,body,"token")).status,403);
+  assert.equal((await call("POST",path+"?visitor=extra",body)).status,400);
+  assert.equal((await call("POST",path," ".repeat(128)+JSON.stringify(body))).status,400);
   for (const headers of [{dnt:"1"},{"sec-gpc":"1"},{cookie:"x=y"},{origin:"https://other.example"}])
     await call("POST",path,body,null,{headers:{origin:ORIGIN,...headers}});
   assert.equal((await call("POST",path,body)).status,200);

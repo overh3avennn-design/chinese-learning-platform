@@ -151,6 +151,10 @@ async function test(browser,width) {
   await p.waitForTimeout(150);
   assert.deepEqual(events.at(-1).body,{section:"support",opening:true});
   assert.equal(events.length,n+1);
+  assert((await banner.textContent()).includes("без идентификаторов"));
+  assert.equal(await p.evaluate(()=>localStorage.getItem("chineasy-analytics-visitor")),null);
+  await p.evaluate(()=>dispatchEvent(new Event("pageshow")));
+  assert.equal(events.length,n+1);
   await p.click("[data-allow]");
   await p.waitForTimeout(150);
   assert.equal(events.length,n+2);

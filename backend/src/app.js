@@ -170,13 +170,15 @@ function createApp(options) {
     if (path === "/activity/basic" && m === "POST") {
       if (config.basicAnalytics !== true || req.headers.authorization || req.headers.cookie ||
           !origins.has(req.headers.origin)) throw new HttpError(403,"basic_disabled");
+      if (Object.keys(req.query || {}).length || Buffer.byteLength(req.body || "") > 128)
+        throw badRequest("invalid_counter");
       const body = readJson(req);
       if (Object.keys(body).length !== 2 || typeof body.section !== "string" ||
           !Object.hasOwn(audience.sections,body.section) || typeof body.opening !== "boolean") throw badRequest("invalid_counter");
       return store.incrementBasic(body.section, body.opening, now());
     }
     if (path === "/internal/activity/telegram" && m === "POST") {
-      if (config.basicAnalytics !== true) return {recorded:false};
+      if (config.telegramAnalyticsApproved !== true) return {recorded:false};
       const body = readJson(req);
       const event = audience.botEvent(body,body.serviceKey,config.telegramAnalyticsKey,config.jwtSecret);
       return store.recordActivity(event.id,event.kind,event.subject,event.data);
@@ -252,7 +254,7 @@ function createApp(options) {
         const current = now();
         const report = await store.audienceReport(audience.period(req.query || {},current),current);
         const basic = config.basicAnalytics === true ? await store.basicReport(report.range,current) : null;
-        return {...report,basic,telegramConfigured:Boolean(config.basicAnalytics && config.telegramAnalyticsKey)};
+        return {...report,basic,telegramConfigured:Boolean(config.telegramAnalyticsApproved && config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
         return {...require("./admin-intake").options(config),limits:(await uploadPolicy.current(store)).value,recent:store.recentUploads ? await store.recentUploads(id,now()) : []};
