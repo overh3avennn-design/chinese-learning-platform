@@ -18,20 +18,20 @@ test("Moscow calendar periods compare equivalent elapsed time", () => {
 
 test("consent, normalized paths and bounded attribution protect collected data", () => {
   const body = {event:randomUUID(),visitor:randomUUID(),visit:randomUUID(),kind:"page",page:"/dictionary/index.html",
-    consent:true,utmSource:"telegram",utmCampaign:"name@example.com",link:"tg-december"};
+    consent:true,consentAt:Date.now(),consentVersion:"2026-12-20",utmSource:"telegram",utmCampaign:"name@example.com",link:"tg-december"};
   assert.throws(()=>event({...body,consent:false},secret,false),{status:400});
   assert.throws(()=>event({...body,page:"/admin/"},secret,false),{status:400});
   const result = event(body,secret,true);
   assert.notEqual(result.subject,body.visitor);
   const meta = JSON.parse(result.data);
   assert.equal(meta.path,"/dictionary/");
-  assert.deepEqual(meta.campaign,["telegram","",""]);
-  assert.equal(meta.link,"tg-december");
+  assert.equal(meta.campaign,undefined);
+  assert.equal(meta.link,"");
   assert.equal(meta.entered,true);
 });
 
 test("guest and authenticated views in one browser share one visitor and one visit", () => {
-  const body = {consent:true,visitor:randomUUID(),visit:randomUUID(),page:"/flashcards/",source:"telegram",kind:"page"};
+  const body = {consent:true,consentAt:Date.now(),consentVersion:"2026-12-20",visitor:randomUUID(),visit:randomUUID(),page:"/flashcards/",source:"telegram",kind:"page"};
   function row(when,fields,entered=false) {
     const data = event({...body,...fields,event:randomUUID()},secret,entered);
     return {kind:data.kind,subject:data.subject,material:data.data,recorded:new Date(now-when).toISOString()};
@@ -51,4 +51,19 @@ test("guest and authenticated views in one browser share one visitor and one vis
   assert.equal(report.actions.cards,1);
   assert.equal(report.now,1);
   assert.equal(report.previous.visitors,null);
+});
+
+test("version and expiry are checked, aggregates do not double count",()=>{
+  const body = {consent:true,consentVersion:"2026-12-20",consentAt:now,visitor:randomUUID(),
+    event:randomUUID(),visit:randomUUID(),kind:"page",page:"/",opening:true};
+  for (const change of [{consentVersion:"old"},{consentAt:now-367*DAY},{consentAt:now+DAY}])
+    assert.throws(()=>event({...body,...change},secret,false,now),{status:400});
+  const data = JSON.parse(event(body,secret,false,now).data);
+  assert.equal(data.consentAt,now);
+  assert.equal(data.opening,true);
+  const basic = require("../src/audience").summarizeBasic(["home","library"].map(section=>({
+    material:JSON.stringify({day:"2026-12-20",section,views:3,openings:1})})));
+  assert.equal(basic.views,6);
+  assert.equal(basic.series[0].openings,2);
+  assert.equal(basic.sections.length,2);
 });

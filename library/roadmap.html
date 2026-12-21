@@ -4,22 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Путь обучения — chineasy</title>
-  <meta name="theme-color" content="#D6DBE6">
+  <meta name="theme-color" content="#181817">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="../favicon-192.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/theme.css">
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../components/site-header/header.css">
-</head>
-<body>
-  <script src="../components/site-header/header.js"></script>
-
   <style>
+html,body{margin:0;padding:0;background:#181817;overflow:hidden}
 #roadmap * {all:revert}
 #roadmap a {cursor:pointer}
 #roadmap *{box-sizing:border-box}
@@ -38,7 +29,7 @@
 #roadmap input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 #roadmap input:focus-visible+label, #roadmap .scale:focus-visible~header .tools, #roadmap a:focus-visible{outline:2px solid #efcf9a;outline-offset:3px}
 #roadmap .view{overflow:auto;flex:1;min-height:0}
-#roadmap{display:flex;flex-direction:column;height:90vh;height:90dvh}
+#roadmap{display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #roadmap main{width:100%;max-width:1380px;margin:auto;--gap:clamp(16px,5vw,72px);--turn:clamp(12px,3.6vw,46px);--height:clamp(96px,14vw,164px);--space:clamp(40px,6vw,84px);padding:clamp(32px,5vw,70px) calc(var(--turn) + 6px) 40px;text-align:center}
 #roadmap h1{font:700 clamp(21px,4.4vw,46px)/1.2 var(--mono);letter-spacing:-.04em;margin:8px auto 12px}
 #roadmap .intro{color:#c0bfb6;font-size:clamp(13px,1.5vw,16px);margin:0 auto 36px}
@@ -110,6 +101,8 @@
 
 
   </style>
+</head>
+<body>
   <div id="roadmap">
 <input class="scale" type="radio" name="zoom" id="z75" aria-label="75%" ><input class="scale" type="radio" name="zoom" id="z100" aria-label="100%" checked><input class="scale" type="radio" name="zoom" id="z125" aria-label="125%" ><input class="scale" type="radio" name="zoom" id="z150" aria-label="150%" ><input class="scale" type="radio" name="zoom" id="z200" aria-label="200%" ><header><a href="index.html" style="display:inline-block;font-size:14px">← Библиотека</a><div class="tools"><div class="size s75"><span aria-hidden="true" style="opacity:.35">−</span><span>75%</span><label for="z100">+</label></div><div class="size s100"><label for="z75">−</label><span>100%</span><label for="z125">+</label></div><div class="size s125"><label for="z100">−</label><span>125%</span><label for="z150">+</label></div><div class="size s150"><label for="z125">−</label><span>150%</span><label for="z200">+</label></div><div class="size s200"><label for="z150">−</label><span>200%</span><span aria-hidden="true" style="opacity:.35">+</span></div><label class="fit" for="z100">Вся карта</label></div></header><div class="view"><main><div class="brand">CHINEASY · HSK 3.0</div><h1>Путь изучения китайского</h1><p class="intro">Нажми на этап, чтобы увидеть подробности</p>
 <section class="row turn">
@@ -134,21 +127,5 @@
 <input type="checkbox" id="open-finish" aria-controls="finish"><label class="card  goal" style="--col:3;--c:#d9ba84" for="open-finish"><strong>Свободное<br> владение</strong><span class="cue"><span class="more">Подробнее</span><span class="less">Свернуть</span></span></label>
 <article class="panel" id="finish" style="--c:#d9ba84"><h2>Свободное владение · Цель обучения</h2><div class="bodytext"><p>Ты используешь китайский как рабочий язык: общаешься спонтанно, понимаешь сложную речь, читаешь и пишешь в разных стилях, обсуждаешь профессиональные темы. HSK 7–9 — высшая экзаменационная ступень, но не предел владения языком.</p><p class="finish-note">Уровень 7, 8 или 9 определяется по результату единого экзамена (аудирование, чтение, письмо, устная речь и перевод). Продолжай практику, даже если сертификат уже получен.</p></div><label class="close" for="open-finish">Свернуть ↑</label></article></section><div class="source"><a href="https://www.chinesetest.cn/syllabus">Официальная программа HSK 3.0 ↗</a></div></main></div>
   </div>
-
-  <footer class="site-footer">
-    <div class="site-footer__brand">
-      <a class="site-footer__logo" href="../index.html"><span class="seal seal--sm" lang="zh-CN" aria-hidden="true">中</span>chineasy.</a>
-      <small>образовательная платформа · V2</small>
-    </div>
-    <div>
-      <small><a href="../support/contacts.html">контакты</a></small>
-      <span>Telegram: <a href="https://t.me/easily_chinesly" target="_blank" rel="noopener">@easily_chinesly</a></span>
-    </div>
-    <div>
-      <small>платформа</small>
-      <span>Есть пожелания к платформе — пишите в Telegram.</span>
-    </div>
-  </footer>
-  <script src="../js/main.js"></script>
 </body>
 </html>

@@ -67,7 +67,7 @@ function client(initialUser, histories, disk = storage()) {
     }
   };
   const window = new Node();
-  Object.assign(window, { Account: account, sessionStorage: storage(), crypto: webcrypto, confirm: () => true,
+  Object.assign(window, { ChineasyPermissions: { request: () => true }, Account: account, sessionStorage: storage(), crypto: webcrypto, confirm: () => true,
     scrollTo() {}, AI: { text: s => s, markdown: s => s, ask: async () => ({ text: "Ответ" }) } });
   vm.runInNewContext(clientSource, { window, localStorage: disk, document: { addEventListener() {}, querySelector: () => root,
     createElement: () => new Node(), documentElement: {} }, Option: class {} });
@@ -182,4 +182,15 @@ test("помощник: при переключении на аккаунт с �
   assert.deepEqual(list.children.map(row => row.textContent), ["Вопрос Алисы"]);
   assert.equal(histories.get("alice").messages.length, 2);
   assert.equal(histories.get("bob").messages.length, 2);
+});
+
+test("помощник не записывает вопрос при отказе от передачи", async () => {
+  const histories = new Map();
+  const tab = client("alice", histories);
+  await settle();
+  tab.window.ChineasyPermissions.request = () => false;
+  tab.ask("Только черновик");
+  await settle();
+  assert.equal(tab.control("input").value, "Только черновик");
+  assert.equal(histories.size, 0);
 });

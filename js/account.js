@@ -4,7 +4,7 @@
    входа сайт работает как раньше — всё хранится в браузере. После входа
    карточки синхронизирует js/cloud-sync.js.
 
-   - Внутри Telegram (Mini App) вход сам: данные запуска Telegram.WebApp.initData
+   - Внутри Telegram (Mini App) продление сессии автоматически: данные запуска Telegram.WebApp.initData
      проверяет сервер (backend/src/telegram.js).
    - На сайте — кнопки «Telegram» (Login Widget) и «Google» (Google Identity
      Services) в меню «войти».
@@ -31,6 +31,7 @@
   function readSession() {
     try {
       var s = JSON.parse(window.localStorage.getItem(KEY) || "null");
+      if (s && s.expiresAt <= Date.now()) window.localStorage.removeItem(KEY);
       if (s && typeof s.token === "string" && s.user && s.expiresAt > Date.now()) return s;
     } catch (e) {}
     return null;
@@ -96,6 +97,8 @@
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
       body: JSON.stringify(payload),
       keepalive: !!opts.keepalive,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       cache: "no-store"
     };
     // Сорвалось соединение или сервер ответил ошибкой 5xx — ещё две попытки
@@ -214,7 +217,7 @@
   }
 
   // ------------------------------------------------------------ меню
-  var root = window.SITE_ROOT || "";
+  var root = window.SITE_ROOT ?? (document.querySelector(".admin-header") ? "../" : "");
   var slot = null;
   var button = null;
   var panel = null;
@@ -263,29 +266,33 @@
   }
 
   function legal() {
-    return el("p", { "class": "account__legal" }, [
-      "Входя, вы соглашаетесь с ",
-      el("a", { href: root + "support/terms.html", text: "условиями" }),
-      " и ",
-      el("a", { href: root + "support/privacy.html", text: "политикой конфиденциальности" }),
-      "."
-    ]);
+    var nav = el("nav", {"class":"account__legal", "aria-label":"Документы"});
+    [["terms","Условия использования"],["privacy","Политика конфиденциальности"],
+     ["cookies","Cookies"],["consent","Согласие на обработку данных"]].forEach(function (item) {
+      nav.appendChild(el("a",{href:root+"support/"+item[0]+".html",text:item[1]}));
+    });
+    return nav;
+  }
+
+  // Виджеты провайдеров загружаются только после явного выбора.
+  function providerButton(provider, mode) {
+    var name = provider === "google" ? "Google" : "Telegram";
+    var choice = el("button", {type:"button", "class":"account__action", text:"Продолжить через " + name});
+    choice.onclick = function () {
+      var target = el("div", {"class":"account__provider account__provider--"+provider});
+      choice.replaceWith(target);
+      if (provider === "google") mountGoogleButton(target,mode);
+      else mountTelegramWidget(target,mode);
+    };
+    return choice;
   }
 
   // Кнопки входа. mode — "login" или "link"; only — "telegram"/"google"
   // (для привязки нужен только недостающий вход).
   function providers(mode, only) {
     var box = el("div", { "class": "account__providers" });
-    if (!only || only === "telegram") {
-      var tg = el("div", { "class": "account__provider account__provider--telegram" });
-      box.appendChild(tg);
-      mountTelegramWidget(tg, mode);
-    }
-    if (!only || only === "google") {
-      var g = el("div", { "class": "account__provider account__provider--google" });
-      box.appendChild(g);
-      mountGoogleButton(g, mode);
-    }
+    if (!only || only === "telegram") box.appendChild(providerButton("telegram",mode));
+    if (!only || only === "google") box.appendChild(providerButton("google",mode));
     return box;
   }
 
@@ -308,19 +315,20 @@
     var user = session && session.user;
     if (!user) {
       nodes.push(el("p", { "class": "account__title", text: "вход" }));
+      nodes.push(el("p",{"class":"account__text"},["Вход означает принятие ",
+        el("a",{href:root+"support/terms.html",text:"условий использования"}),". Аналитика добровольна."]));
       if (isMiniApp()) {
         if (miniAppState === "pending") {
           nodes.push(el("p", { "class": "account__text", text: "Входим через Telegram…" }));
         } else {
-          nodes.push(el("p", { "class": "account__text", text: "Не получилось войти через Telegram." }));
-          var retry = el("button", { type: "button", "class": "account__action", text: "попробовать ещё раз" });
+          if (miniAppState==="failed") nodes.push(el("p", { "class": "account__text", text: "Не получилось войти через Telegram." }));
+          var retry = el("button", { type: "button", "class": "account__action", text: "Войти через Telegram" });
           retry.addEventListener("click", function () { miniAppLogin(true); });
           nodes.push(retry);
         }
       } else {
         nodes.push(el("p", { "class": "account__text", text: "Войдите, чтобы свои колоды и прогресс были на всех устройствах — в браузере и в Telegram." }));
         nodes.push(providers("login"));
-        nodes.push(legal());
       }
     } else {
       var ways = [user.telegram ? "Telegram" : "", user.google ? "Google" : ""].filter(Boolean).join(" · ");
@@ -346,15 +354,17 @@
       out.addEventListener("click", logout);
       nodes.push(out);
     }
-    if (window.ChineasyAnalytics && !window.ChineasyAnalytics.privacy()) {
+    nodes.push(legal());
+    if (window.ChineasyAnalytics) {
       var analytics = window.ChineasyAnalytics;
       var consent = el("label", {"class":"account__text"});
-      var check = el("input",{type:"checkbox"});
+      var check = el("input",{type:"checkbox","data-analytics-choice":""});
+      check.disabled = analytics.privacy();
       check.checked = analytics.enabled();
-      check.addEventListener("change",function () { analytics.setConsent(check.checked); });
+      check.addEventListener("change",function () { analytics.setConsent(check.checked); check.checked = analytics.enabled(); });
       consent.append(check,document.createTextNode(" Делиться статистикой посещений"));
       nodes.push(consent);
-      nodes.push(el("p",{"class":"account__text account__text--muted",text:"Случайный ключ браузера помогает считать посещения. Сбор можно отключить здесь."}));
+      nodes.push(el("p",{"class":"account__text account__text--muted",text:analytics.privacy() ? "Сбор отключён сигналом браузера." : "По отдельному согласию на аналитику. Снимите отметку для отзыва."}));
     }
     if (errorText) nodes.push(el("p", { "class": "account__error", role: "alert", text: errorText }));
     return nodes;
@@ -537,7 +547,7 @@
       });
     }
     render();
-    miniAppLogin(false);
+    if (session) miniAppLogin(false);
     refreshPublisher();
   }
 

@@ -59,7 +59,7 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const allowed = allowedOrigins(env).includes(origin);
     const cors = allowed ? { "Access-Control-Allow-Origin": origin } : {};
-    const log = { task: null, origin: origin || null, ray: request.headers.get("cf-ray") };
+    const log = { task: null };
 
     let reservation;
     try {

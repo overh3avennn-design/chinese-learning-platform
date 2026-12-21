@@ -150,19 +150,38 @@ function createApp(options) {
     if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
     if (path === "/platform/settings" && m === "GET") {
       const current = await store.getConfig("platform", platform.defaults);
-      return platform.projection(current.value, now());
+      return {...platform.projection(current.value, now()),basicAnalytics:config.basicAnalytics === true};
     }
     if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
       const { value } = await store.getConfig("platform", platform.defaults);
       if (value.maintenance || (path === "/cards" && !value.submissions)) throw new HttpError(503, "maintenance");
     }
+    if (path === "/privacy/withdraw" && m === "POST") {
+      if (!origins.has(req.headers.origin) || req.headers.authorization) throw new HttpError(403,"origin_denied");
+      const subject = audience.visitorSubject(readJson(req).visitor,config.jwtSecret);
+      await store.eraseAudience(subject);
+      return {erased:true};
+    }
+    if (path === "/activity" || path === "/activity/basic") {
+      if (req.headers.dnt === "1" || req.headers["sec-gpc"] === "1" ||
+          /bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
+      if (origins.size && !origins.has(req.headers.origin)) throw new HttpError(403,"origin_denied");
+    }
+    if (path === "/activity/basic" && m === "POST") {
+      if (config.basicAnalytics !== true || req.headers.authorization || req.headers.cookie ||
+          !origins.has(req.headers.origin)) throw new HttpError(403,"basic_disabled");
+      const body = readJson(req);
+      if (Object.keys(body).length !== 2 || typeof body.section !== "string" ||
+          !Object.hasOwn(audience.sections,body.section) || typeof body.opening !== "boolean") throw badRequest("invalid_counter");
+      return store.incrementBasic(body.section, body.opening, now());
+    }
     if (path === "/internal/activity/telegram" && m === "POST") {
+      if (config.basicAnalytics !== true) return {recorded:false};
       const body = readJson(req);
       const event = audience.botEvent(body,body.serviceKey,config.telegramAnalyticsKey,config.jwtSecret);
       return store.recordActivity(event.id,event.kind,event.subject,event.data);
     }
     if (path === "/activity" && m === "POST") {
-      if (/bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
       let entered = false;
       if (req.headers.authorization) {
         const id = authUserId(req);
@@ -173,7 +192,7 @@ function createApp(options) {
       }
       const body = readJson(req);
       if (body.kind === "delivery") throw badRequest("invalid_event");
-      const event = audience.event(body,config.jwtSecret,entered);
+      const event = audience.event(body,config.jwtSecret,entered,now());
       return store.recordActivity(event.id,event.kind,event.subject,event.data);
     }
     if (path.startsWith("/admin/v1/")) {
@@ -232,7 +251,8 @@ function createApp(options) {
       if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
         const current = now();
         const report = await store.audienceReport(audience.period(req.query || {},current),current);
-        return {...report,telegramConfigured:Boolean(config.telegramAnalyticsKey)};
+        const basic = config.basicAnalytics === true ? await store.basicReport(report.range,current) : null;
+        return {...report,basic,telegramConfigured:Boolean(config.basicAnalytics && config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
         return {...require("./admin-intake").options(config),limits:(await uploadPolicy.current(store)).value,recent:store.recentUploads ? await store.recentUploads(id,now()) : []};
@@ -293,11 +313,11 @@ function createApp(options) {
       const signed = libraryFile(file[1],user.id,body.download === true,config.library || {},grant?.allowed);
       if (body.download !== true || body.relay !== true) return signed;
       const result = await libraryDelivery(file[1],signed,options.libraryFetch);
-      if (result.data && body.analytics && user.id !== config.adminOwnerId) {
+      if (result.data && req.headers.dnt !== "1" && req.headers["sec-gpc"] !== "1" && body.analytics && user.id !== config.adminOwnerId) {
         try {
           const state = await store.getAccountState(user.id);
           if (state.role === "member") {
-            const event = audience.event({...body.analytics,kind:"delivery",material:file[1].split("/")[0]},config.jwtSecret,true);
+            const event = audience.event({...body.analytics,kind:"delivery",material:file[1].split("/")[0]},config.jwtSecret,true,now());
             await store.recordActivity(event.id,event.kind,event.subject,event.data);
           }
         } catch { /* Analytics must not prevent delivery. */ }
@@ -346,7 +366,8 @@ function createApp(options) {
     const origin = req.headers.origin || "";
     if (req.method === "OPTIONS") return { status: 204, headers: cors(origin), body: "" };
     try {
-      limit("ip:" + req.ip, rates.ip);
+      if (req.path === "/activity/basic") limit("basic-global",rates.ip * 10);
+      else limit("ip:" + req.ip, rates.ip);
       const data = await route(req);
       return json(200, data, origin);
     } catch (err) {

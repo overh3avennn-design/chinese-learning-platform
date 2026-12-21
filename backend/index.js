@@ -68,6 +68,7 @@ const config = {
       });
       if (result.status !== 202) throw new Error("scan dispatch failed");
     } : null,
+    basicAnalytics: process.env.BASIC_ANALYTICS_APPROVED === "true",
     deployedSha: process.env.DEPLOYED_SHA,
     enablePromotion: process.env.APPROVED_PAGES_RELEASES === "true",
     adminOwnerId: process.env.ADMIN_OWNER_ID,

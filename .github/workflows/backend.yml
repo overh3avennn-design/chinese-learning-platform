@@ -157,6 +157,7 @@ jobs:
           INVENTORY_SECRET_KEY: ${{ secrets.INVENTORY_SECRET_KEY }}
           UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
           UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
+          BASIC_ANALYTICS_APPROVED: ${{ vars.BASIC_ANALYTICS_APPROVED }}
           APPROVED_PAGES_RELEASES: ${{ vars.APPROVED_PAGES_RELEASES }}
           RELEASE_APP: ${{ secrets.RELEASE_APP }}
           SCANNER_FUNCTION_ID: ${{ vars.SCANNER_FUNCTION_ID }}
@@ -199,6 +200,7 @@ jobs:
             [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
           fi
+          [[ "$BASIC_ANALYTICS_APPROVED" != true ]] || ENV_VARS="$ENV_VARS,BASIC_ANALYTICS_APPROVED=true"
           [[ "$APPROVED_PAGES_RELEASES" != true ]] || ENV_VARS="$ENV_VARS,APPROVED_PAGES_RELEASES=true"
           if [ -n "$PUBLISHERS" ]; then
             ENV_VARS="$ENV_VARS,PUBLISHER_TELEGRAM_IDS=$PUBLISHERS"
@@ -297,12 +299,6 @@ jobs:
           export FUNCTION_URL="https://functions.yandexcloud.net/$FUNCTION_ID"
           echo "FUNCTION_URL=$FUNCTION_URL" >> "$GITHUB_ENV"
           node scripts/smoke.js
-
-      - name: Логи функции (при ошибке)
-        if: failure() && env.FUNCTION_ID != ''
-        run: |
-          sleep 15   # логи доходят с задержкой
-          yc logging read --group-name "$FUNCTION_NAME" --since 20m --limit 120 || true
 
       - name: Итог
         if: success()

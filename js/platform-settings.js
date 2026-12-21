@@ -1,6 +1,7 @@
 (function () {
   if (!window.Account) return;
-  Account.api("GET", "/platform/settings", {}).then(function (value) {
+  Account.api("GET", "/platform/settings", {}, {token:null}).then(function (value) {
+    if (value.basicAnalytics === true) window.ChineasyAnalytics?.basic();
     if (!value.announcement && !value.maintenance) return;
     const message = document.createElement("aside");
     message.setAttribute("role", "status");

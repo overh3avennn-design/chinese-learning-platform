@@ -145,6 +145,7 @@
   }
 
   function open() {
+    if (!window.ChineasyPermissions?.request("ink")) return;
     if (!pad) build();
     pad.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
@@ -298,7 +299,9 @@
         s.map(function (p) { return p[2]; })
       ];
     });
+    if (!window.ChineasyPermissions?.granted("ink")) { clearTimeout(timer); close(); return; }
     fetch(API, {
+      referrerPolicy: "no-referrer",
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "omit",

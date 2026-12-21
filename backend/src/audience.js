@@ -17,7 +17,23 @@ const indexPath = require("node:path").join(__dirname,"analytics-pages.json");
 const hasPageIndex = require("node:fs").existsSync(indexPath);
 const pages = hasPageIndex ? {...require(indexPath),...sectionLabels} : sectionLabels;
 const eventKinds = new Set(["page","presence","open_file","download_click","delivery","dictionary","cards","ai"]);
-const safeToken = value => typeof value === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(value) ? value : "";
+const sections = {home:"Главная",library:"Библиотека",dictionary:"Словарь",flashcards:"Карточки",assistant:"ИИ-помощник",support:"Поддержка"};
+function summarizeBasic(rows) {
+  const days = new Map(), totals = new Map();
+  let openings = 0, views = 0;
+  for (const {material} of rows) {
+    const row = JSON.parse(material);
+    const bucket = days.get(row.day) || {day:row.day,openings:0,views:0};
+    bucket.views += row.views;
+    bucket.openings += row.openings;
+    days.set(row.day,bucket);
+    views += row.views;
+    openings += row.openings;
+    const label = sections[row.section];
+    totals.set(label,(totals.get(label)||0)+row.views);
+  }
+  return {openings,views,sections:ranked(totals),series:[...days.values()].sort((a,b)=>a.day.localeCompare(b.day))};
+}
 const pseudonym = (key,type,value) => createHmac("sha256",key).update(type+":"+value).digest("hex");
 const day = time => new Date(time + MOSCOW).toISOString().slice(0,10);
 
@@ -51,19 +67,29 @@ function pagePath(input) {
   const path = input.replace(/index\.html$/,"").replace(/\/{2,}/g,"/");
   return Object.hasOwn(pages,path) || !hasPageIndex && /^\/library\/(?:[a-z0-9-]+\/)*(?:[a-z0-9-]+\.html)?$/.test(path) ? path : "";
 }
-function event(body, secret, entered) {
-  if (body.consent !== true || !UUID.test(body.event || "") || !UUID.test(body.visitor || "") ||
-      !UUID.test(body.visit || "") || !eventKinds.has(body.kind)) throw badRequest("invalid_event");
+function visitorSubject(visitor,secret) {
+  if (typeof visitor !== "string" || !UUID.test(visitor)) throw badRequest("invalid_visitor");
+  return pseudonym(secret,"visitor",visitor);
+}
+function event(body, secret, entered, now = Date.now()) {
+  if (!Number.isSafeInteger(body.consentAt)) throw badRequest("invalid_consent");
+  const until = new Date(body.consentAt);
+  until.setUTCFullYear(until.getUTCFullYear()+1);
+  if (until.getUTCMonth() !== new Date(body.consentAt).getUTCMonth()) until.setUTCDate(0);
+  if (body.consentVersion !== "2026-12-20" ||
+      body.consentAt > now+300000 || !(+until > now)) throw badRequest("invalid_consent");
+  if (body.consent !== true || ![body.event,body.visitor,body.visit].every(value=>typeof value==="string" && UUID.test(value)) || !eventKinds.has(body.kind)) throw badRequest("invalid_event");
   const path = pagePath(body.page);
   if (!path) throw badRequest("invalid_event");
   const source = sources.includes(body.source) ? body.source : "unknown";
   const media = ["open_file","download_click","delivery"].includes(body.kind);
   const material = media ? (materials.has(body.material) ? body.material : materialForLink(body.href)) : "";
   if (media && !material) throw badRequest("invalid_material");
-  const campaign = [body.utmSource,body.utmMedium,body.utmCampaign].map(safeToken);
-  return {id:body.event,kind:"aud_" + body.kind,subject:pseudonym(secret,"visitor",body.visitor),
+
+  return {id:body.event,kind:"aud_" + body.kind,subject:visitorSubject(body.visitor,secret),
     data:JSON.stringify({visit:pseudonym(secret,"visit",body.visitor+":"+body.visit),entered,path,material,
-      source,miniapp:body.miniapp===true,campaign,link:safeToken(body.link),
+      source,miniapp:body.miniapp===true,link:body.link==="telegram-bot" ? "telegram-bot" : "",
+      consentVersion:body.consentVersion,consentAt:body.consentAt,opening:body.kind==="page" && body.opening===true,
       first:body.newVisitor===true})};
 }
 function botEvent(body, provided, secret, hashKey) {
@@ -95,8 +121,9 @@ function aggregate(rows, range, counts, now, firstObservation) {
   const previous = all.filter(r=>range.previousStart!==null && r.time>=range.previousStart && r.time<range.previousEnd);
   const measured = current.filter(r=>r.subject);
   const currentPages = measured.filter(r=>r.kind==="aud_page");
+  const sectionCounts = new Map();
   const currentVisits = new Map(), profiles = new Map(), durations = new Map(), earliestVisit = new Map(), byDay = new Map();
-  const sourceCounts = new Map(), campaignCounts = new Map(), linkCounts = new Map(), pageCounts = new Map(), materialCounts = new Map(), actions = new Map();
+  const sourceCounts = new Map(), linkCounts = new Map(), pageCounts = new Map(), materialCounts = new Map(), actions = new Map();
   for (const row of all) if (row.visit && !earliestVisit.has(row.visit)) earliestVisit.set(row.visit,row);
   for (const row of measured) {
     const profile = profiles.get(row.subject) || {entered:false,first:false};
@@ -116,15 +143,15 @@ function aggregate(rows, range, counts, now, firstObservation) {
     bucket.visits.add(row.visit);
     if (row.kind==="aud_page") {
       bucket.views++;
+      tally(sectionCounts,sections[row.path.split("/")[1] || "home"]);
       tally(pageCounts,pages[row.path] || row.path);
     }
-    tally(materialCounts,row.material);
+    if (row.kind !== "aud_delivery") tally(materialCounts,row.material);
     tally(actions,row.kind.replace("aud_",""));
   }
   for (const row of currentVisits.values()) {
     tally(sourceCounts,row.source);
-    if (row.campaign?.some(Boolean)) tally(campaignCounts,row.campaign.filter(Boolean).join(" / "));
-    tally(linkCounts,row.link);
+    if (row.link === "telegram-bot") tally(linkCounts,row.link);
   }
   const visitors = profiles.size;
   const entered = [...profiles.values()].filter(p=>p.entered).length;
@@ -140,17 +167,18 @@ function aggregate(rows, range, counts, now, firstObservation) {
     range.previousStart>=now-90*DAY;
   return {range,started:firstObservation || null,available,partial:available && range.start!==0 && range.start<start,
     now:unique(all.filter(r=>r.time>=now-300000 && r.time<=now),"subject"),
+    openings:currentPages.filter(row=>row.opening).length,sections:ranked(sectionCounts),
     totals:{visitors,visits:currentVisits.size,views:currentPages.length,registrations:counts.registrations},
     previous:{visitors:comparable ? unique(previous,"subject") : null,visits:comparable ? unique(previous,"visit") : null,
       views:comparable ? previous.filter(r=>r.kind==="aud_page").length : null,registrations:counts.previous},
     series,audience:{guests:visitors-entered,entered,fresh,returning:visitors-fresh,
       day:measuredWindow(DAY),week:measuredWindow(7*DAY),month:measuredWindow(30*DAY),
       average:durations.size ? Math.round([...durations.values()].reduce((sum,s)=>sum+(s.end-s.start)/1000,0)/durations.size) : null},
-    sources:sources.map(key=>({key,total:sourceCounts.get(key)||0})),campaigns:ranked(campaignCounts),links:ranked(linkCounts),
+    sources:sources.map(key=>({key,total:sourceCounts.get(key)||0})),links:ranked(linkCounts),
     telegram:{starts:current.filter(r=>r.kind==="aud_bot").length,opens:[...currentVisits.values()].filter(r=>r.miniapp).length,
       links:[...currentVisits.values()].filter(r=>r.source==="telegram" || r.campaign?.[0]==="telegram" || r.link==="telegram-bot").length,
       visitors:unique(measured.filter(r=>r.miniapp),"subject")},
     pages:ranked(pageCounts),materials:ranked(materialCounts,materials),actions:Object.fromEntries(actions)};
 }
 
-module.exports = { event, botEvent, period, aggregate, pagePath, DAY };
+module.exports = { visitorSubject, day, sections, summarizeBasic, event, botEvent, period, aggregate, pagePath, DAY };

@@ -33,7 +33,7 @@ function filterDecks(data, hidden) {
   const kept = new Set(decks.map(d => d.id));
   const folders = data.folders.map(f => ({ ...f, decks: f.decks.filter(id => kept.has(id)) })).filter(f => f.decks.length);
   const out = { decks, folders };
-  if (data.catalog) out.catalog = data.catalog.filter(d => !excluded.has(d.moderationKey));
+  if (data.catalog) out.catalog = data.catalog.filter(d => !excluded.has(d.moderationKey)).map(({author, ...deck}) => deck);
   return out;
 }
 module.exports = { deckRoute, filterDecks };

@@ -9,6 +9,46 @@
 (function () {
   "use strict";
 
+  // Разрешения для внешних учебных функций независимы от счётчика посещений.
+  const permissions = {
+    ai: ["ИИ","Для ответа или распознавания разрешаю Chineasy передавать текст, контекст, выбранные изображения и временный пропуск аккаунта через Cloudflare в Polza.ai для обработки моделью Qwen."],
+    ink: ["рукописный ввод","Для распознавания разрешаю Chineasy передавать координаты и время штрихов в Google Input Tools."]
+  };
+  const permissionVersion = "2026-12-20";
+  const permissionKey = purpose => "chineasy-permission-" + purpose;
+  function granted(purpose) {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(permissionKey(purpose)));
+      return record?.version === permissionVersion && Number.isSafeInteger(record.at);
+    } catch { return false; }
+  }
+  function showWithdrawal(purpose) {
+    const nav = document.querySelector(".privacy-links");
+    if (!nav || !granted(purpose) || nav.querySelector('[data-revoke="'+purpose+'"]')) return;
+    const revoke = document.createElement("button");
+    revoke.type = "button";
+    revoke.dataset.revoke = purpose;
+    revoke.textContent = "Отозвать согласие · " + permissions[purpose][0];
+    revoke.onclick = () => {
+      sessionStorage.removeItem(permissionKey(purpose));
+      revoke.remove();
+    };
+    nav.append(revoke);
+  }
+  window.ChineasyPermissions = {
+    granted,
+    request(purpose) {
+      if (granted(purpose)) return true;
+      if (!confirm(permissions[purpose][1] + " Возможна обработка за рубежом. Не отправляйте личные данные. Согласие действует в этой вкладке до закрытия или отзыва внизу страницы. Разрешить?")) return false;
+      try {
+        sessionStorage.setItem(permissionKey(purpose),JSON.stringify({version:permissionVersion,at:Date.now()}));
+      } catch { return false; }
+      showWithdrawal(purpose);
+      return granted(purpose);
+    }
+  };
+  window.addEventListener("load",()=>Object.keys(permissions).forEach(showWithdrawal));
+
   // ------------------------------------------- заглушка вместо обложки
   // Обложки материалов (images/previews/) лежат только локально, в git их
   // нет. Если картинка не загрузилась, на её месте та же плашка с

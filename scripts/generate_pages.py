@@ -81,6 +81,8 @@ MANUAL_PAGES = [
     "library/practice/speaking.html",
     "support/contacts.html",
     "support/privacy.html",
+    "support/consent.html",
+    "support/cookies.html",
     "support/terms.html",
     "flashcards/index.html",
     "assistant/index.html",
@@ -1200,7 +1202,10 @@ def shared_chrome(block, path):
         block = re.sub(r'<meta name="description" content="[^"]*">', "", block)
     if path in ("assistant/index.html", "flashcards/index.html"):
         block = re.sub(r'<link rel="stylesheet" href="[^"]*/(?:assistant|home-screen)\.css">', "", block)
-    if path in ("assistant/index.html", "dictionary/index.html", "support/terms.html", "support/privacy.html"):
+    if path.startswith("support/") and path != CONTACTS_PAGE:
+        # Legal pages link to contacts without duplicating personal handles.
+        block = re.sub(r'<span>Telegram: <a [^>]+>[^<]+</a></span>', "", block)
+    if path in ("assistant/index.html", "dictionary/index.html", "support/terms.html", "support/privacy.html", "support/cookies.html", "support/consent.html"):
         # The last column credits sources or links to legal documents on these pages.
         block = re.sub(r'<div(?: class="site-footer__source")?>\s*<small>(?:источник ответов|источники|документы|платформа)</small>'
                        r'\s*<span>.*?</span>\s*</div>(?=\s*</footer>)', "", block, flags=re.S)
@@ -1225,6 +1230,13 @@ def check(content, pages):
             if (f'content="0; url={target}"' not in text or f'href="{target}"' not in text or
                     f'id="{anchor}"' not in read("library/textbooks/" + page)):
                 print(f"  ✗ {rel_path}: нарушено перенаправление")
+                problems += 1
+            continue
+        if rel_path == "library/roadmap.html":
+            standalone = ('id="roadmap"', 'class="fit"', 'href="index.html"', 'https://www.chinesetest.cn/syllabus')
+            if not all(token in text for token in standalone) or any(
+                    token in text for token in ("site-header", "site-footer", "site-tabbar", "<script")):
+                print(f"  ✗ {rel_path}: нарушена самостоятельная разметка карты")
                 problems += 1
             continue
         actual = chrome_blocks(text, is_home)
