@@ -58,3 +58,14 @@ test("прямой вызов: чужие методы и мусор не про
   const opt = requestFromEvent({ httpMethod: "OPTIONS", path: "", queryStringParameters: { r: "/cards", m: "PUT" } });
   assert.equal(opt.method, "OPTIONS");
 });
+
+test("basic analytics keeps refusal signals but strips transport identifiers",()=>{
+  const r = requestFromEvent({httpMethod:"POST",queryStringParameters:{r:"/activity/basic"},
+    requestContext:ctx,headers:{"X-Forwarded-For":"203.0.113.5","User-Agent":"test browser",Cookie:"demo=private",
+      "Sec-GPC":"1",DNT:"1",Origin:"https://site.test",Referer:"https://site.test/path?private"},
+    body:JSON.stringify({section:"home",opening:true,_token:"private"})});
+  assert.equal(r.ip,undefined);
+  assert.deepEqual(r.headers,{origin:"https://site.test","sec-gpc":"1",dnt:"1",authorization:"present",cookie:"present"});
+  assert.deepEqual(JSON.parse(r.body),{section:"home",opening:true});
+  assert(!JSON.stringify(r).includes("private"));
+});

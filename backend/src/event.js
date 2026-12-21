@@ -19,12 +19,12 @@ function lowerKeys(obj) {
   return out;
 }
 
+const automated = headers => /bot|crawler|spider|preview|headless|curl\//i.test(headers["user-agent"] || "");
+
 function requestFromEvent(event) {
   const headers = lowerKeys(Object.assign({}, event.multiValueHeaders, event.headers));
   let body = event.body || "";
   if (event.isBase64Encoded && body) body = Buffer.from(body, "base64").toString("utf8");
-  const identity = (event.requestContext && event.requestContext.identity) || {};
-  const ip = identity.sourceIp || String(headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   const query = Object.assign({}, event.queryStringParameters);
   let method = String(event.httpMethod || "GET").toUpperCase();
   let path = event.path || "";
@@ -50,7 +50,17 @@ function requestFromEvent(event) {
     }
   }
 
-  return { method, path: path || event.url || "/", query, headers, body, ip };
+  path = path || event.url || "/";
+  if (path === "/activity/basic") {
+    // Только признаки, необходимые для отказа в приёме, без IP, токенов и заголовков устройства.
+    const signals = {origin:headers.origin, dnt:headers.dnt, "sec-gpc":headers["sec-gpc"]};
+    if (headers.authorization) signals.authorization = "present";
+    if (headers.cookie) signals.cookie = "present";
+    return {method,path,query,headers:signals,body,automated:automated(headers)};
+  }
+  const identity = (event.requestContext && event.requestContext.identity) || {};
+  const ip = identity.sourceIp || String(headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
+  return { method, path, query, headers, body, ip };
 }
 
-module.exports = { requestFromEvent };
+module.exports = { requestFromEvent, automated };

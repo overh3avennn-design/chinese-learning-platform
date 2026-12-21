@@ -65,13 +65,48 @@
     try { return !document.referrer || new URL(document.referrer).origin !== location.origin; }
     catch { return true; }
   }
+  let countDailyBrowsers = false;
+  // Одна дата на профиль. Транзакция сериализует проверку и запись между вкладками.
+  function firstToday() {
+    return new Promise(resolve=>{
+      const request = indexedDB.open("chineasy-basic",1);
+      request.onupgradeneeded = ()=>request.result.createObjectStore("counter");
+      request.onerror = request.onblocked = ()=>resolve(undefined);
+      request.onsuccess = ()=>{
+        const db = request.result;
+        try {
+          if (privacy()) return resolve(undefined);
+          const tx = db.transaction("counter","readwrite");
+          const store = tx.objectStore("counter");
+          const read = store.get("day");
+          let first;
+          read.onsuccess = ()=>{
+            const day = new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+            first = read.result !== day;
+            if (first) store.put(day,"day");
+          };
+          tx.oncomplete = ()=>resolve(first);
+          tx.onabort = ()=>resolve(undefined);
+        } catch { resolve(undefined); }
+        finally { db.close(); }
+      };
+    });
+  }
   function basicView() {
     if (!basicAllowed || basicSent || privacy() || document.hidden || !window.Account) return;
     const section = page.split("/")[1];
     if (!["","library","dictionary","flashcards","assistant","support"].includes(section)) return;
     basicSent = true;
-    Account.api("POST","/activity/basic",{section:section || "home",opening:opening()},
-      {token:null,keepalive:true}).catch(()=>{});
+    const body = {section:section || "home",opening:opening()};
+    function send() {
+      if (privacy()) return;
+      Account.api("POST","/activity/basic",body,{token:null,keepalive:true}).catch(()=>{});
+    }
+    if (!countDailyBrowsers) return send();
+    firstToday().then(first=>{
+      if (typeof first === "boolean") body.firstToday = first;
+      send();
+    },send);
   }
   function payload(kind, extra = {}) {
     const d = decision();
@@ -126,7 +161,7 @@
           .catch(()=>{
             const notice = document.createElement("p");
             notice.setAttribute("role","alert");
-            notice.textContent = "Сбор отключён. Удаление прежней статистики не подтверждено. Обратитесь через раздел контактов.";
+            notice.textContent = "Расширенный сбор отключён. Удаление прежней статистики не подтверждено. Обратитесь через раздел контактов.";
             document.querySelector(".privacy-links")?.append(notice);
           });
       } catch {}
@@ -193,7 +228,7 @@
     refresh();
   }
   window.ChineasyAnalytics = { enabled,record,payload,setConsent,privacy,
-    basic() { basicAllowed = true; basicView(); }
+    basic(daily) { basicAllowed = true; countDailyBrowsers = daily === true; basicView(); }
   };
   let signedIn = !!window.Account?.user();
   window.Account?.onChange(()=>{

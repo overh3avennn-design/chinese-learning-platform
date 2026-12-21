@@ -157,6 +157,8 @@ jobs:
           INVENTORY_SECRET_KEY: ${{ secrets.INVENTORY_SECRET_KEY }}
           UPLOAD_KEY_ID: ${{ secrets.UPLOAD_KEY_ID }}
           UPLOAD_SECRET_KEY: ${{ secrets.UPLOAD_SECRET_KEY }}
+          TELEGRAM_ANALYTICS_APPROVED: ${{ vars.TELEGRAM_ANALYTICS_APPROVED }}
+          DAILY_BROWSERS_APPROVED: ${{ vars.DAILY_BROWSERS_APPROVED }}
           BASIC_ANALYTICS_APPROVED: ${{ vars.BASIC_ANALYTICS_APPROVED }}
           APPROVED_PAGES_RELEASES: ${{ vars.APPROVED_PAGES_RELEASES }}
           RELEASE_APP: ${{ secrets.RELEASE_APP }}
@@ -200,6 +202,8 @@ jobs:
             [[ "$ADMIN_OWNER_ID" =~ ^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$ ]] || exit 1
             ENV_VARS="$ENV_VARS,ADMIN_OWNER_ID=$ADMIN_OWNER_ID"
           fi
+          [[ "$TELEGRAM_ANALYTICS_APPROVED" != true ]] || ENV_VARS="$ENV_VARS,TELEGRAM_ANALYTICS_APPROVED=true"
+          [[ "$DAILY_BROWSERS_APPROVED" != true ]] || ENV_VARS="$ENV_VARS,DAILY_BROWSERS_APPROVED=true"
           [[ "$BASIC_ANALYTICS_APPROVED" != true ]] || ENV_VARS="$ENV_VARS,BASIC_ANALYTICS_APPROVED=true"
           [[ "$APPROVED_PAGES_RELEASES" != true ]] || ENV_VARS="$ENV_VARS,APPROVED_PAGES_RELEASES=true"
           if [ -n "$PUBLISHERS" ]; then

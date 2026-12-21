@@ -38,6 +38,7 @@ const ai = require("./admin-ai");
 const platform = require("./admin-settings");
 const uploadPolicy = require("./upload-policy");
 const audience = require("./audience");
+const { automated } = require("./event");
 const insights = require("./admin-insights");
 const { libraryAdmin, inventory } = require("./admin-library");
 const { libraryFile, libraryDelivery } = require("./library");
@@ -150,7 +151,9 @@ function createApp(options) {
     if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
     if (path === "/platform/settings" && m === "GET") {
       const current = await store.getConfig("platform", platform.defaults);
-      return {...platform.projection(current.value, now()),basicAnalytics:config.basicAnalytics === true};
+      const basicAnalytics = config.basicAnalytics === true;
+      return {...platform.projection(current.value, now()),basicAnalytics,
+        dailyBrowsers:basicAnalytics && config.dailyBrowsers === true};
     }
     if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
       const { value } = await store.getConfig("platform", platform.defaults);
@@ -164,19 +167,24 @@ function createApp(options) {
     }
     if (path === "/activity" || path === "/activity/basic") {
       if (req.headers.dnt === "1" || req.headers["sec-gpc"] === "1" ||
-          /bot|crawler|spider|preview|headless|curl\//i.test(req.headers["user-agent"] || "")) return {recorded:false};
+          req.automated || automated(req.headers)) return {recorded:false};
       if (origins.size && !origins.has(req.headers.origin)) throw new HttpError(403,"origin_denied");
     }
     if (path === "/activity/basic" && m === "POST") {
       if (config.basicAnalytics !== true || req.headers.authorization || req.headers.cookie ||
           !origins.has(req.headers.origin)) throw new HttpError(403,"basic_disabled");
+      if (Object.keys(req.query || {}).length || Buffer.byteLength(req.body || "") > 128)
+        throw badRequest("invalid_counter");
       const body = readJson(req);
-      if (Object.keys(body).length !== 2 || typeof body.section !== "string" ||
+      const daily = Object.hasOwn(body,"firstToday");
+      if (daily && (config.dailyBrowsers !== true || typeof body.firstToday !== "boolean"))
+        throw badRequest("invalid_counter");
+      if (Object.keys(body).length !== (daily ? 3 : 2) || typeof body.section !== "string" ||
           !Object.hasOwn(audience.sections,body.section) || typeof body.opening !== "boolean") throw badRequest("invalid_counter");
-      return store.incrementBasic(body.section, body.opening, now());
+      return store.incrementBasic(body.section, body.opening, now(), daily ? body.firstToday : null);
     }
     if (path === "/internal/activity/telegram" && m === "POST") {
-      if (config.basicAnalytics !== true) return {recorded:false};
+      if (config.telegramAnalyticsApproved !== true) return {recorded:false};
       const body = readJson(req);
       const event = audience.botEvent(body,body.serviceKey,config.telegramAnalyticsKey,config.jwtSecret);
       return store.recordActivity(event.id,event.kind,event.subject,event.data);
@@ -252,7 +260,7 @@ function createApp(options) {
         const current = now();
         const report = await store.audienceReport(audience.period(req.query || {},current),current);
         const basic = config.basicAnalytics === true ? await store.basicReport(report.range,current) : null;
-        return {...report,basic,telegramConfigured:Boolean(config.basicAnalytics && config.telegramAnalyticsKey)};
+        return {...report,basic,telegramConfigured:Boolean(config.telegramAnalyticsApproved && config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))
         return {...require("./admin-intake").options(config),limits:(await uploadPolicy.current(store)).value,recent:store.recentUploads ? await store.recentUploads(id,now()) : []};

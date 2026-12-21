@@ -316,7 +316,7 @@
     if (!user) {
       nodes.push(el("p", { "class": "account__title", text: "вход" }));
       nodes.push(el("p",{"class":"account__text"},["Вход означает принятие ",
-        el("a",{href:root+"support/terms.html",text:"условий использования"}),". Аналитика добровольна."]));
+        el("a",{href:root+"support/terms.html",text:"условий использования"}),". Расширенная аналитика добровольна."]));
       if (isMiniApp()) {
         if (miniAppState === "pending") {
           nodes.push(el("p", { "class": "account__text", text: "Входим через Telegram…" }));
@@ -362,7 +362,7 @@
       check.disabled = analytics.privacy();
       check.checked = analytics.enabled();
       check.addEventListener("change",function () { analytics.setConsent(check.checked); check.checked = analytics.enabled(); });
-      consent.append(check,document.createTextNode(" Делиться статистикой посещений"));
+      consent.append(check,document.createTextNode(" Делиться расширенной статистикой"));
       nodes.push(consent);
       nodes.push(el("p",{"class":"account__text account__text--muted",text:analytics.privacy() ? "Сбор отключён сигналом браузера." : "По отдельному согласию на аналитику. Снимите отметку для отзыва."}));
     }

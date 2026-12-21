@@ -24,7 +24,7 @@ export default {
       return new Response(null, { status: 200 });
     }
 
-    if (env.BASIC_ANALYTICS_APPROVED === "true" && env.TELEGRAM_ANALYTICS_KEY && Number.isSafeInteger(update.update_id)) {
+    if (env.TELEGRAM_ANALYTICS_APPROVED === "true" && env.TELEGRAM_ANALYTICS_KEY && Number.isSafeInteger(update.update_id)) {
       context.waitUntil(fetch("https://functions.yandexcloud.net/d4e5l7ms6jgosooeo1be?r=/internal/activity/telegram",{
         method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),headers:{"Content-Type":"application/json"},
         body:JSON.stringify({update:update.update_id,serviceKey:env.TELEGRAM_ANALYTICS_KEY})

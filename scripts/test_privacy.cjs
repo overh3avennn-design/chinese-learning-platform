@@ -15,6 +15,7 @@ async function test(browser,width) {
   const report = audience.aggregate([{kind:"aud_page",subject:"test",recorded:new Date(now-2000).toISOString(),
     material:JSON.stringify({visit:"v",first:true,opening:true,path:"/",source:"direct"})}],
     audience.period({period:"7"},now),{registrations:2,previous:1},now,new Date(now-2000).toISOString());
+  report.basic = {openings:40,views:45,sections:[],series:[{day:"2026-12-21",openings:40,browsers:2,views:45}]};
   context.on("page",p=>p.on("pageerror",err=>errors.push(err.message)));
   await context.route("**/*",route=>{
     const req = route.request(), url = new URL(req.url());
@@ -151,6 +152,10 @@ async function test(browser,width) {
   await p.waitForTimeout(150);
   assert.deepEqual(events.at(-1).body,{section:"support",opening:true});
   assert.equal(events.length,n+1);
+  assert((await banner.textContent()).includes("без идентификаторов"));
+  assert.equal(await p.evaluate(()=>localStorage.getItem("chineasy-analytics-visitor")),null);
+  await p.evaluate(()=>dispatchEvent(new Event("pageshow")));
+  assert.equal(events.length,n+1);
   await p.click("[data-allow]");
   await p.waitForTimeout(150);
   assert.equal(events.length,n+2);
@@ -176,6 +181,7 @@ async function test(browser,width) {
   if (width===390) await p.click("#menu-toggle");
   await p.getByText("Аналитика",{exact:true}).click();
   await p.waitForSelector(".chart-plot");
+  assert.deepEqual(await p.locator("table").filter({hasText:"Уникальные браузеры"}).locator("tbody td").allTextContents(),["2026-12-21","40","2"]);
   await checkWidth();
   assert.equal(await p.locator(".privacy-banner").count(),0);
   assert.deepEqual(errors,[]);
