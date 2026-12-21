@@ -47,7 +47,7 @@ function analysisTable(block,label,rows) {
 function metricGrid(report) {
   const grid = element("div");
   grid.className = "metric-grid";
-  for (const [key,label] of [["openings",report.basic ? "Всего открытий" : "Всего открытий с согласием"],["visitors","Уникальные с согласием"],["visits","Посещения сайта"],["views","Просмотры страниц"],["registrations","Новые аккаунты"]]) {
+  for (const [key,label] of [["openings",report.basic && !report.basic.consentRequired ? "Всего открытий" : "Всего открытий с согласием"],["visitors","Уникальные с согласием"],["visits","Посещения сайта"],["views","Просмотры страниц"],["registrations","Новые аккаунты"]]) {
     const cell = element("div");
     cell.className = "metric";
     let value = report.available || key==="registrations" ? report.totals[key] : null;
@@ -114,7 +114,8 @@ function visitsChart(block,series,selection,onChange) {
 function showAnalytics(target,data,selection,onMetric) {
   target.append(metricGrid(data));
   analysisNote(target,"Открытие — загрузка без внутреннего источника перехода. Повторный вход и скрытый источник могут увеличить счётчик. Просмотр — загрузка страницы, включая переходы и обновления.");
-  analysisNote(target,data.basic ? "Открытия по общему счётчику. Расширенные показатели включают только согласившихся. Группы не суммируются." :
+  analysisNote(target,data.basic?.consentRequired ?
+    "Открытия и браузеры за сутки учитываются с согласия. Расширенные показатели не прибавляются к общему счётчику." : data.basic ? "Открытия по общему счётчику. Расширенные показатели включают только согласившихся. Группы не суммируются." :
     "Общий счётчик выключен. Открытия и просмотры учитываются только с согласием. Новые аккаунты считаются отдельно по дате создания сохранившихся учётных записей.");
   if (data.basic) {
     const basic = analysisBlock(target,"Общая статистика · до 90 дней");

@@ -72,12 +72,13 @@ function visitorSubject(visitor,secret) {
   if (typeof visitor !== "string" || !UUID.test(visitor)) throw badRequest("invalid_visitor");
   return pseudonym(secret,"visitor",visitor);
 }
+const consentVersion = "2026-12-20";
 function event(body, secret, entered, now = Date.now()) {
   if (!Number.isSafeInteger(body.consentAt)) throw badRequest("invalid_consent");
   const until = new Date(body.consentAt);
   until.setUTCFullYear(until.getUTCFullYear()+1);
   if (until.getUTCMonth() !== new Date(body.consentAt).getUTCMonth()) until.setUTCDate(0);
-  if (body.consentVersion !== "2026-12-20" ||
+  if (body.consentVersion !== consentVersion ||
       body.consentAt > now+300000 || !(+until > now)) throw badRequest("invalid_consent");
   if (body.consent !== true || ![body.event,body.visitor,body.visit].every(value=>typeof value==="string" && UUID.test(value)) || !eventKinds.has(body.kind)) throw badRequest("invalid_event");
   const path = pagePath(body.page);
@@ -182,4 +183,4 @@ function aggregate(rows, range, counts, now, firstObservation) {
     pages:ranked(pageCounts),materials:ranked(materialCounts,materials),actions:Object.fromEntries(actions)};
 }
 
-module.exports = { visitorSubject, day, sections, summarizeBasic, event, botEvent, period, aggregate, pagePath, DAY };
+module.exports = { consentVersion, visitorSubject, day, sections, summarizeBasic, event, botEvent, period, aggregate, pagePath, DAY };

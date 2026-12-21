@@ -183,9 +183,17 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         row.views++;
         if (opening) row.openings++;
         if (firstToday !== null) row.browsers = (row.browsers || 0) + Number(firstToday);
-        await run(session,`DECLARE $id AS Utf8; DECLARE $data AS Utf8; DECLARE $date AS Timestamp;
-          UPSERT INTO activity_events (event_id,kind,subject,material,recorded) VALUES ($id,"basic","",$data,$date);`,
-          {...key,$data:V.utf8(JSON.stringify(row)),$date:V.timestamp(new Date(day+"T00:00:00+03:00"))});
+        // UPSERT затрагивает индекс recorded и отклоняется при COMMIT под runtime.
+        // В существующей строке меняется только счётчик. Чтение и запись в одной RW-транзакции.
+        const params = {...key,$data:V.utf8(JSON.stringify(row))};
+        if (rows.length) {
+          await run(session,`DECLARE $id AS Utf8; DECLARE $data AS Utf8;
+            UPDATE activity_events SET material=$data WHERE event_id=$id;`,params);
+        } else {
+          await run(session,`DECLARE $id AS Utf8; DECLARE $data AS Utf8; DECLARE $date AS Timestamp;
+            INSERT INTO activity_events (event_id,kind,subject,material,recorded) VALUES ($id,"basic","",$data,$date);`,
+            {...params,$date:V.timestamp(new Date(day+"T00:00:00+03:00"))});
+        }
         return {recorded:true};
       });
     },
