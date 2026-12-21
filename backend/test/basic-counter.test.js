@@ -12,9 +12,14 @@ test("basic storage keeps one aggregate per Moscow day and section, without visi
     async run(_session,sql,params) {
       const key = params.$id.value.textValue;
       if (sql.includes("SELECT material")) return [rows.has(key) ? [rows.get(key)] : []];
-      assert.match(sql,/UPSERT INTO activity_events/);
-      assert.match(sql,/VALUES \(\$id,"basic","",\$data,\$date\)/);
-      assert.deepEqual(Object.keys(params).sort(),["$data","$date","$id"]);
+      if (rows.has(key)) {
+        assert.match(sql,/UPDATE activity_events SET material=\$data WHERE event_id=\$id/);
+        assert.deepEqual(Object.keys(params).sort(),["$data","$id"]);
+      } else {
+        assert.match(sql,/INSERT INTO activity_events/);
+        assert.match(sql,/VALUES \(\$id,"basic","",\$data,\$date\)/);
+        assert.deepEqual(Object.keys(params).sort(),["$data","$date","$id"]);
+      }
       rows.set(key,{material:params.$data.value.textValue});
     }
   });

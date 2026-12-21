@@ -18,7 +18,7 @@ async function scenario(browser) {
     }
   });
   const html = '<body><footer class="site-footer"></footer><script src="/js/activity.js"></script><script src="/js/platform-settings.js"></script></body>';
-  async function profile() {
+  async function profile(consentRequired = false) {
     const ctx = await browser.newContext();
     await ctx.route("**/*",route=>{
       const url = new URL(route.request().url());
@@ -27,15 +27,15 @@ async function scenario(browser) {
         return route.fulfill({contentType:"text/javascript",body:fs.readFileSync("."+url.pathname)});
       return route.fulfill({contentType:"text/html",body:html});
     });
-    await ctx.addInitScript(()=>{
+    await ctx.addInitScript(conditional=>{
       window.Account = {
-        user:()=>null,onChange:()=>{},
+        user:()=>null,onChange:()=>{},isMiniApp:()=>false,
         api:async (method,path,body,options)=>{
-          if (path==="/platform/settings") return {basicAnalytics:true,dailyBrowsers:true};
+          if (path==="/platform/settings") return {basicAnalytics:!conditional,dailyBrowsers:!conditional,basicConsentRequired:conditional};
           window.sent = [...(window.sent||[]),{method,path,body,options}];
         }
       };
-    });
+    },consentRequired);
     return ctx;
   }
   async function open(p) {
@@ -56,6 +56,23 @@ async function scenario(browser) {
     assert.equal(body.opening,true);
     events.push(body);
   }
+  const conditional = await profile(true);
+  const page = await conditional.newPage();
+  await page.goto("https://local.test/");
+  assert(await page.evaluate(async()=>!window.sent && !(await indexedDB.databases()).length));
+  await page.click("[data-allow]");
+  const basic = async()=>{
+    await page.waitForFunction(()=>window.sent?.some(x=>x.path==="/activity/basic"));
+    return page.evaluate(()=>window.sent.filter(x=>x.path==="/activity/basic").map(x=>x.body));
+  };
+  const expected = {section:"home",opening:true,firstToday:true,consent:true,consentVersion:"2026-12-20"};
+  assert.deepEqual(await basic(),[expected]);
+  await page.reload();
+  assert.deepEqual(await basic(),[{...expected,firstToday:false}]);
+  await page.evaluate(()=>ChineasyAnalytics.setConsent(false));
+  await page.reload();
+  assert(await page.evaluate(()=>!window.sent));
+  await conditional.close();
   const profiles = await Promise.all([profile(),profile()]);
   for (const ctx of profiles) {
     const tabs = await Promise.all([ctx.newPage(),ctx.newPage()]);

@@ -153,7 +153,7 @@ function createApp(options) {
       const current = await store.getConfig("platform", platform.defaults);
       const basicAnalytics = config.basicAnalytics === true;
       return {...platform.projection(current.value, now()),basicAnalytics,
-        dailyBrowsers:basicAnalytics && config.dailyBrowsers === true};
+        basicConsentRequired:!basicAnalytics, dailyBrowsers:basicAnalytics && config.dailyBrowsers === true};
     }
     if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
       const { value } = await store.getConfig("platform", platform.defaults);
@@ -171,15 +171,18 @@ function createApp(options) {
       if (origins.size && !origins.has(req.headers.origin)) throw new HttpError(403,"origin_denied");
     }
     if (path === "/activity/basic" && m === "POST") {
-      if (config.basicAnalytics !== true || req.headers.authorization || req.headers.cookie ||
+      if (req.headers.authorization || req.headers.cookie ||
           !origins.has(req.headers.origin)) throw new HttpError(403,"basic_disabled");
       if (Object.keys(req.query || {}).length || Buffer.byteLength(req.body || "") > 128)
         throw badRequest("invalid_counter");
       const body = readJson(req);
+      const conditional = config.basicAnalytics !== true;
+      if (conditional && (body.consent !== true || body.consentVersion !== audience.consentVersion))
+        throw new HttpError(403,"basic_disabled");
       const daily = Object.hasOwn(body,"firstToday");
-      if (daily && (config.dailyBrowsers !== true || typeof body.firstToday !== "boolean"))
+      if (daily && ((!conditional && config.dailyBrowsers !== true) || typeof body.firstToday !== "boolean"))
         throw badRequest("invalid_counter");
-      if (Object.keys(body).length !== (daily ? 3 : 2) || typeof body.section !== "string" ||
+      if (Object.keys(body).length !== (daily ? 3 : 2) + (conditional ? 2 : 0) || typeof body.section !== "string" ||
           !Object.hasOwn(audience.sections,body.section) || typeof body.opening !== "boolean") throw badRequest("invalid_counter");
       return store.incrementBasic(body.section, body.opening, now(), daily ? body.firstToday : null);
     }
@@ -259,7 +262,8 @@ function createApp(options) {
       if (path === "/admin/v1/analytics" && m === "GET" && ["owner","observer","administrator"].includes(role)) {
         const current = now();
         const report = await store.audienceReport(audience.period(req.query || {},current),current);
-        const basic = config.basicAnalytics === true ? await store.basicReport(report.range,current) : null;
+        const basic = await store.basicReport(report.range,current);
+        basic.consentRequired = config.basicAnalytics !== true;
         return {...report,basic,telegramConfigured:Boolean(config.telegramAnalyticsApproved && config.telegramAnalyticsKey)};
       }
       if (path === "/admin/v1/library/intake" && m === "GET" && ["owner","editor"].includes(role))

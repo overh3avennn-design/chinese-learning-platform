@@ -557,3 +557,18 @@ test("withdrawal removes only the requesting browser pseudonym without account c
   assert.equal((await call("POST",path,{visitor})).status,200);
   assert.equal(erased,active);
 });
+
+test("basic counters require current consent when collection before consent is disabled",async()=>{
+  const {call,store} = setup();
+  const saved = [];
+  store.incrementBasic = (...args)=>{ saved.push(args); return {recorded:true}; };
+  const path = "/activity/basic";
+  const body = {section:"home",opening:true,firstToday:true,consent:true,consentVersion:"2026-12-20"};
+  for (const change of [{consent:false},{consentVersion:"old"},{consent:undefined}])
+    assert.equal((await call("POST",path,{...body,...change})).status,403);
+  assert.equal((await call("POST",path,{...body,visitor:"x"})).status,400);
+  for (const headers of [{dnt:"1"},{"sec-gpc":"1"}])
+    assert.equal((await call("POST",path,body,null,{headers:{origin:ORIGIN,...headers}})).data.recorded,false);
+  assert.equal((await call("POST",path,body)).data.recorded,true);
+  assert.deepEqual(saved,[["home",true,1800000000000,true]]);
+});

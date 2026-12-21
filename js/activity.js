@@ -65,7 +65,10 @@
     try { return !document.referrer || new URL(document.referrer).origin !== location.origin; }
     catch { return true; }
   }
-  let countDailyBrowsers = false;
+  let countDailyBrowsers = false, basicConsentRequired = true;
+  function mayCountBasic() {
+    return basicConsentRequired ? enabled() : !privacy();
+  }
   // Одна дата на профиль. Транзакция сериализует проверку и запись между вкладками.
   function firstToday() {
     return new Promise(resolve=>{
@@ -75,7 +78,7 @@
       request.onsuccess = ()=>{
         const db = request.result;
         try {
-          if (privacy()) return resolve(undefined);
+          if (!mayCountBasic()) return resolve(undefined);
           const tx = db.transaction("counter","readwrite");
           const store = tx.objectStore("counter");
           const read = store.get("day");
@@ -93,13 +96,14 @@
     });
   }
   function basicView() {
-    if (!basicAllowed || basicSent || privacy() || document.hidden || !window.Account) return;
+    if (!basicAllowed || basicSent || !mayCountBasic() || document.hidden || !window.Account) return;
     const section = page.split("/")[1];
     if (!["","library","dictionary","flashcards","assistant","support"].includes(section)) return;
     basicSent = true;
     const body = {section:section || "home",opening:opening()};
     function send() {
-      if (privacy()) return;
+      if (!mayCountBasic()) return;
+      if (basicConsentRequired) Object.assign(body,{consent:true,consentVersion:version});
       Account.api("POST","/activity/basic",body,{token:null,keepalive:true}).catch(()=>{});
     }
     if (!countDailyBrowsers) return send();
@@ -228,7 +232,12 @@
     refresh();
   }
   window.ChineasyAnalytics = { enabled,record,payload,setConsent,privacy,
-    basic(daily) { basicAllowed = true; countDailyBrowsers = daily === true; basicView(); }
+    basic(daily, consentRequired) {
+      basicAllowed = true;
+      basicConsentRequired = consentRequired !== false;
+      countDailyBrowsers = daily === true;
+      basicView();
+    }
   };
   let signedIn = !!window.Account?.user();
   window.Account?.onChange(()=>{
