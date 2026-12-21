@@ -113,17 +113,28 @@ function visitsChart(block,series,selection,onChange) {
 
 function showAnalytics(target,data,selection,onMetric) {
   target.append(metricGrid(data));
-  if (data.tooMany) { analysisNote(target,"Для этого периода слишком много событий. Выберите более короткий период."); return; }
   analysisNote(target,"Открытие — загрузка без внутреннего источника перехода. Повторный вход и скрытый источник могут увеличить счётчик. Просмотр — загрузка страницы, включая переходы и обновления.");
   analysisNote(target,data.basic ? "Открытия по общему счётчику. Расширенные показатели включают только согласившихся. Группы не суммируются." :
     "Общий счётчик выключен. Открытия и просмотры учитываются только с согласием. Новые аккаунты считаются отдельно по дате создания сохранившихся учётных записей.");
   if (data.basic) {
     const basic = analysisBlock(target,"Общая статистика · до 90 дней");
     analysisStats(basic,[["Просмотры страниц",count(data.basic.views)]]);
-    analysisTable(basic,"Открытия по дням",data.basic.series.map(r=>({label:r.day,total:r.openings})));
+    const daily = element("table");
+    const header = daily.createTHead().insertRow();
+    header.append(element("th","День · МСК"),element("th","Открытия"),element("th","Уникальные браузеры"));
+    const body = daily.createTBody();
+    for (const day of data.basic.series) {
+      const row = body.insertRow();
+      row.insertCell().textContent = day.day;
+      row.insertCell().textContent = count(day.openings);
+      row.insertCell().textContent = count(day.browsers);
+    }
+    basic.append(daily);
+    analysisNote(basic,"Уникальные браузеры — оценка за календарный день по Москве. Повторные открытия в одном профиле учитываются один раз. Разные устройства, очистка хранилища и блокировки влияют на точность. Прочерк означает отсутствие измерения. По дням браузеры не суммируются.");
     analysisTable(basic,"Просмотры по дням",data.basic.series.map(r=>({label:r.day,total:r.views})));
     analysisTable(basic,"Просмотры по разделам",data.basic.sections);
   }
+  if (data.tooMany) { analysisNote(target,"Для этого периода слишком много событий. Выберите более короткий период."); return; }
   const traffic = analysisBlock(target,"Посещаемость с согласием");
   if (data.available && data.series.length) visitsChart(traffic,data.series,selection,onMetric);
   else analysisNote(traffic,"За этот период статистики посещений пока нет.");

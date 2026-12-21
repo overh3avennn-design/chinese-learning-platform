@@ -26,6 +26,7 @@ function summarizeBasic(rows) {
     const bucket = days.get(row.day) || {day:row.day,openings:0,views:0};
     bucket.views += row.views;
     bucket.openings += row.openings;
+    if (row.browsers != null) bucket.browsers = (bucket.browsers || 0) + row.browsers;
     days.set(row.day,bucket);
     views += row.views;
     openings += row.openings;

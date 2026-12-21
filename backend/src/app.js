@@ -150,7 +150,9 @@ function createApp(options) {
     if (path.startsWith("/internal/ai/") && m === "POST") return ai.internalAI(path, readJson(req), store, config, now());
     if (path === "/platform/settings" && m === "GET") {
       const current = await store.getConfig("platform", platform.defaults);
-      return {...platform.projection(current.value, now()),basicAnalytics:config.basicAnalytics === true};
+      const basicAnalytics = config.basicAnalytics === true;
+      return {...platform.projection(current.value, now()),basicAnalytics,
+        dailyBrowsers:basicAnalytics && config.dailyBrowsers === true};
     }
     if (m !== "GET" && ["/cards", "/chat", "/reports"].includes(path)) {
       const { value } = await store.getConfig("platform", platform.defaults);
@@ -173,9 +175,12 @@ function createApp(options) {
       if (Object.keys(req.query || {}).length || Buffer.byteLength(req.body || "") > 128)
         throw badRequest("invalid_counter");
       const body = readJson(req);
-      if (Object.keys(body).length !== 2 || typeof body.section !== "string" ||
+      const daily = Object.hasOwn(body,"firstToday");
+      if (daily && (config.dailyBrowsers !== true || typeof body.firstToday !== "boolean"))
+        throw badRequest("invalid_counter");
+      if (Object.keys(body).length !== (daily ? 3 : 2) || typeof body.section !== "string" ||
           !Object.hasOwn(audience.sections,body.section) || typeof body.opening !== "boolean") throw badRequest("invalid_counter");
-      return store.incrementBasic(body.section, body.opening, now());
+      return store.incrementBasic(body.section, body.opening, now(), daily ? body.firstToday : null);
     }
     if (path === "/internal/activity/telegram" && m === "POST") {
       if (config.telegramAnalyticsApproved !== true) return {recorded:false};

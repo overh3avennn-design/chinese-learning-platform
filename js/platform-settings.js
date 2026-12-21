@@ -2,17 +2,20 @@
   if (!window.Account) return;
   Account.api("GET", "/platform/settings", {}, {token:null}).then(function (value) {
     const basic = value.basicAnalytics === true;
+    const daily = basic && value.dailyBrowsers === true;
     function showBasicStatus() {
       if (basic && !window.ChineasyAnalytics?.privacy()) {
         const description = document.querySelector(".privacy-banner p");
-        if (description) description.prepend("Открытия и просмотры считаем без идентификаторов. ");
+        if (description) description.prepend(daily ?
+          "Для подсчёта браузеров храним только дату. " : "Открытия и просмотры считаем без идентификаторов. ");
       }
       const status = document.querySelector("[data-basic-status]");
-      if (status) status.textContent = basic ? "Общий счётчик включён на сайте." : "Общий счётчик выключен на сайте.";
+      if (status && daily) status.textContent = "Включены общий счётчик и суточный подсчёт браузеров.";
+      else if (status) status.textContent = basic ? "Общий счётчик включён на сайте." : "Общий счётчик выключен на сайте.";
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",showBasicStatus);
     else showBasicStatus();
-    if (basic) window.ChineasyAnalytics?.basic();
+    if (basic) window.ChineasyAnalytics?.basic(daily);
     if (!value.announcement && !value.maintenance) return;
     const message = document.createElement("aside");
     message.setAttribute("role", "status");

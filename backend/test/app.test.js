@@ -530,7 +530,14 @@ test("basic counters default off, accept only bounded aggregates without account
   for (const headers of [{dnt:"1"},{"sec-gpc":"1"},{cookie:"x=y"},{origin:"https://other.example"}])
     await call("POST",path,body,null,{headers:{origin:ORIGIN,...headers}});
   assert.equal((await call("POST",path,body)).status,200);
-  assert.deepEqual(saved,[["home",true,1800000000000]]);
+  assert.deepEqual(saved,[["home",true,1800000000000,null]]);
+  assert.equal((await call("POST",path,{...body,firstToday:true})).status,400);
+  const daily = setup({config:{allowedOrigins:[ORIGIN],basicAnalytics:true,dailyBrowsers:true}});
+  daily.store.incrementBasic = (...args)=>saved.push(args);
+  for (const field of [{firstToday:"id"},{firstToday:1},{firstToday:true,visitor:"x"}])
+    assert.equal((await daily.call("POST",path,{...body,...field})).status,400);
+  assert.equal((await daily.call("POST",path,{...body,firstToday:true})).status,200);
+  assert.deepEqual(saved.at(-1),["home",true,1800000000000,true]);
 });
 
 test("withdrawal removes only the requesting browser pseudonym without account credentials",async()=>{

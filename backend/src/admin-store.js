@@ -174,7 +174,7 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
       });
     },
     // Одна строка на раздел и московский день. Время отдельного запроса не пишем.
-    incrementBasic(section, opening, now) {
+    incrementBasic(section, opening, now, firstToday = null) {
       const day = require("./audience").day(now);
       return tx("basic",RW,async session => {
         const key = {$id:V.utf8("basic:"+day+":"+section)};
@@ -182,6 +182,7 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         const row = rows.length ? JSON.parse(rows[0].material) : {day,section,openings:0,views:0};
         row.views++;
         if (opening) row.openings++;
+        if (firstToday !== null) row.browsers = (row.browsers || 0) + Number(firstToday);
         await run(session,`DECLARE $id AS Utf8; DECLARE $data AS Utf8; DECLARE $date AS Timestamp;
           UPSERT INTO activity_events (event_id,kind,subject,material,recorded) VALUES ($id,"basic","",$data,$date);`,
           {...key,$data:V.utf8(JSON.stringify(row)),$date:V.timestamp(new Date(day+"T00:00:00+03:00"))});
