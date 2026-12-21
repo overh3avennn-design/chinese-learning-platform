@@ -173,6 +173,37 @@ function createAdminStore({ tx, run, RW, RO, readUser }) {
         return { revision: revision + 1 };
       });
     },
+    // Одна строка на раздел и московский день. Время отдельного запроса не пишем.
+    incrementBasic(section, opening, now) {
+      const day = require("./audience").day(now);
+      return tx("basic",RW,async session => {
+        const key = {$id:V.utf8("basic:"+day+":"+section)};
+        const [rows] = await run(session,"DECLARE $id AS Utf8; SELECT material FROM activity_events WHERE event_id=$id;",key);
+        const row = rows.length ? JSON.parse(rows[0].material) : {day,section,openings:0,views:0};
+        row.views++;
+        if (opening) row.openings++;
+        await run(session,`DECLARE $id AS Utf8; DECLARE $data AS Utf8; DECLARE $date AS Timestamp;
+          UPSERT INTO activity_events (event_id,kind,subject,material,recorded) VALUES ($id,"basic","",$data,$date);`,
+          {...key,$data:V.utf8(JSON.stringify(row)),$date:V.timestamp(new Date(day+"T00:00:00+03:00"))});
+        return {recorded:true};
+      });
+    },
+    basicReport(range,now) {
+      const {DAY,summarizeBasic} = require("./audience");
+      return tx("basicReport",RO,async session => {
+        const [rows] = await run(session,`DECLARE $start AS Timestamp; DECLARE $end AS Timestamp;
+          SELECT material FROM activity_events VIEW idx_recorded WHERE kind="basic" AND recorded >= $start AND recorded < $end;`,
+          {$start:V.timestamp(new Date(Math.max(range.start,now-90*DAY))),$end:V.timestamp(new Date(range.end))});
+        return summarizeBasic(rows);
+      });
+    },
+    eraseAudience(subject) {
+      return tx("eraseAudience",RW,async session => {
+        await run(session,`DECLARE $subject AS Utf8;
+          DELETE FROM activity_events WHERE subject=$subject AND kind LIKE "aud_%";`,
+          {$subject:V.utf8(subject)});
+      });
+    },
     recordActivity(id, kind, subject, material) {
       return tx("activity", RW, async session => {
         const key = { $id: V.utf8(id) };

@@ -379,6 +379,7 @@
   function send(text) {
     text = String(text || "").trim();
     if (!text || pending || (chat && (!chat.epoch || chat.clearing || chat.refreshing))) return;
+    if (!window.ChineasyPermissions?.request("ai")) return;
     // Старые ошибки больше не нужны: вопрос задан заново.
     Array.prototype.forEach.call(log.querySelectorAll(".ai-msg.is-error"), function (node) {
       node.parentNode.removeChild(node);

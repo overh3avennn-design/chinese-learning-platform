@@ -1,7 +1,7 @@
 "use strict";
 
 const reportPeriods = [["today","Сегодня"],["yesterday","Вчера"],["7","7 дней"],["30","30 дней"],["90","90 дней"],["all","Всё время"],["custom","Свой период"]];
-const reportMetrics = [["visitors","Посетители"],["visits","Посещения"],["views","Просмотры"]];
+const reportMetrics = [["visitors","Уникальные с согласием"],["visits","Посещения"],["views","Просмотры"]];
 const sourceNames = {direct:"Прямые переходы",miniapp:"Telegram Mini App",telegram:"Ссылки из Telegram",
   search:"Поисковые системы",social:"Социальные сети",other:"Другие сайты",unknown:"Неизвестный источник"};
 const count = n => n == null ? "—" : new Intl.NumberFormat("ru-RU").format(n);
@@ -47,10 +47,11 @@ function analysisTable(block,label,rows) {
 function metricGrid(report) {
   const grid = element("div");
   grid.className = "metric-grid";
-  for (const [key,label] of [["visitors","Посетители"],["visits","Посещения сайта"],["views","Просмотры страниц"],["registrations","Новые аккаунты"]]) {
+  for (const [key,label] of [["openings",report.basic ? "Всего открытий" : "Всего открытий с согласием"],["visitors","Уникальные с согласием"],["visits","Посещения сайта"],["views","Просмотры страниц"],["registrations","Новые аккаунты"]]) {
     const cell = element("div");
     cell.className = "metric";
-    const value = report.available || key==="registrations" ? report.totals[key] : null;
+    let value = report.available || key==="registrations" ? report.totals[key] : null;
+    if (key==="openings") value = report.basic?.openings ?? (report.available ? report.openings : null);
     cell.append(element("span",label),element("strong",count(value)));
     const prev = report.previous?.[key];
     if (value != null && prev != null) {
@@ -113,7 +114,17 @@ function visitsChart(block,series,selection,onChange) {
 function showAnalytics(target,data,selection,onMetric) {
   target.append(metricGrid(data));
   if (data.tooMany) { analysisNote(target,"Для этого периода слишком много событий. Выберите более короткий период."); return; }
-  const traffic = analysisBlock(target,"Посещаемость");
+  analysisNote(target,"Открытие — загрузка без внутреннего источника перехода. Повторный вход и скрытый источник могут увеличить счётчик. Просмотр — загрузка страницы, включая переходы и обновления.");
+  analysisNote(target,data.basic ? "Открытия по общему счётчику. Расширенные показатели включают только согласившихся. Группы не суммируются." :
+    "Общий счётчик выключен. Открытия и просмотры учитываются только с согласием. Новые аккаунты считаются отдельно по дате создания сохранившихся учётных записей.");
+  if (data.basic) {
+    const basic = analysisBlock(target,"Общая статистика · до 90 дней");
+    analysisStats(basic,[["Просмотры страниц",count(data.basic.views)]]);
+    analysisTable(basic,"Открытия по дням",data.basic.series.map(r=>({label:r.day,total:r.openings})));
+    analysisTable(basic,"Просмотры по дням",data.basic.series.map(r=>({label:r.day,total:r.views})));
+    analysisTable(basic,"Просмотры по разделам",data.basic.sections);
+  }
+  const traffic = analysisBlock(target,"Посещаемость с согласием");
   if (data.available && data.series.length) visitsChart(traffic,data.series,selection,onMetric);
   else analysisNote(traffic,"За этот период статистики посещений пока нет.");
   if (data.started) analysisNote(traffic,"Доступные данные с " + fullDate(data.started) + (data.partial ? ". Выбранный период покрыт частично." : "."));
@@ -124,13 +135,15 @@ function showAnalytics(target,data,selection,onMetric) {
   const audience = analysisBlock(target,"Аудитория");
   if (data.available) {
     const average = a.average==null ? "—" : Math.floor(a.average/60) + " мин " + a.average%60 + " с";
-    analysisStats(audience,[["Гости без аккаунта",count(a.guests)],["Вошли в аккаунт",count(a.entered)],
-      ["Новые посетители",count(a.fresh)],["Возвращающиеся посетители",count(a.returning)],
+    analysisStats(audience,[["Гости без входа",count(a.guests)],["Зарегистрированные · с входом",count(a.entered)],
+      ["Новые посетители",count(a.fresh)],["Вернувшиеся посетители",count(a.returning)],
       ["Активные за день",count(a.day)],["Активные за неделю",count(a.week)],["Активные за месяц",count(a.month)],
       ["Средняя продолжительность",average]]);
   } else analysisNote(audience,"Данные об аудитории появятся после первых посещений с согласием на сбор статистики.");
   analysisNote(audience,"Оценка по браузерам с согласием. Вошедший хотя бы один раз за период считается только во второй группе. Активность за день, неделю и месяц считается внутри выбранного периода.");
 
+  analysisNote(audience,"Новый браузер впервые получил код за период, вернувшийся уже имел его. Очистка данных и разные устройства влияют на точность. У гостя может быть аккаунт. Служебные сеансы, известные роботы и сигналы DNT/GPC исключаются.");
+  analysisNote(audience,"Посещение разделяется после 30 минут без событий. Длительность — между первым и последним событием в периоде, одиночный просмотр даёт 0 секунд. Онлайн — браузеры с событиями за последние 5 минут.");
   const sources = analysisBlock(target,"Откуда приходят посетители");
   const sum = data.sources.reduce((n,source)=>n+source.total,0);
   if (!data.available || !sum) analysisNote(sources,"В выбранном периоде источники переходов пока не определены.");
@@ -145,7 +158,7 @@ function showAnalytics(target,data,selection,onMetric) {
     row.append(element("span",name),bar,element("span",count(source.total)+" · "+count(Math.round(100*source.total/sum))+"%"));
     sources.append(row);
   }
-  analysisTable(sources,"Кампании по UTM-меткам",data.campaigns);
+
   analysisTable(sources,"Измеряемые ссылки",data.links.map(row=>({...row,label:row.label==="telegram-bot"?"Кнопка бота Telegram":row.label})));
 
   const telegram = analysisBlock(target,"Telegram");
@@ -161,6 +174,7 @@ function showAnalytics(target,data,selection,onMetric) {
     ["delivery","Подтверждённая выдача закрытых файлов"],["dictionary","Поиски в словаре"],
     ["cards","Ответы в карточках"],["ai","Ответы AI-помощника"]].map(([key,label])=>({label,total:data.actions[key] || 0})) : []);
   analysisNote(usage,"Подтверждённая выдача учитывается для закрытых файлов через сервер. Для публичных файлов считаются нажатия.");
+  analysisTable(usage,"Просмотры по разделам",data.sections || []);
   analysisTable(usage,"Популярные страницы",data.pages);
   analysisTable(usage,"Популярные учебные материалы",data.materials);
 }
@@ -174,7 +188,7 @@ function analytics() {
   const live = element("div");
   live.className = "analytics-live";
   const active = element("strong","—");
-  live.append(active,element("span","Сейчас на сайте · 5 минут"));
+  live.append(active,element("span","Сейчас онлайн · 5 минут"));
   live.title = "Оценка по недавним событиям браузеров, разрешивших сбор статистики.";
   const form = element("form");
   const period = field(form,"Период",choice(reportPeriods,"7"));

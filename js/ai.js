@@ -31,6 +31,7 @@
   }
 
   function ask(task, data, opts) {
+    if (!window.ChineasyPermissions?.request("ai")) return Promise.reject(fail("permission","Передача данных ИИ отключена."));
     opts = opts || {};
     var ctrl = window.AbortController ? new AbortController() : null;
     var outer = opts.signal;
@@ -53,12 +54,16 @@
     }
 
     var identity = window.Account && Account.user() ? Account.api("POST", "/ai/ticket", {}) : Promise.resolve({});
-    return identity.then(function (session) { return fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task: task, data: data || {}, ticket: session.token }),
-      signal: ctrl ? ctrl.signal : undefined
-    }); }).then(function (res) {
+    return identity.then(function (session) {
+      if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
+      return fetch(ENDPOINT, {
+        credentials: "omit", referrerPolicy: "no-referrer",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: task, data: data || {}, ticket: session.token }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    }).then(function (res) {
       return res.text().then(function (text) {
         var body = null;
         try {
@@ -87,11 +92,12 @@
   var reachAt = 0;
 
   function reachable(timeout) {
+    if (!window.ChineasyPermissions?.request("ai")) return Promise.resolve(false);
     if (reach && Date.now() - reachAt < 60000) return reach;
     reachAt = Date.now();
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeout || 5000);
-    reach = fetch(ENDPOINT, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined }).then(function (res) {
+    reach = fetch(ENDPOINT, { credentials:"omit",referrerPolicy:"no-referrer",cache: "no-store", signal: ctrl ? ctrl.signal : undefined }).then(function (res) {
       return res.json();
     }).then(function (body) {
       clearTimeout(timer);

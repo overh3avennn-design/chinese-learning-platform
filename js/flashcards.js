@@ -1709,7 +1709,7 @@
       var pub = publication();
       var removing = pub && pub.decks.indexOf(deckOnPage.id) !== -1;
       if (!removing && !window.confirm("Опубликовать колоду «" + deckOnPage.title +
-          "»? Все посетители смогут увидеть ваше имя, просмотреть и скопировать слова.")) return;
+          "»? Все посетители смогут просмотреть и скопировать колоду. Уберите из неё персональные данные.")) return;
       if (!pub) {
         pub = { id: publicationId, title: "Опубликованные колоды", decks: [], public: true };
         loadUser().folders.unshift(pub);

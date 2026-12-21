@@ -38,3 +38,9 @@ test("отдельные публикации изолированы по вла
   const mine = await store.pull(reader.id, { rev: 0, id: "" }, LIMITS);
   assert.deepEqual(mine.items.find((r) => r.id === "deck:copy").data, source);
 });
+
+test("public catalog omits the profile name", () => {
+  const {filterDecks} = require("../src/admin-decks");
+  const result = filterDecks({folders:[],decks:[],catalog:[{title:"汉语",author:"Имя"}]},[]);
+  assert.deepEqual(result.catalog,[{title:"汉语"}]);
+});

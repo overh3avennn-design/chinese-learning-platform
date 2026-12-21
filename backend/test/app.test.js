@@ -450,7 +450,7 @@ test("document relay authenticates before fetching and rejects bytes with a mism
 });
 
 test("analytics rejects delivery claims, excludes admin sessions and accepts only authorized bot updates",async () => {
-  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),telegramAnalyticsKey:"b".repeat(48)};
+  const config = {botToken:TOKEN,jwtSecret:"a".repeat(48),basicAnalytics:true,telegramAnalyticsKey:"b".repeat(48)};
   const {call,tg,store} = setup({config});
   const owner = (await tg(31)).data;
   const reader = (await tg(32)).data;
@@ -460,7 +460,7 @@ test("analytics rejects delivery claims, excludes admin sessions and accepts onl
     if (!saved.has(id)) saved.set(id,{kind,subject,data});
     return {recorded:true};
   };
-  const draft = {event:crypto.randomUUID(),visitor:crypto.randomUUID(),visit:crypto.randomUUID(),kind:"page",page:"/",consent:true};
+  const draft = {event:crypto.randomUUID(),visitor:crypto.randomUUID(),visit:crypto.randomUUID(),kind:"page",page:"/",consent:true,consentAt:1800000000000,consentVersion:"2026-12-20"};
   assert.equal((await call("POST","/activity",draft,owner.token)).data.recorded,false);
   assert.equal((await call("POST","/activity",{...draft,consent:false},reader.token)).status,400);
   assert.equal((await call("POST","/activity",{...draft,kind:"delivery"},reader.token)).status,400);
@@ -510,4 +510,38 @@ test("upload limits require a confirmed owner session and reach intake",async()=
   assert.equal((await call("PUT",target,{...payload,confirmation:data.token},owner.token)).status,200);
   assert.deepEqual((await call("GET","/admin/v1/library/intake",{},owner.token)).data.limits,value);
   assert.equal((await call("GET","/admin/v1/settings",{},other.token)).data.uploadLimits,undefined);
+});
+
+test("basic counters default off, accept only bounded aggregates without account or signals",async()=>{
+  const body = {section:"home",opening:true};
+  const {call,store} = setup({config:{allowedOrigins:[ORIGIN],basicAnalytics:true}});
+  const path = "/activity/basic";
+  const saved = [];
+  store.incrementBasic = (...args)=>saved.push(args);
+  assert.equal((await setup().call("POST",path,body)).status,403);
+  for (const field of [{visitor:"x"},{section:"other"},{opening:1}])
+    assert.equal((await call("POST",path,{...body,...field})).status,400);
+  assert.equal((await call("POST",path,body,"token")).status,403);
+  for (const headers of [{dnt:"1"},{"sec-gpc":"1"},{cookie:"x=y"},{origin:"https://other.example"}])
+    await call("POST",path,body,null,{headers:{origin:ORIGIN,...headers}});
+  assert.equal((await call("POST",path,body)).status,200);
+  assert.deepEqual(saved,[["home",true,1800000000000]]);
+});
+
+test("withdrawal removes only the requesting browser pseudonym without account credentials",async()=>{
+  const {call,store} = setup();
+  const visitor = crypto.randomUUID();
+  let active, erased;
+  store.recordActivity = async (_id,_kind,subject)=>{ active=subject; return {recorded:true}; };
+  store.eraseAudience = async subject=>{ erased=subject; };
+  const draft = {event:crypto.randomUUID(),visitor,visit:crypto.randomUUID(),kind:"page",page:"/",
+    consent:true,consentAt:1800000000000,consentVersion:"2026-12-20"};
+  await call("POST","/activity",draft);
+  assert(active && active!==visitor);
+  const path = "/privacy/withdraw";
+  assert.equal((await call("POST",path,{visitor:""})).status,400);
+  assert.equal((await call("POST",path,{visitor},null,{headers:{origin:"https://other.example"}})).status,403);
+  assert.equal(erased,undefined);
+  assert.equal((await call("POST",path,{visitor})).status,200);
+  assert.equal(erased,active);
 });
