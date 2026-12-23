@@ -253,3 +253,10 @@ test('Yandex mode: save provider ID while streaming, close HTTP only after settl
   while(!(await reader.read()).done){}
   assert.equal(actions.find(([a])=>a==='settle')[1].cost,2);
 });
+
+test('intermediate zero cost is not proof of a free cancelled generation',async()=>{
+  const usage={};
+  const frame='data: {"id":"gen_321","choices":[],"usage":{"cost_rub":0}}\n\n';
+  await assert.rejects(readCompletion(new Response(frame).body,()=>{},u=>Object.assign(usage,u)),/missing_done/);
+  assert.deepEqual(usage,{generationId:'gen_321'});
+});

@@ -25,9 +25,10 @@ export async function readCompletion(body, onDelta, onUsage) {
         const frame = JSON.parse(event);
         if (validGeneration(frame.id)) onUsage({generationId:frame.id});
         if (frame.error) throw Error("model_error");
-        if (frame.usage) onUsage({cost_rub:frame.usage.cost_rub,completion_tokens:frame.usage.completion_tokens});
         const choice = frame.choices?.[0];
         if (choice?.finish_reason) finish = choice.finish_reason;
+        // A running total in an intermediate event is not a final receipt.
+        if (frame.usage && finish) onUsage({cost_rub:frame.usage.cost_rub,completion_tokens:frame.usage.completion_tokens});
         const delta = choice?.delta?.content;
         if (typeof delta === "string" && delta) onDelta(delta);
       }
