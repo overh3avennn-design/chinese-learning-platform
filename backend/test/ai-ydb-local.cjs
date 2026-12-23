@@ -17,7 +17,7 @@ async function main(){
       await result.opFinished;
     }});
     const schema = readFileSync(__dirname+"/../scripts/schema.sql","utf8");
-    const tables = ["platform_settings","ai_usage","ai_reservations","ai_rate","ai_rate"];
+    const tables = ["admin_audit","platform_settings","ai_usage","ai_reservations","ai_rate","ai_rate"];
     for(const table of tables){
       const sql = schema.split(";").find(s=>s.includes("CREATE TABLE IF NOT EXISTS "+table+" ("));
       assert(sql,table);
@@ -30,8 +30,9 @@ async function main(){
     const month="2099-01", caps={test:{kopecks:7,until:"2099-02-01"}};
     const reserve = id=>store.reserveAI(id,"guests","chat",month,caps,"a".repeat(64));
     await assert.rejects(reserve(randomUUID()),{code:"ai_price_unverified"});
-    await execute(`INSERT INTO platform_settings (name,revision,value)
-      VALUES ("ai",1u,'{"model":"test","monthly":200,"perUser":100,"maxCharge":10}');`);
+    const policy={model:"test",monthly:200,perUser:100,maxCharge:10};
+    await store.saveConfig("ai",policy,0,"fixture");
+    assert.deepEqual((await store.getConfig("ai",{})).value,policy);
     const id=randomUUID();
     await reserve(id);
     await assert.rejects(reserve(id),{status:409});
