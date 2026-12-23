@@ -25,6 +25,19 @@ function ticketKey(secret) { return createHmac("sha256", secret).update("ai-iden
 function identityTicket(id, config, now) { return signToken(id, ticketKey(config.jwtSecret), { now, ttl: 90 }); }
 async function internalAI(path, body, store, config, now) {
   authorizeService(body.serviceKey, config.aiServiceKey);
+  if (path === "/internal/ai/ready") {
+    const [ai,platform] = await Promise.all([store.getConfig("ai",defaults),store.getConfig("platform",{}),store.pendingAI(),store.checkAIRate()]);
+    const value = ai.value;
+    const ready = platform.value.ai !== false && !platform.value.maintenance && value.maxCharge > 0 &&
+      value.perUser >= value.maxCharge && value.monthly >= value.maxCharge &&
+      [value.model,value.visionModel].every(model=>{
+        const cap = config.aiPriceCaps?.[model];
+        return cap && Date.parse(cap.until)>now && Number.isSafeInteger(cap.kopecks) &&
+          cap.kopecks > 0 && cap.kopecks <= value.maxCharge;
+      });
+    return {ready:!!ready};
+  }
+  if (path === "/internal/ai/pending") return {items:await store.pendingAI()};
   if (!/^[a-f0-9-]{36}$/.test(body.requestId || "")) throw badRequest("invalid_request_id");
   if (path === "/internal/ai/reserve") {
     if (!tasks.has(body.task)) throw badRequest("invalid_task");
@@ -48,7 +61,10 @@ async function internalAI(path, body, store, config, now) {
   if (path === "/internal/ai/settle") {
     const { cost, error } = body;
     if (cost !== null && !money(cost) || typeof error !== "string" || !/^[a-z_]{0,40}$/.test(error)) throw badRequest("invalid_charge");
-    return store.settleAI(body.requestId, cost, error);
+    const generation = body.generationId;
+    if (generation !== undefined && (typeof generation !== "string" || !/^gen[_-][a-zA-Z0-9_-]{1,120}$/.test(generation)))
+      throw badRequest("invalid_generation");
+    return store.settleAI(body.requestId, cost, error, generation);
   }
   throw new HttpError(404, "not_found");
 }

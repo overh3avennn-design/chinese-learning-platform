@@ -145,3 +145,74 @@ test('browser ticket: reuse in session only, consent, JSON rollback, no paid ret
   assert.equal(tickets,2);
   assert.equal(paid,4);
 });
+
+import {checkStream,clientIP} from './transport.mjs';
+import {confirmedCost,kopecks} from './src/cost.js';
+import {reconcile} from './reconcile.mjs';
+import {streamChat} from './src/stream.js';
+
+test('container: real timed HTTP frames, rejects buffered proxy, no model access in probe mode',async t=>{
+  const server=gateway({PROBE_ONLY:'true'});
+  t.after(()=>server.close());
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  const times=await checkStream(base);
+  assert(times[2]>=1000);
+  assert.equal((await fetch(base,{method:'POST'})).status,405);
+  await assert.rejects(checkStream(base,async()=>new Response('{"n":1}\n{"n":2}\n{"n":3}\n')),/buffered/);
+  const headers={'x-real-ip':'192.0.2.1','x-forwarded-for':'192.0.2.2, 2001:0db8::1'};
+  assert.equal(clientIP(headers,true),'2001:db8::1');
+  assert.equal(clientIP(headers,false),'192.0.2.1');
+  assert.equal(clientIP({'x-real-ip':'192.0.2.1'},true),null);
+});
+
+test('Polza receipt: only exact, final, priced generation can release a reservation',async t=>{
+  const env={QWEN_BASE_URL:'https://test',QWEN_API_KEY:'fake',AI_SERVICE_KEY:'demo',BUDGET_API:'https://budget.test'};
+  const previous=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=previous});
+  const id='gen_123';
+  assert.equal(kopecks(0.07),7);
+  assert.equal(kopecks("0.0701"),8);
+  assert.equal(kopecks(null),null);
+  for(const record of [{id,status:'pending',clientCost:'0'},{id:'gen_other',status:'completed',clientCost:'0'},
+    {id,status:'failed'},{id,status:'completed',clientCost:'-1'}]){
+    globalThis.fetch=async()=>Response.json(record);
+    assert.equal(await confirmedCost(env,id),null);
+  }
+  const writes=[];
+  globalThis.fetch=async (url,options)=>{
+    if(String(url).includes('/history/generations/')){
+      assert.equal(String(url),'https://test/history/generations/'+id);
+      assert.equal(options.redirect,'error');
+      return Response.json({id,status:'failed',clientCost:'0'});
+    }
+    if(String(url).includes('pending'))return Response.json({items:[{id:'reservation',generation:id}]});
+    writes.push(JSON.parse(options.body));
+    return Response.json({});
+  };
+  assert.deepEqual(await reconcile(env),{checked:1,confirmed:1});
+  assert.equal(writes[0].cost,0);
+  assert.equal(writes[0].requestId,'reservation');
+});
+
+test('lost stream persists link before lookup, then settles confirmed cost',async()=>{
+  const calls=[];
+  let work;
+  const response=streamChat({request:new Request('https://test'),ctx:{waitUntil:p=>work=p},started:Date.now(),log:{},
+    holdOpen:true,generate:async (_,send,usage)=>{send('你');usage({generationId:'gen_abc'});throw Error('offline')},
+    settle:async (cost,error,id)=>calls.push([cost,error,id]),lookup:async id=>{calls.push(id);return 3}});
+  assert.match(await response.text(),/stream_failed/);
+  await work;
+  assert.deepEqual(calls,[[null,'stream_failed','gen_abc'],'gen_abc',[3,'stream_failed','gen_abc']]);
+});
+
+test('Yandex-only browser setting never retries a failed POST on workers.dev',async()=>{
+  const requests=[];
+  const window={ChineasyPermissions:{request:()=>true,granted:()=>true}};
+  const source=readFileSync(new URL('../js/ai.js',import.meta.url),'utf8')
+    .replace('var YANDEX_ENDPOINT = "";','var YANDEX_ENDPOINT = "https://example.containers.yandexcloud.net/";');
+  vm.runInNewContext(source,{window,setTimeout,clearTimeout,fetch:async url=>{requests.push(url);throw Error()}});
+  assert(window.AI.yandex);
+  await assert.rejects(window.AI.ask('chat',{}),{code:'network'});
+  assert.deepEqual(requests,['https://example.containers.yandexcloud.net/']);
+});

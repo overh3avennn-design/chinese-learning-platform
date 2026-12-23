@@ -53,7 +53,17 @@ function createAIStore({ tx, run, RW, RO }) {
         return { model, prompt: value.prompt };
       });
     },
-    settleAI(id, actual, error) {
+    checkAIRate() {
+      return tx("checkAIRate",RO,s=>run(s,'SELECT hits FROM ai_rate WHERE bucket="readiness";'));
+    },
+    pendingAI() {
+      return tx("pendingAI",RO,async s => {
+        const [rows] = await run(s,`SELECT id,generation FROM ai_receipts
+          ORDER BY recorded LIMIT 50;`);
+        return rows;
+      });
+    },
+    settleAI(id, actual, error, generation) {
       return tx("settleAI", RW, async s => {
         const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT month,subject,CAST(reserved AS Utf8) AS amount,CAST(actual AS Utf8) AS actual,settled FROM ai_reservations WHERE id=$id;", { $id: V.utf8(id) });
         const r = rows[0];
@@ -63,6 +73,13 @@ function createAIStore({ tx, run, RW, RO }) {
         if (actual !== null) {
           const used = await balances(s, r.month, r.subject);
           await change(s, r.month, r.subject, used, actual - Number(r.amount));
+        }
+        if (actual === null && generation) {
+          await run(s,`DECLARE $id AS Utf8; DECLARE $g AS Utf8;
+            INSERT INTO ai_receipts (id,generation,recorded) VALUES ($id,$g,CurrentUtcTimestamp());`,
+            {$id:V.utf8(id),$g:V.utf8(generation)});
+        } else if (r.settled && actual !== null) {
+          await run(s,"DECLARE $id AS Utf8; DELETE FROM ai_receipts WHERE id=$id;",{$id:V.utf8(id)});
         }
         const params = { $id: V.utf8(id), $error: V.utf8(error) };
         if (actual !== null) params.$n = V.uint64(actual);

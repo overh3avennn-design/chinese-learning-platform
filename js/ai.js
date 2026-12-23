@@ -1,12 +1,12 @@
-/* Обращения сайта к нейросети Qwen. Всё идёт через Cloudflare Worker
-   chinese-ai (папка ai-worker/): там системные промпты, модели, лимиты и
+/* Обращения сайта к нейросети Qwen. Общий адрес для чата, словаря и карточек
+   задан ниже (сервер в ai-worker/): там системные промпты, модели, лимиты и
    ключ API. Сайт присылает только название задачи и её данные.
 
    AI.ask(task, data, { signal, timeout }) → Promise(result)
      Ошибка — Error с полями code и message; message по-русски, его можно
      показывать как есть. code "aborted" — запрос отменили сами.
    AI.reachable(timeout) → Promise(true | false) — отвечает ли сервер ИИ
-     (из России без VPN — нет); результат помнится минуту.
+     с кэшированием на минуту.
    AI.explainWord(word, { pinyin, gloss }) → Promise({ word, pinyin,
      partOfSpeech, meaning, examples: [{ zh, pinyin, ru }],
      synonyms: [{ word, pinyin, difference }], note }) — объяснение слова;
@@ -21,7 +21,11 @@
 (function () {
   "use strict";
 
-  var ENDPOINT = "https://chinese-ai.overh3avennn.workers.dev/";
+  // Only release configuration may select the recipient. No runtime fallback or retry.
+  var YANDEX_ENDPOINT = "";
+  var ENDPOINT = YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
+  if (YANDEX_ENDPOINT && !/^https:\/\/[a-z0-9.-]+\/$/.test(YANDEX_ENDPOINT))
+    throw new Error("Некорректный адрес сервера ИИ");
   var TIMEOUT = 130000;     // воркер ждёт нейросеть до 90–120 с
 
   function fail(code, message) {
@@ -46,7 +50,7 @@
   async function consume(res, onDelta, metrics, start) {
     var reader = res.body.getReader();
     var decoder = new TextDecoder("utf-8", {fatal:true});
-    var buffer = "", text = "";
+    var buffer = "", text = "", complete = false;
     try {
       for (;;) {
         var chunk = await reader.read();
@@ -56,14 +60,19 @@
         buffer = lines.pop();
         for (var line of lines) {
           var frame = JSON.parse(line);
-          if (frame.done && text.trim()) return { text:text, truncated:!!frame.truncated };
+          if (frame.done && text.trim()) {
+            complete = true;
+            // Keep the container invocation alive until settlement without delaying display.
+            reader.read().catch(function () {});
+            return { text:text, truncated:!!frame.truncated };
+          }
           if (typeof frame.delta !== "string") throw fail("incomplete", "Ответ прерван. Попробуйте ещё раз.");
           if (!text) metrics.firstTextMs = Date.now()-start;
           text += frame.delta;
           onDelta(text);
         }
       }
-    } finally { reader.cancel().catch(function () {}); }
+    } finally { if (!complete) reader.cancel().catch(function () {}); }
   }
 
   function ask(task, data, opts) {
@@ -97,7 +106,7 @@
       if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
       return fetch(ENDPOINT, {
-        credentials: "omit", referrerPolicy: "no-referrer",
+        redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId }),
@@ -129,7 +138,7 @@
     });
   }
 
-  // Доступен ли сервер ИИ: из России без VPN — нет, и запрос просто висит.
+  // Проверка без отправки текста.
   // Короткий GET адреса воркера; ответ запоминается на минуту.
   var reach = null;
   var reachAt = 0;
@@ -400,6 +409,7 @@
   }
 
   window.AI = {
+    yandex: Boolean(YANDEX_ENDPOINT),
     ask: ask,
     reachable: reachable,
     explainWord: explainWord,

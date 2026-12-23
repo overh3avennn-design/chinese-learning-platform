@@ -65,3 +65,24 @@ jobs:
           node backend/test/ai-ydb-local.cjs
       - if: failure()
         run: docker logs --tail 40 test-ydb
+
+  ai-image:
+    name: AI container and streaming through nginx
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          docker build --tag chineasy-test ai-worker
+          docker run -d --name gateway -e PROBE_ONLY=true -p 127.0.0.1:8080:8080 chineasy-test
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8080/healthz
+          node ai-worker/check-transport.mjs http://127.0.0.1:8080 --local
+          docker run -d --name proxy --network host \
+            -v "$PWD/ai-worker/nginx-test.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
+          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8090/healthz
+          node ai-worker/check-transport.mjs http://127.0.0.1:8090 --local

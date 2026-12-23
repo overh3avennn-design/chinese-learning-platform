@@ -1,18 +1,21 @@
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {isIP} from 'node:net';
+import {clientIP,probe} from './transport.mjs';
 import {pathToFileURL} from 'node:url';
-import worker from './src/index.js';
+import worker,{budget} from './src/index.js';
 
-// One process behind a local TLS proxy that overwrites X-Real-IP.
+// Bind publicly only inside the managed container.
 export function gateway(config) {
-  for (const key of ['QWEN_API_KEY','QWEN_MODEL','QWEN_VISION_MODEL','QWEN_BASE_URL','BUDGET_API','AI_SERVICE_KEY','ALLOWED_ORIGINS'])
+  if(config.PROBE_ONLY==='true') return createServer(probe);
+  const container=config.YC_CONTAINER==='true';
+  for (const key of ['QWEN_API_KEY','QWEN_BASE_URL','BUDGET_API','AI_SERVICE_KEY','ALLOWED_ORIGINS'])
     if (!config[key]) throw Error('Missing '+key);
   for (const key of ['QWEN_BASE_URL','BUDGET_API'])
     if (new URL(config[key]).protocol !== 'https:') throw Error('HTTPS required');
+  if(container && config.AI_SERVICE_KEY.length<32) throw Error("Invalid service identity");
   const hits = new Map();
-  const env = {...config, RATE_LIMITER: {
+  const env = {...config,ALLOWED_ORIGINS:config.ALLOWED_ORIGINS.replaceAll("|",","), RATE_LIMITER: {
     limit({key}) {
       const now = Date.now();
       const times = (hits.get(key) || []).filter(t => now-t < 60000);
@@ -25,11 +28,20 @@ export function gateway(config) {
   const cleanup = setInterval(()=>{
     for(const [key,times] of hits) if(Date.now()-times.at(-1)>=60000) hits.delete(key);
   },60000).unref();
+  let ready, checkedAt=0;
   const server = createServer(async (req,res)=>{
     try {
+      if(req.method==='GET' && req.url==='/healthz') return res.end('ok');
+      if(req.method==='GET' && req.url==='/readyz'){
+        if(!ready || Date.now()-checkedAt>60000){
+          checkedAt=Date.now();
+          ready=budget(env,'ready',{}).then(result=>result.ready===true,()=>false);
+        }
+        return res.writeHead(await ready?200:503,{'cache-control':'no-store'}).end();
+      }
       if(req.url!=='/') return res.writeHead(404).end();
-      const ip=req.headers['x-real-ip'];
-      if(typeof ip!=='string'||!isIP(ip)) return res.writeHead(400).end();
+      const ip=clientIP(req.headers,container);
+      if(!ip) return res.writeHead(400).end();
       if(!['GET','OPTIONS','POST'].includes(req.method)) return res.writeHead(405).end();
       const headers = new Headers({'cf-connecting-ip':ip});
       for(const h of ['origin','content-type','content-length'])
@@ -48,8 +60,15 @@ export function gateway(config) {
       else res.destroy();
     }
   });
+  server.headersTimeout=10000;
+  server.requestTimeout=30000;
+  server.setTimeout(155000);
   server.once('close',()=>clearInterval(cleanup));
   return server;
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)
-  gateway(process.env).listen(8788,'127.0.0.1');
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  const server=gateway(process.env);
+  const port=Number(process.env.PORT || 8788);
+  server.listen(port,process.env.YC_CONTAINER==='true'?'0.0.0.0':'127.0.0.1');
+  process.once('SIGTERM',()=>server.close());
+}

@@ -59,3 +59,17 @@ test("unknown cost retains reserve, late actual releases difference exactly once
   await store.settleAI("id",3,"cancelled");
   assert.deepEqual(charges,[3]);
 });
+
+test("readiness requires both verified models and a saved policy, no reservation",async()=>{
+  const defaults=require("../src/admin-ai").defaults;
+  const key="x".repeat(32);
+  const config={aiServiceKey:key,aiPriceCaps:{chat:{kopecks:3,until:"2099-01-01"}}};
+  let value=defaults;
+  const store={pendingAI:async()=>[],checkAIRate:async()=>{},getConfig:async name=>({value:name==="ai"?value:{}})};
+  const ready=async()=> (await internalAI("/internal/ai/ready",{serviceKey:key},store,config,Date.now())).ready;
+  assert.equal(await ready(),false);
+  value={...defaults,model:"chat",visionModel:"vision",monthly:100,perUser:10,maxCharge:5};
+  assert.equal(await ready(),false);
+  config.aiPriceCaps.vision=config.aiPriceCaps.chat;
+  assert.equal(await ready(),true);
+});

@@ -17,7 +17,7 @@ async function main(){
       await result.opFinished;
     }});
     const schema = readFileSync(__dirname+"/../scripts/schema.sql","utf8");
-    const tables = ["admin_audit","platform_settings","ai_usage","ai_reservations","ai_rate","ai_rate"];
+    const tables = ["ai_receipts","admin_audit","platform_settings","ai_usage","ai_reservations","ai_rate","ai_rate"];
     for(const table of tables){
       const sql = schema.split(";").find(s=>s.includes("CREATE TABLE IF NOT EXISTS "+table+" ("));
       assert(sql,table);
@@ -36,11 +36,13 @@ async function main(){
     const id=randomUUID();
     await reserve(id);
     await assert.rejects(reserve(id),{status:409});
-    await store.settleAI(id,null,"cancelled");
+    await store.settleAI(id,null,"cancelled","gen_example");
+    assert.deepEqual(await store.pendingAI(),[{id,generation:"gen_example"}]);
     assert.equal((await store.aiSummary(month)).used,10);
     await store.settleAI(id,2,"cancelled");
     await store.settleAI(id,2,"cancelled");
     assert.equal((await store.aiSummary(month)).used,2);
+    assert.deepEqual(await store.pendingAI(),[]);
     for(let i=1;i<20;i++){
       const next=randomUUID();
       await reserve(next);

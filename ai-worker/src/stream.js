@@ -1,3 +1,4 @@
+import {kopecks,validGeneration} from "./cost.js";
 // Polza SSE → ограниченный поток NDJSON. В браузер уходят только текст и статус.
 export async function readCompletion(body, onDelta, onUsage) {
   const reader = body.getReader();
@@ -22,8 +23,9 @@ export async function readCompletion(body, onDelta, onUsage) {
           return finish;
         }
         const frame = JSON.parse(event);
+        if (validGeneration(frame.id)) onUsage({generationId:frame.id});
         if (frame.error) throw Error("model_error");
-        if (frame.usage) onUsage(frame.usage);
+        if (frame.usage) onUsage({cost_rub:frame.usage.cost_rub,completion_tokens:frame.usage.completion_tokens});
         const choice = frame.choices?.[0];
         if (choice?.finish_reason) finish = choice.finish_reason;
         const delta = choice?.delta?.content;
@@ -35,7 +37,7 @@ export async function readCompletion(body, onDelta, onUsage) {
   }
 }
 
-export function streamChat({request, ctx, cors, log, started, generate, settle}) {
+export function streamChat({request, ctx, cors, log, started, generate, settle, lookup, holdOpen}) {
   const abort = new AbortController();
   let readerClosed = false;
   const cancel = () => abort.abort();
@@ -69,21 +71,29 @@ export function streamChat({request, ctx, cors, log, started, generate, settle})
           send({error});
         } finally {
           request.signal?.removeEventListener("abort",cancel);
-          if (!readerClosed) controller.close();
+          if (!readerClosed && !holdOpen) controller.close();
           log.generationMs = Date.now()-start;
           if (Number.isSafeInteger(usage.completion_tokens))
             log.tokensPerSecond = Math.round(1000*usage.completion_tokens/Math.max(1,log.generationMs));
           const time = Date.now();
-          const cost = usage.cost_rub;
-          const known = typeof cost==="number" && Number.isFinite(cost) && cost>=0;
-          const charge = known ? Math.ceil(cost*100) : null;
-          try {
-            await settle(charge, error || (known ? "" : "unknown_cost"));
-          } catch {
-            // settle идемпотентен. Не заменяем известную сумму на null.
-            try { await settle(charge, error || (known ? "" : "unknown_cost")); }
-            catch { log.settleFailed = true; }
+          let charge = kopecks(usage.cost_rub);
+          const id = usage.generationId;
+          const post = () => settle(charge, error || (charge === null ? "unknown_cost" : ""),id);
+          async function persist() {
+            try { await post(); }
+            catch {
+              try { await post(); }
+              catch { log.settleFailed = true; }
+            }
           }
+          // Persist the link before looking up a receipt, even if the gateway is interrupted.
+          await persist();
+          if (charge === null && id) {
+            charge = await lookup(id);
+            if (charge !== null) await persist();
+          }
+          const known = charge !== null;
+          if (!readerClosed && holdOpen) controller.close();
           console.log(JSON.stringify({event:"ai_stream",...log,error,known,settleMs:Date.now()-time}));
         }
       }

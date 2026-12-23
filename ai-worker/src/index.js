@@ -12,6 +12,7 @@
    Каждый запрос пишет в лог одну строку JSON: задача, модель, время,
    токены и стоимость в рублях, а при ошибке — её причина. */
 import { streamChat, readCompletion } from "./stream.js";
+import { confirmedCost, kopecks, validGeneration } from "./cost.js";
 import { TASKS } from "./tasks.js";
 import { HttpError } from "./util.js";
 
@@ -88,7 +89,7 @@ export default {
           ok: true,
           service: "chinese-ai",
           tasks: Object.keys(TASKS),
-          ready: Boolean(env.QWEN_API_KEY && env.QWEN_MODEL && env.QWEN_BASE_URL)
+          ready: Boolean(env.QWEN_API_KEY && env.QWEN_BASE_URL && env.BUDGET_API && env.AI_SERVICE_KEY)
         }, 200, cors);
       }
       if (request.method !== "POST") {
@@ -134,13 +135,13 @@ export default {
       if (streaming) {
         return streamChat({request, ctx, cors, log, started,
           generate: (signal, delta, usage) => askQwen(env, task, messages, log, permit.model, {signal,delta,usage}),
-          settle: (cost,error) => budget(env,"settle",{requestId,cost,error})
+          holdOpen: env.YC_CONTAINER === "true",
+          lookup: id => confirmedCost(env,id),
+          settle: (cost,error,generationId) => budget(env,"settle",{requestId,cost,error,generationId})
         });
       }
       const answer = await askQwen(env, task, messages, log, permit.model);
-      const cost = Number(answer.usage.cost_rub);
-      const charge = { requestId, cost: answer.usage.cost_rub != null && Number.isFinite(cost) && cost >= 0
-        ? Math.ceil(cost * 100) : null, error: "" };
+      const charge = {requestId,cost:kopecks(answer.usage.cost_rub),error:""};
       reservation = null;
       try { await budget(env, "settle", charge); }
       catch { await budget(env, "settle", charge); }
@@ -306,7 +307,7 @@ async function askQwen(env, task, messages, log, model, stream) {
   }
   if (text.length > MAX_ANSWER_CHARS) text = text.slice(0, MAX_ANSWER_CHARS);
   if (stream) {
-    stream.usage(usage);
+    stream.usage({...usage,generationId:validGeneration(data.id) ? data.id : undefined});
     stream.delta(text);
     return log.finish;
   }
@@ -345,7 +346,7 @@ function upstreamError(res, data, raw) {
   }
 }
 
-async function budget(env, action, input) {
+export async function budget(env, action, input) {
   if (!env.AI_SERVICE_KEY || !env.BUDGET_API) throw new HttpError(503, "budget_unavailable", "Бюджет ИИ не настроен.");
   const url = new URL(env.BUDGET_API);
   url.searchParams.set("r", "/internal/ai/" + action);
