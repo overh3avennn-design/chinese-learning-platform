@@ -56,10 +56,26 @@ function createAIStore({ tx, run, RW, RO }) {
     checkAIRate() {
       return tx("checkAIRate",RO,s=>run(s,'SELECT hits FROM ai_rate WHERE bucket="readiness";'));
     },
+    // A serverless runtime can suspend as soon as the browser disconnects.
+    // Save the provider reference while the stream is still open.
+    trackAI(id,generation) {
+      return tx("trackAI",RW,async s=>{
+        const key={$id:V.utf8(id)};
+        const [rows] = await run(s,`DECLARE $id AS Utf8;
+          SELECT settled FROM ai_reservations WHERE id=$id;`,key);
+        if (!rows.length) throw new HttpError(404,"not_found");
+        if (!rows[0].settled) await run(s,`DECLARE $id AS Utf8; DECLARE $g AS Utf8;
+          UPSERT INTO ai_receipts (id,generation,recorded) VALUES ($id,$g,CurrentUtcTimestamp());`,
+          {...key,$g:V.utf8(generation)});
+        return {tracked:!rows[0].settled};
+      });
+    },
     pendingAI() {
       return tx("pendingAI",RO,async s => {
-        const [rows] = await run(s,`SELECT id,generation FROM ai_receipts
-          ORDER BY recorded LIMIT 50;`);
+        const [rows] = await run(s,`SELECT q.id AS id,q.generation AS generation FROM ai_receipts AS q
+          INNER JOIN ai_reservations AS r ON q.id=r.id
+          WHERE r.settled=true OR q.recorded < CurrentUtcTimestamp()-Interval("PT3M")
+          ORDER BY id LIMIT 50;`);
         return rows;
       });
     },
@@ -76,9 +92,9 @@ function createAIStore({ tx, run, RW, RO }) {
         }
         if (actual === null && generation) {
           await run(s,`DECLARE $id AS Utf8; DECLARE $g AS Utf8;
-            INSERT INTO ai_receipts (id,generation,recorded) VALUES ($id,$g,CurrentUtcTimestamp());`,
+            UPSERT INTO ai_receipts (id,generation,recorded) VALUES ($id,$g,CurrentUtcTimestamp());`,
             {$id:V.utf8(id),$g:V.utf8(generation)});
-        } else if (r.settled && actual !== null) {
+        } else if ((r.settled || generation) && actual !== null) {
           await run(s,"DECLARE $id AS Utf8; DELETE FROM ai_receipts WHERE id=$id;",{$id:V.utf8(id)});
         }
         const params = { $id: V.utf8(id), $error: V.utf8(error) };

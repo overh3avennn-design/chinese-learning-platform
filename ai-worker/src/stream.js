@@ -37,7 +37,7 @@ export async function readCompletion(body, onDelta, onUsage) {
   }
 }
 
-export function streamChat({request, ctx, cors, log, started, generate, settle, lookup, holdOpen}) {
+export function streamChat({request, ctx, cors, log, started, generate, settle, lookup, holdOpen, track}) {
   const abort = new AbortController();
   let readerClosed = false;
   const cancel = () => abort.abort();
@@ -63,7 +63,11 @@ export function streamChat({request, ctx, cors, log, started, generate, settle, 
             log.ttftMs ??= Date.now()-start;
             log.firstDeltaMs ??= Date.now()-started;
             send({delta});
-          }, value => { usage = {...usage,...value}; });
+          }, value => {
+            if (value.generationId && !usage.generationId && track)
+              track(value.generationId).catch(()=>{ log.trackFailed=true; });
+            usage = {...usage,...value};
+          });
           if (!visible) throw Error("empty");
           send({done:true,truncated:finish==="length"});
         } catch {

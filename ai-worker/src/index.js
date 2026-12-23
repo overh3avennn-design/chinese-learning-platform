@@ -135,6 +135,8 @@ export default {
       if (streaming) {
         return streamChat({request, ctx, cors, log, started,
           generate: (signal, delta, usage) => askQwen(env, task, messages, log, permit.model, {signal,delta,usage}),
+          track: env.YC_CONTAINER === "true" ?
+            generationId => budget(env,"track",{requestId,generationId}) : undefined,
           holdOpen: env.YC_CONTAINER === "true",
           lookup: id => confirmedCost(env,id),
           settle: (cost,error,generationId) => budget(env,"settle",{requestId,cost,error,generationId})

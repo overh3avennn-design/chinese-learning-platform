@@ -3,6 +3,7 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {clientIP,probe} from './transport.mjs';
 import {pathToFileURL} from 'node:url';
+import {reconcile} from './reconcile.mjs';
 import worker,{budget} from './src/index.js';
 
 // Bind publicly only inside the managed container.
@@ -28,7 +29,7 @@ export function gateway(config) {
   const cleanup = setInterval(()=>{
     for(const [key,times] of hits) if(Date.now()-times.at(-1)>=60000) hits.delete(key);
   },60000).unref();
-  let ready, checkedAt=0;
+  let ready, checkedAt=0, nextCheck=0;
   const server = createServer(async (req,res)=>{
     try {
       if(req.method==='GET' && req.url==='/healthz') return res.end('ok');
@@ -51,6 +52,11 @@ export function gateway(config) {
       const request = new Request('https://localhost/',{method:req.method,headers,signal:disconnect.signal,
         ...(req.method==='POST'?{body:Readable.toWeb(req),duplex:'half'}:{})});
       const response=await worker.fetch(request,env);
+      // At most one background history lookup per minute per active container.
+      if(container && response.ok && response.headers.get('x-accel-buffering')==='no' && Date.now()>=nextCheck){
+        nextCheck=Date.now()+60000;
+        reconcile(env,1).catch(()=>console.warn('ai_reconcile_failed'));
+      }
       res.writeHead(response.status,{...Object.fromEntries(response.headers),'cache-control':'no-store'});
       if(response.headers.get('x-accel-buffering')==='no') res.flushHeaders();
       if(response.body) await pipeline(Readable.fromWeb(response.body),res);

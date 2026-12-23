@@ -36,11 +36,14 @@ async function main(){
     const id=randomUUID();
     await reserve(id);
     await assert.rejects(reserve(id),{status:409});
+    await store.trackAI(id,"gen_example");
+    assert.deepEqual(await store.pendingAI(),[]);
     await store.settleAI(id,null,"cancelled","gen_example");
     assert.deepEqual(await store.pendingAI(),[{id,generation:"gen_example"}]);
     assert.equal((await store.aiSummary(month)).used,10);
     await store.settleAI(id,2,"cancelled");
     await store.settleAI(id,2,"cancelled");
+    assert.deepEqual(await store.trackAI(id,"gen_example"),{tracked:false});
     assert.equal((await store.aiSummary(month)).used,2);
     assert.deepEqual(await store.pendingAI(),[]);
     for(let i=1;i<20;i++){

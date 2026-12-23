@@ -58,6 +58,11 @@ async function internalAI(path, body, store, config, now) {
       throw badRequest("invalid_rate_key");
     return store.reserveAI(body.requestId, subject, body.task, new Date(now).toISOString().slice(0,7), config.aiPriceCaps || {}, body.rateKey);
   }
+  if (path === "/internal/ai/track") {
+    if (typeof body.generationId !== "string" || !/^gen[_-][a-zA-Z0-9_-]{1,120}$/.test(body.generationId))
+      throw badRequest("invalid_generation");
+    return store.trackAI(body.requestId, body.generationId);
+  }
   if (path === "/internal/ai/settle") {
     const { cost, error } = body;
     if (cost !== null && !money(cost) || typeof error !== "string" || !/^[a-z_]{0,40}$/.test(error)) throw badRequest("invalid_charge");

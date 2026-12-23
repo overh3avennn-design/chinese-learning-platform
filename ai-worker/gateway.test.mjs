@@ -216,3 +216,40 @@ test('Yandex-only browser setting never retries a failed POST on workers.dev',as
   await assert.rejects(window.AI.ask('chat',{}),{code:'network'});
   assert.deepEqual(requests,['https://example.containers.yandexcloud.net/']);
 });
+
+test('Yandex mode: save provider ID while streaming, close HTTP only after settlement',async t=>{
+  const local=globalThis.fetch;
+  const origin='https://site.test';
+  const server=gateway({YC_CONTAINER:'true',ALLOWED_ORIGINS:origin,AI_SERVICE_KEY:'s'.repeat(32),
+    BUDGET_API:'https://budget.test',QWEN_API_KEY:'fake',QWEN_BASE_URL:'https://model.test'});
+  t.after(()=>{globalThis.fetch=local;server.closeAllConnections();server.close()});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const actions=[];
+  let finish;
+  globalThis.fetch=async (url,options)=>{
+    const u=new URL(url);
+    if(u.hostname==='model.test'){
+      return new Response(new ReadableStream({start(c){
+        const send=s=>c.enqueue(new TextEncoder().encode(s));
+        send('data: {"id":"gen_123","choices":[{"delta":{"content":"你好"}}]}\n\n');
+        finish=()=>send(event(' hǎo','stop')+end);
+      }}),{headers:{'content-type':'text/event-stream'}});
+    }
+    const action=u.searchParams.get("r").split('/').pop();
+    actions.push([action,JSON.parse(options.body)]);
+    return Response.json({ready:true,model:'fixture',items:[]});
+  };
+  const url='http://127.0.0.1:'+server.address().port;
+  assert.equal((await local(url+'/healthz')).status,200);
+  assert.equal((await local(url+'/readyz')).status,200);
+  const headers={origin,'x-forwarded-for':'192.0.2.2, 192.0.2.3'};
+  const res=await local(url,{headers,method:'POST',signal:AbortSignal.timeout(5000),body:JSON.stringify({
+    task:'chat',stream:true,data:{messages:[{role:'user',content:'hi'}]}})});
+  const reader=res.body.getReader();
+  assert.equal(JSON.parse(new TextDecoder().decode((await reader.read()).value)).delta,'你好');
+  assert.equal(actions.find(([a])=>a==='track')[1].generationId,'gen_123');
+  assert(!actions.some(([a])=>a==='settle'));
+  finish();
+  while(!(await reader.read()).done){}
+  assert.equal(actions.find(([a])=>a==='settle')[1].cost,2);
+});
