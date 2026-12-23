@@ -35,6 +35,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm test
+          node --test ../ai-worker/gateway.test.mjs
 
       - name: Scanner and catalog tests
         run: |

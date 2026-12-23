@@ -194,3 +194,28 @@ test("помощник не записывает вопрос при отказ�
   assert.equal(tab.control("input").value, "Только черновик");
   assert.equal(histories.size, 0);
 });
+
+test("обрыв сохраняет ровно один частичный ответ в аккаунте и на втором устройстве", async () => {
+  const histories = new Map();
+  const tab = client("alice", histories);
+  await settle();
+  let calls = 0;
+  tab.window.requestAnimationFrame = () => 1;
+  tab.window.AI.ask = async (_, data, opts) => {
+    calls++;
+    opts.onDelta("好 hǎo");
+    throw Error("offline");
+  };
+  tab.ask("Вопрос");
+  tab.ask("Дубль");
+  await settle();
+  assert.equal(calls,1);
+  const rows = histories.get("alice").messages;
+  assert.equal(rows.length,2);
+  assert.equal(rows[1].content,"好 hǎo");
+  assert.equal(rows[1].truncated,true);
+  const other = client("alice",histories);
+  await settle();
+  assert.equal(other.control("log").children.length,0);
+  assert.equal(other.control("history-list").children.length,1);
+});

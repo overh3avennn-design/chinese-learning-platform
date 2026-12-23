@@ -11,15 +11,15 @@
 
   // Разрешения для внешних учебных функций независимы от счётчика посещений.
   const permissions = {
-    ai: ["ИИ","Для ответа или распознавания разрешаю Chineasy передавать текст, контекст, выбранные изображения и временный пропуск аккаунта через Cloudflare в Polza.ai для обработки моделью Qwen."],
+    ai: ["ИИ","Для ответа или распознавания разрешаю Chineasy передавать текст, контекст, выбранные изображения через Cloudflare в Polza.ai для обработки моделью Qwen. Для контроля лимитов Cloudflare передаёт в Yandex Cloud код на основе IP и, при входе, временный пропуск аккаунта."],
     ink: ["рукописный ввод","Для распознавания разрешаю Chineasy передавать координаты и время штрихов в Google Input Tools."]
   };
-  const permissionVersion = "2026-12-20";
+  const permissionVersion = purpose => purpose === "ai" ? "2026-12-24" : "2026-12-20";
   const permissionKey = purpose => "chineasy-permission-" + purpose;
   function granted(purpose) {
     try {
       const record = JSON.parse(sessionStorage.getItem(permissionKey(purpose)));
-      return record?.version === permissionVersion && Number.isSafeInteger(record.at);
+      return record?.version === permissionVersion(purpose) && Number.isSafeInteger(record.at);
     } catch { return false; }
   }
   function showWithdrawal(purpose) {
@@ -41,7 +41,7 @@
       if (granted(purpose)) return true;
       if (!confirm(permissions[purpose][1] + " Возможна обработка за рубежом. Не отправляйте личные данные. Согласие действует в этой вкладке до закрытия или отзыва внизу страницы. Разрешить?")) return false;
       try {
-        sessionStorage.setItem(permissionKey(purpose),JSON.stringify({version:permissionVersion,at:Date.now()}));
+        sessionStorage.setItem(permissionKey(purpose),JSON.stringify({version:permissionVersion(purpose),at:Date.now()}));
       } catch { return false; }
       showWithdrawal(purpose);
       return granted(purpose);

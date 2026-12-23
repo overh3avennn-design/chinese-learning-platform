@@ -29,16 +29,21 @@ async function internalAI(path, body, store, config, now) {
   if (path === "/internal/ai/reserve") {
     if (!tasks.has(body.task)) throw badRequest("invalid_task");
     let subject = "guests";
+    let state;
     if (body.ticket) {
       subject = verifyToken(body.ticket, ticketKey(config.jwtSecret), { now }).sub;
-      if (!(await store.getUser(subject)) || (await store.getAccountState(subject)).status !== "active") throw new HttpError(403, "account_blocked");
+      const [user, account] = await Promise.all([store.getUser(subject),store.getAccountState(subject)]);
+      state = account;
+      if (!user || state.status !== "active") throw new HttpError(403, "account_blocked");
     }
     if (body.task === "material-metadata" &&
         (config.materialAI !== true || subject === "guests" ||
-          (subject !== config.adminOwnerId && (await store.getAccountState(subject)).role !== "editor"))) {
+          (subject !== config.adminOwnerId && state.role !== "editor"))) {
       throw new HttpError(403,"material_ai_disabled");
     }
-    return store.reserveAI(body.requestId, subject, body.task, new Date(now).toISOString().slice(0,7), config.aiPriceCaps || {});
+    if (body.task !== "material-metadata" && !/^[a-f0-9]{64}$/.test(body.rateKey || ""))
+      throw badRequest("invalid_rate_key");
+    return store.reserveAI(body.requestId, subject, body.task, new Date(now).toISOString().slice(0,7), config.aiPriceCaps || {}, body.rateKey);
   }
   if (path === "/internal/ai/settle") {
     const { cost, error } = body;

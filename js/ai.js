@@ -30,6 +30,42 @@
     return err;
   }
 
+  var cachedTicket;
+  function identity() {
+    var user = window.Account && Account.user();
+    if (!user) { cachedTicket = null; return Promise.resolve({}); }
+    if (cachedTicket && cachedTicket.user === user && cachedTicket.until > Date.now())
+      return Promise.resolve(cachedTicket);
+    var until = Date.now() + 60000;
+    return Account.api("POST", "/ai/ticket", {}).then(function (session) {
+      if (!session.token || Account.user() !== user) throw fail("session", "Аккаунт изменился.");
+      return cachedTicket = { user: user, token: session.token, until: until };
+    });
+  }
+
+  async function consume(res, onDelta, metrics, start) {
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder("utf-8", {fatal:true});
+    var buffer = "", text = "";
+    try {
+      for (;;) {
+        var chunk = await reader.read();
+        if (chunk.done) throw fail("incomplete", "Соединение прервано.");
+        buffer += decoder.decode(chunk.value, {stream:true});
+        var lines = buffer.split("\n");
+        buffer = lines.pop();
+        for (var line of lines) {
+          var frame = JSON.parse(line);
+          if (frame.done && text.trim()) return { text:text, truncated:!!frame.truncated };
+          if (typeof frame.delta !== "string") throw fail("incomplete", "Ответ прерван. Попробуйте ещё раз.");
+          if (!text) metrics.firstTextMs = Date.now()-start;
+          text += frame.delta;
+          onDelta(text);
+        }
+      }
+    } finally { reader.cancel().catch(function () {}); }
+  }
+
   function ask(task, data, opts) {
     if (!window.ChineasyPermissions?.request("ai")) return Promise.reject(fail("permission","Передача данных ИИ отключена."));
     opts = opts || {};
@@ -53,17 +89,23 @@
       else outer.addEventListener("abort", onAbort);
     }
 
-    var identity = window.Account && Account.user() ? Account.api("POST", "/ai/ticket", {}) : Promise.resolve({});
-    return identity.then(function (session) {
+    var start = Date.now(), metrics = {};
+    var stream = task === "chat" && opts.onDelta && window.ReadableStream && window.TextDecoder;
+    return identity().then(function (session) {
+      metrics.authMs = Date.now()-start;
+      if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
+      if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
       return fetch(ENDPOINT, {
         credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task, data: data || {}, ticket: session.token }),
+        body: JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId }),
         signal: ctrl ? ctrl.signal : undefined
       });
     }).then(function (res) {
+      if (stream && res.ok && (res.headers.get("content-type") || "").includes("application/x-ndjson"))
+        return consume(res, opts.onDelta, metrics, start);
       return res.text().then(function (text) {
         var body = null;
         try {
@@ -75,14 +117,15 @@
       });
     }).then(function (result) {
       cleanup();
+      if (stream) window.AI.lastTiming = Object.assign(metrics,{totalMs:Date.now()-start});
       window.ChineasyAnalytics?.record("ai");
       return result;
     }, function (err) {
       cleanup();
-      if (err && err.code) throw err;
       if (timedOut) throw fail("timeout", "Нейросеть отвечает слишком долго. Попробуйте ещё раз.");
       if (outer && outer.aborted) throw fail("aborted", "Запрос отменён.");
-      throw fail("network", "Нет связи с сервером ИИ. Пока он работает только с VPN — включите VPN и попробуйте ещё раз.");
+      if (err && typeof err.code === "string") throw err;
+      throw fail("network", "Нет связи с сервером ИИ. Проверьте подключение и попробуйте ещё раз.");
     });
   }
 
@@ -171,6 +214,14 @@
     var s = esc(clean(text));
     s = s.replace(/`([^`\n]+)`/g, function (all, code) {
       return keep("<code>" + zh(code) + "</code>");
+    });
+    // Простые формулы из ответа. Не исполняем HTML или команды TeX.
+    s = s.replace(/\$\$([^$\n]+)\$\$|\\\((.+?)\\\)|\\\[(.+?)\\\]|\$([^$\n]+)\$/g, function (all, a, b, c, d) {
+      var math = (a || b || c || d).replace(/\\times\b/g,"×").replace(/\\cdot\b/g,"·")
+        .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,"<sup>$1</sup>⁄<sub>$2</sub>")
+        .replace(/\^(?:\{([^{}]+)\}|([0-9a-zA-Z]))/g,"<sup>$1$2</sup>")
+        .replace(/_(?:\{([^{}]+)\}|([0-9a-zA-Z]))/g,"<sub>$1$2</sub>");
+      return keep('<span class="ai-math">' + zh(math) + '</span>');
     });
     s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)/g, function (all, label, url) {
       return keep('<a href="' + url + '" target="_blank" rel="noopener noreferrer">') + label + keep("</a>");

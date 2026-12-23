@@ -15,3 +15,5 @@
   .ai-page .ai-empty { padding: 32px 16px; }
   .ai-page .assistant-toolbar { flex-wrap: wrap; }
 }
+.ai-page .ai-math { font-family: Georgia, serif; overflow-wrap: anywhere; }
+.ai-page .ai-md + .ai-stop { margin-top: 12px; }

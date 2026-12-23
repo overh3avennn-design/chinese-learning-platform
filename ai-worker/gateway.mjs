@@ -34,10 +34,13 @@ export function gateway(config) {
       const headers = new Headers({'cf-connecting-ip':ip});
       for(const h of ['origin','content-type','content-length'])
         if(req.headers[h]) headers.set(h,req.headers[h]);
-      const request = new Request('https://localhost/',{method:req.method,headers,
+      const disconnect = new AbortController();
+      res.once('close',()=>{ if(!res.writableEnded) disconnect.abort(); });
+      const request = new Request('https://localhost/',{method:req.method,headers,signal:disconnect.signal,
         ...(req.method==='POST'?{body:Readable.toWeb(req),duplex:'half'}:{})});
       const response=await worker.fetch(request,env);
       res.writeHead(response.status,{...Object.fromEntries(response.headers),'cache-control':'no-store'});
+      if(response.headers.get('x-accel-buffering')==='no') res.flushHeaders();
       if(response.body) await pipeline(Readable.fromWeb(response.body),res);
       else res.end();
     } catch {

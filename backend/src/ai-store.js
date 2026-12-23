@@ -15,11 +15,15 @@ function createAIStore({ tx, run, RW, RO }) {
       { $m: V.utf8(month), $u: V.utf8(user), $total: V.uint64((rows.get("total") || 0) + delta), $user: V.uint64((rows.get(user) || 0) + delta) });
   }
   return {
-    reserveAI(id, subject, task, month, caps) {
+    reserveAI(id, subject, task, month, caps, rateKey) {
       return tx("reserveAI", RW, async s => {
-        const [seen, configs] = await run(s, `DECLARE $id AS Utf8; DECLARE $limit AS Utf8;
+        const [seen, configs, usage, rate] = await run(s, `DECLARE $id AS Utf8; DECLARE $limit AS Utf8;
+          DECLARE $m AS Utf8; DECLARE $u AS Utf8; DECLARE $bucket AS Utf8;
           SELECT id FROM ai_reservations WHERE id=$id;
-          SELECT name,revision,value FROM platform_settings WHERE name IN ("ai","platform",$limit) ORDER BY name,revision DESC;`, { $id: V.utf8(id),$limit:V.utf8("ai_limit:" + subject) });
+          SELECT name,revision,value FROM platform_settings WHERE name IN ("ai","platform",$limit) ORDER BY name,revision DESC;
+          SELECT subject,CAST(charged AS Utf8) AS charged FROM ai_usage WHERE month=$m AND subject IN ("total",$u);
+          SELECT hits FROM ai_rate WHERE bucket=$bucket;`, {
+          $bucket:V.utf8(rateKey || ""),$m:V.utf8(month),$u:V.utf8(subject), $id: V.utf8(id),$limit:V.utf8("ai_limit:" + subject) });
         if (seen.length) throw new HttpError(409, "already_reserved");
         const config = name => JSON.parse(configs.find(r => r.name === name)?.value || "{}");
         const current = config("platform");
@@ -31,8 +35,17 @@ function createAIStore({ tx, run, RW, RO }) {
         const cap = caps[model];
         if (!cap || !Number.isSafeInteger(cap.kopecks) || cap.kopecks < 1 || !(Date.parse(cap.until) > Date.now()) ||
           value.maxCharge < cap.kopecks) throw new HttpError(503, "ai_price_unverified");
-        const rows = await balances(s, month, subject);
+        const rows = new Map(usage.map(row => [row.subject, Number(row.charged)]));
         checkBalance(value, rows.get("total") || 0, rows.get(subject) || 0);
+        if (rateKey) {
+          const now = Date.now();
+          const hits = JSON.parse(rate[0]?.hits || "[]").filter(t => t > now - 60000);
+          if (hits.length >= 20) throw new HttpError(429,"rate_limited");
+          hits.push(now);
+          await run(s, `DECLARE $bucket AS Utf8; DECLARE $hits AS Utf8;
+            UPSERT INTO ai_rate (bucket,hits,recorded) VALUES ($bucket,$hits,CurrentUtcTimestamp());`,
+            {$bucket:V.utf8(rateKey),$hits:V.utf8(JSON.stringify(hits))});
+        }
         await change(s, month, subject, rows, value.maxCharge);
         await run(s, `DECLARE $id AS Utf8; DECLARE $u AS Utf8; DECLARE $m AS Utf8; DECLARE $n AS Uint64;
           INSERT INTO ai_reservations (id,month,subject,reserved,settled,recorded)
@@ -42,10 +55,11 @@ function createAIStore({ tx, run, RW, RO }) {
     },
     settleAI(id, actual, error) {
       return tx("settleAI", RW, async s => {
-        const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT month,subject,CAST(reserved AS Utf8) AS amount,settled FROM ai_reservations WHERE id=$id;", { $id: V.utf8(id) });
+        const [rows] = await run(s, "DECLARE $id AS Utf8; SELECT month,subject,CAST(reserved AS Utf8) AS amount,CAST(actual AS Utf8) AS actual,settled FROM ai_reservations WHERE id=$id;", { $id: V.utf8(id) });
         const r = rows[0];
         if (!r) throw new HttpError(404, "not_found");
-        if (r.settled) return { settled: true };
+        // Неизвестную цену можно уточнить один раз подтверждённой суммой.
+        if (r.settled && (actual === null || r.actual != null)) return { settled: true };
         if (actual !== null) {
           const used = await balances(s, r.month, r.subject);
           await change(s, r.month, r.subject, used, actual - Number(r.amount));

@@ -11,6 +11,7 @@
 
    Каждый запрос пишет в лог одну строку JSON: задача, модель, время,
    токены и стоимость в рублях, а при ошибке — её причина. */
+import { streamChat, readCompletion } from "./stream.js";
 import { TASKS } from "./tasks.js";
 import { HttpError } from "./util.js";
 
@@ -54,7 +55,7 @@ const MAX_BODY_BYTES = Math.max(DEFAULT_BODY_BYTES,
   ...Object.values(TASKS).map((t) => t.maxBodyBytes || 0));
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const started = Date.now();
     const origin = request.headers.get("Origin") || "";
     const allowed = allowedOrigins(env).includes(origin);
@@ -121,15 +122,28 @@ export default {
 
       const data = input.data && typeof input.data === "object" ? input.data : {};
       const messages = task.messages(data);
-      const requestId = internal ? input.requestId : crypto.randomUUID();
-      const permit = await budget(env, "reserve", { requestId, ticket: input.ticket, task: name });
+      const streaming = name === "chat" && input.stream === true;
+      const requestId = internal || (streaming && typeof input.requestId === "string" && /^[a-f0-9-]{36}$/.test(input.requestId))
+        ? input.requestId : crypto.randomUUID();
+      const beforeReserve = Date.now();
+      const rateKey = internal ? undefined : await rateIdentity(request, env.AI_SERVICE_KEY);
+      const permit = await budget(env, "reserve", { requestId, ticket: input.ticket, task: name, rateKey });
+      log.reserveMs = Date.now()-beforeReserve;
       reservation = requestId;
       if (permit.prompt && !internal) messages.unshift({ role: "system", content: permit.prompt });
+      if (streaming) {
+        return streamChat({request, ctx, cors, log, started,
+          generate: (signal, delta, usage) => askQwen(env, task, messages, log, permit.model, {signal,delta,usage}),
+          settle: (cost,error) => budget(env,"settle",{requestId,cost,error})
+        });
+      }
       const answer = await askQwen(env, task, messages, log, permit.model);
       const cost = Number(answer.usage.cost_rub);
-      await budget(env, "settle", { requestId, cost: answer.usage.cost_rub != null && Number.isFinite(cost) && cost >= 0
-        ? Math.ceil(cost * 100) : null, error: "" });
+      const charge = { requestId, cost: answer.usage.cost_rub != null && Number.isFinite(cost) && cost >= 0
+        ? Math.ceil(cost * 100) : null, error: "" };
       reservation = null;
+      try { await budget(env, "settle", charge); }
+      catch { await budget(env, "settle", charge); }
       const result = task.result ? task.result(answer.text, answer, data) : { text: answer.text };
 
       console.log(JSON.stringify({ event: "ai_ok", ...log, status: 200, ms: Date.now() - started }));
@@ -214,10 +228,8 @@ function reasoningParams(value) {
   return value === "none" ? { enabled: false } : { effort: value };
 }
 
-// Запрос к Polza (OpenAI-совместимый /chat/completions). Сбой на стороне
-// провайдера (502/503, обрыв связи) повторяется один раз: за запрос с
-// ошибкой Polza денег не берёт.
-async function askQwen(env, task, messages, log, model) {
+// Запрос к Polza (OpenAI-совместимый /chat/completions). Без повтора платного POST.
+async function askQwen(env, task, messages, log, model, stream) {
   const vision = task.model === "vision";
 
   log.model = model || null;
@@ -232,6 +244,10 @@ async function askQwen(env, task, messages, log, model) {
     max_tokens: task.maxTokens || 1000,
     temperature: task.temperature !== undefined ? task.temperature : 0.5
   };
+  if (stream) {
+    payload.stream = true;
+    payload.stream_options = {include_usage:true};
+  }
   if (task.json) payload.response_format = { type: "json_object" };
   const reasoning = vision ? env.QWEN_VISION_REASONING : env.QWEN_REASONING;
   if (reasoning) payload.reasoning = reasoningParams(reasoning);
@@ -243,15 +259,19 @@ async function askQwen(env, task, messages, log, model) {
   let raw;
   {
     try {
+      const timer = AbortSignal.timeout(Math.max(1000, deadline - Date.now()));
       res = await fetch(url, {
+        redirect: "error",
         method: "POST",
         headers: {
           "Authorization": "Bearer " + env.QWEN_API_KEY,
           "Content-Type": "application/json"
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now()))
+        signal: stream ? AbortSignal.any([timer,stream.signal]) : timer
       });
+      if (stream && res.ok && res.headers.get("content-type")?.includes("text/event-stream"))
+        return await readCompletion(res.body, stream.delta, stream.usage);
       raw = await res.text();
     } catch (err) {
       if (err && (err.name === "TimeoutError" || err.name === "AbortError")) {
@@ -285,6 +305,11 @@ async function askQwen(env, task, messages, log, model) {
       "empty content, finish_reason: " + log.finish);
   }
   if (text.length > MAX_ANSWER_CHARS) text = text.slice(0, MAX_ANSWER_CHARS);
+  if (stream) {
+    stream.usage(usage);
+    stream.delta(text);
+    return log.finish;
+  }
   return { text, finish: log.finish, usage };
 }
 
@@ -328,4 +353,14 @@ async function budget(env, action, input) {
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, serviceKey: env.AI_SERVICE_KEY }) });
   if (!res.ok) throw new HttpError([409,429].includes(res.status) ? res.status : 503, "budget_unavailable", "Вызов ИИ недоступен. Проверьте лимит или попробуйте позже.");
   return res.json();
+}
+
+// Одинаковый псевдоним в обоих шлюзах. Исходный адрес не передаётся в YDB.
+async function rateIdentity(request, secret) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw",encoder.encode(secret || "missing"),
+    {name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.sign("HMAC",key,encoder.encode("rate-v1:"+ip));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("");
 }
