@@ -46,3 +46,22 @@ jobs:
 
       - name: Whitespace check
         run: git diff --check HEAD^1 HEAD
+
+  ai-ydb:
+    name: AI migration on disposable YDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          docker run -d --name test-ydb --hostname localhost -p 127.0.0.1:2136:2136 \
+            -e GRPC_PORT=2136 -e YDB_USE_IN_MEMORY_PDISKS=true ydbplatform/local-ydb:latest
+          npm ci --prefix backend --no-audit --no-fund
+          node backend/test/ai-ydb-local.cjs
+      - if: failure()
+        run: docker logs --tail 40 test-ydb

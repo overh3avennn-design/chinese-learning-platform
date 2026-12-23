@@ -13,3 +13,5 @@
 Wrangler показал 100% трафика версии от 21 декабря с QWEN_MODEL qwen/qwen3.8-flash, QWEN_VISION_MODEL qwen/qwen3.8-omni-flash и reasoning none для обеих. У действующего Worker есть RATE_LIMITER, нет привязок BUDGET_API и AI_SERVICE_KEY. Трафик через финансовый механизм PR не подтверждён. Фактические лимиты ключа Polza неизвестны.
 
 В каталоге 12 сервисных аккаунтов, функция использует chineasy-admin-runtime. Нет ВМ, Serverless Containers, Container Registry и секретов Lockbox. В GitHub только chineasy-production и github-pages. Отдельная оплаченная площадка не найдена. Ресурсы не создавать. Дальше — изолированный тест YDB, проба потока без ключа, готовность и автоматизация.
+
+В PR checks добавлена проверка схемы ai_rate дважды и операций бюджета на одноразовой локальной YDB в Docker. Источник подключения жёстко ограничен localhost, тестовые числа не используются в приложении. После push проверить результат задания AI migration on disposable YDB.
