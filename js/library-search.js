@@ -120,9 +120,8 @@
 
   async function load() {
     try {
-      const response = await fetch("../data/library-search.json", { cache: "no-cache" });
-      if (!response.ok) throw new Error("Index unavailable");
-      index = (await response.json()).map(prepare);
+      const rows = await window.ChineasyCatalog.getJSON("../data/library-search.json", { cache: "no-cache" });
+      index = rows.map(prepare);
       for (const [key, label] of Object.entries(labels)) {
         const values = new Set(index.flatMap(row => row[key]));
         for (const value of [...values].sort()) fields[key].add(new Option(label(value), value));

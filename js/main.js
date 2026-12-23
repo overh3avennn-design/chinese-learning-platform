@@ -78,6 +78,20 @@
     });
   }
 
+  // Ограничиваем ожидание и заголовков, и тела ответа каталога.
+  async function getJSON(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  window.ChineasyCatalog = { getJSON };
+
   // ------------------------------------- фильмы про культуру Китая
   function initFilms() {
     var root = document.querySelector("[data-films]");
@@ -172,13 +186,6 @@
       return { button: button, cover: cover };
     }
 
-    function getJSON(url) {
-      return fetch(url).then(function (response) {
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        return response.json();
-      });
-    }
-
     // Обложки остаются прежними. Основной список и плеер работают независимо
     // от ответа API Яндекс Диска.
     function setPreviews(items, cards) {
@@ -201,6 +208,7 @@
 
     getJSON(root.getAttribute("data-films"))
       .then(function (items) {
+        if (!Array.isArray(items)) throw new Error("Invalid film list");
         if (!items.length) {
           status.textContent = "В подборке пока нет видео.";
           return;

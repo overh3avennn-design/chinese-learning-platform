@@ -637,6 +637,7 @@
   var PUBLIC_TIMEOUT = 8000;        // запрос к API
   var PUBLIC_WAIT = 5000;           // столько список ждёт API при первом заходе
   var publicData = readPublicCache();
+  var publicPending = !!window.PUBLIC_DECKS_URL;
 
   function cleanPublic(data) {
     if (!data || !Array.isArray(data.folders) || !Array.isArray(data.decks)) return null;
@@ -932,11 +933,18 @@
   // остаются и в таблицах ниже; свои колоды — отдельной таблицей «мои
   // колоды», новые первыми. Кнопка «новая колода» стоит в разметке, рядом
   // с подписью «колоды».
+  function updateDeckStatus() {
+    var status = $("[data-deck-status]");
+    status.hidden = decks.some(function (deck) { return !deck.own; });
+    if (publicData || !window.PUBLIC_DECKS_URL) status.textContent = "Колод пока нет.";
+    else status.textContent = publicPending ? "Загружаю колоды…" :
+      "Не удалось загрузить общие колоды. Обновите страницу.";
+  }
+
   function renderList() {
     var grid = $("[data-deck-grid]");
     var ownGrid = $("[data-own-grid]");
     var folderGrid = $("[data-folder-list]");
-    var status = $("[data-deck-status]");
     var errorBox = $("[data-deck-errors]");
     var catalogGrid = $("[data-public-grid]");
     catalogGrid.textContent = "";
@@ -973,8 +981,7 @@
 
     $("[data-own-decks]").hidden = !ownCount;
     $("[data-public-section]").hidden = !catalogGrid.children.length;
-    status.hidden = decks.length > ownCount;
-    status.textContent = "Колод пока нет.";
+    updateDeckStatus();
 
     errorBox.textContent = "";
     errors.forEach(function (text) {
@@ -2099,6 +2106,7 @@
     if (publicData && addressKnown()) start();
     else setTimeout(start, PUBLIC_WAIT);
     publicFresh.then(function (data) {
+      publicPending = false;
       var changed = data && JSON.stringify(data) !== JSON.stringify(publicData);
       if (changed) publicData = data;
       if (!decksReady) {
@@ -2106,6 +2114,8 @@
         start();
       } else if (changed) {
         reloadFromStorage();
+      } else {
+        updateDeckStatus();
       }
     });
   });

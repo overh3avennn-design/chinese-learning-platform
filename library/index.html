@@ -11,14 +11,14 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../css/theme.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../components/site-header/header.css">
   <style>
     .lib-materials-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-    .lib-materials-heading .section-title { min-width: 0; }
-    .lib-materials-heading .lib-plum { position: static; flex-shrink: 0; }
+    .lib-materials-heading .section-title { min-width: min-content; }
+    .lib-materials-heading .lib-plum { position: static; min-width: 0; height: auto; }
   </style>
 </head>
 <body>
