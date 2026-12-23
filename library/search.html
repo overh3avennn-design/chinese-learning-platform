@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="../css/theme.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../components/site-header/header.css">
@@ -28,13 +28,13 @@
       <h1 class="page-title">поиск материалов</h1>
       <form role="search" id="material-search">
         <div class="field">
-          <input type="search" name="query" autofocus aria-label="Поиск материалов" placeholder="Название, автор или конструкция" maxlength="200">
+          <input type="search" name="query" autofocus aria-label="Поиск материалов" placeholder="Название, автор или конструкция" data-placeholder-phone="Название или автор" maxlength="200">
         </div>
         <div class="search-filters">
-          <label>Уровень HSK<select name="levels"><option value="">Все уровни</option></select></label>
-          <label>Стандарт<select name="standards"><option value="">Все стандарты</option></select></label>
-          <label>Категория<select name="category"><option value="">Все категории</option></select></label>
-          <label>Формат<select name="format"><option value="">Все форматы</option></select></label>
+          <label>Уровень HSK<select name="levels"><option value="">Все</option></select></label>
+          <label>Стандарт<select name="standards"><option value="">Все</option></select></label>
+          <label>Категория<select name="category"><option value="">Все</option></select></label>
+          <label>Формат<select name="format"><option value="">Все</option></select></label>
         </div>
         <div class="search-summary">
           <span id="search-status" role="status">Загрузка материалов…</span>

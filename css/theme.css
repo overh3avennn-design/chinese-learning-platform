@@ -843,10 +843,18 @@ button.row:hover .row__arrow {
   }
 
   .title-row {
+    flex-wrap: wrap;
     gap: 12px;
   }
 
+  .title-row .page-title {
+    flex: 1 1 min-content;
+    overflow-wrap: break-word;
+  }
+
   .title-pinyin {
+    margin-left: auto;
+    max-width: 100%;
     font-size: 13px;
   }
 

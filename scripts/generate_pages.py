@@ -211,7 +211,7 @@ def head(title, depth):
   <link rel="apple-touch-icon" href="{p}apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="{FONTS_URL}" rel="stylesheet">
+  <link href="{FONTS_URL}" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="{p}css/theme.css">
   <link rel="stylesheet" href="{p}css/style.css">
   <link rel="stylesheet" href="{p}{HEADER_CSS}">

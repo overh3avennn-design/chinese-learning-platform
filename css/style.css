@@ -716,6 +716,12 @@ a.side-row:hover {
     max-width: none;
   }
 
+  .row__tags .tag {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .row > .row__arrow {
     grid-column: 3;
     grid-row: 1;
@@ -812,7 +818,7 @@ a.side-row:hover {
     color: var(--text-2);
   }
 
-  /* Строка уровня: название | ступень | описание в одну строку | стрелка. */
+  /* Строка уровня: название | ступень | описание | стрелка. */
   .levels__row {
     grid-template-columns: 66px 28px minmax(0, 1fr) 16px;
     gap: 8px;
@@ -832,9 +838,8 @@ a.side-row:hover {
 
   .levels__text {
     font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding-block: 8px;
+    overflow-wrap: anywhere;
   }
 
   .levels__row .row__arrow {
