@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gateway} from './gateway.mjs';
+test('alternate gateway: browser, ticket, budget, Qwen and limits',async t=>{
+  const origin='https://site.test';
+  const env={QWEN_API_KEY:'fake',QWEN_MODEL:'test',QWEN_VISION_MODEL:'vision',QWEN_BASE_URL:'https://model.test',BUDGET_API:'https://budget.test',AI_SERVICE_KEY:'test',ALLOWED_ORIGINS:origin};
+  assert.throws(()=>gateway({...env,AI_SERVICE_KEY:''}));
+  const server=gateway(env);
+  const local=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=local;server.close()});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const url='http://127.0.0.1:'+server.address().port+'/';
+  const calls=[];
+  globalThis.fetch=async (url,opts)=>{
+    const u=new URL(url);
+    calls.push([u.searchParams.get('r')||u.pathname,JSON.parse(opts.body)]);
+    if(u.hostname==='budget.test') return Response.json({model:'test'});
+    assert.equal(u.hostname,'model.test');
+    return Response.json({choices:[{message:{content:'你好'},finish_reason:'stop'}],usage:{cost_rub:0.25}});
+  };
+  const headers={origin,'x-real-ip':'192.0.2.1','content-type':'application/json'};
+  const body=JSON.stringify({task:'chat',ticket:'test-ticket',data:{messages:[{role:'user',content:'Hi'}]}});
+  const send=(h=headers)=>local(url,{method:'POST',headers:h,body});
+  assert.equal((await local(url+'internal/material-metadata',{headers})).status,404);
+  assert.equal((await local(url,{headers,method:'OPTIONS'})).status,204);
+  assert.equal((await send({...headers,origin:'https://other.test'})).status,403);
+  const result=await (await send()).json();
+  assert.equal(result.result.text,'你好');
+  assert.deepEqual(calls.map(c=>c[0]),['/internal/ai/reserve','/chat/completions','/internal/ai/settle']);
+  assert.equal(calls[0][1].ticket,'test-ticket');
+  assert.equal(calls[2][1].cost,25);
+  assert.equal(calls[0][1].requestId,calls[2][1].requestId);
+  for(let i=1;i<20;i++) await (await local(url,{method:'POST',headers,body:'{}'})).text();
+  assert.equal((await send()).status,429);
+  assert.equal(calls.length,3);
+});
