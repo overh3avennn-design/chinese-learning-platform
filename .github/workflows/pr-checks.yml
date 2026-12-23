@@ -78,11 +78,18 @@ jobs:
         with:
           node-version: 24
       - run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -shellcheck="" .github/workflows/ai-staging.yml .github/workflows/pr-checks.yml
+          bash -n ai-worker/staging.sh
           docker build --tag chineasy-test ai-worker
           docker run -d --name gateway -e PROBE_ONLY=true -p 127.0.0.1:8080:8080 chineasy-test
-          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8080/healthz
+          curl --retry 6 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
           node ai-worker/check-transport.mjs http://127.0.0.1:8080 --local
           docker run -d --name proxy --network host \
             -v "$PWD/ai-worker/nginx-test.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
-          curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8090/healthz
+          curl --retry 6 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8090/healthz
           node ai-worker/check-transport.mjs http://127.0.0.1:8090 --local
+
+      - if: failure()
+        run: |
+          docker logs gateway || true
+          docker logs proxy || true
