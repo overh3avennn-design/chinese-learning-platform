@@ -336,3 +336,56 @@ test('cleanup retries only this run, verifies ownership and never deletes unrela
   resources(env,yc).cleanup();
   assert.deepEqual(deleted,["container00000","image000000001","container00001"]);
 });
+
+import {runTrial} from './socket-trial.mjs';
+import {createHash} from 'node:crypto';
+test('socket trial refuses invalid access, absent key and repeat claims before Polza',async()=>{
+  const config={TRIAL_HASH:createHash('sha256').update('test').digest('hex'),TRIAL_DB:'https://database.test'};
+  const ask={action:'ask',code:'test'};
+  let key='',claimed=false,paid=0,receipt;
+  const frames=[];
+  const request=async(url,options)=>{
+    if(url.includes('lockbox.')) return Response.json({entries:[{key:'QWEN_API_KEY',textValue:key}]});
+    const body=JSON.parse(options.body);
+    if(url.includes('apigateway-connections.')){
+      frames.push(JSON.parse(Buffer.from(body.data,'base64')));
+      return new Response();
+    }
+    if(url===config.TRIAL_DB){
+      if(body.ConditionExpression){
+        assert.equal(body.ConditionExpression,'attribute_not_exists(id)');
+        if(claimed) return Response.json({__type:'ConditionalCheckFailedException'},{status:400});
+        claimed=true;
+      }else receipt=body.Item;
+      return new Response();
+    }
+    assert.equal(url,'https://polza.ai/api/v1/chat/completions');
+    assert.equal(body.model,'qwen/qwen3.8-flash');
+    assert.equal(body.max_tokens,160);
+    assert.ok(claimed);
+    paid++;
+    return new Response('data: '+JSON.stringify({choices:[{delta:{content:'你好'},finish_reason:'stop'}],
+      usage:{cost_rub:0.012}})+'\n\ndata: [DONE]\n\n');
+  };
+  assert.ok((await runTrial(config,'id',{action:'ask',code:'bad'},'',()=>assert.fail())).error);
+  assert.match((await runTrial(config,'id',ask,'',request)).error,/Lockbox/);
+  assert.equal(claimed,false);
+  key='fixture';
+  const results=await Promise.all([1,2].map(()=>runTrial(config,'id',ask,'',request)));
+  assert.equal(paid,1);
+  assert.equal(results.filter(x=>x.done).length,1);
+  assert.equal(receipt.rub.S,'0.012');
+  assert.deepEqual(frames.filter(x=>x.delta),[{delta:'你好'}]);
+});
+
+test('mobile trial slot is selected only by the deployment',async()=>{
+  const config={TRIAL_HASH:createHash('sha256').update('test').digest('hex'),TRIAL_DB:'https://database.test',TRIAL_GRANT:'mobile'};
+  const result=await runTrial(config,'id',{action:'ask',code:'test',slot:'unlimited'},'',async(url,options)=>{
+    if(url.includes('lockbox.')) return Response.json({entries:[{key:'QWEN_API_KEY',textValue:'fixture'}]});
+    if(url.includes('apigateway-connections.')) return new Response();
+    assert.equal(url,config.TRIAL_DB);
+    assert.equal(JSON.parse(options.body).Item.id.S,'qwen-mobile');
+    return Response.json({__type:'ConditionalCheckFailedException'},{status:400});
+  });
+  assert.match(result.error,/уже использован/);
+});

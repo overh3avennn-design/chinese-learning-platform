@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chineasy · Проверка Qwen</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f5ef;color:#172d32;font:17px/1.5 system-ui;margin:0}main{max-width:560px;margin:5vh auto;padding:24px}b{color:#246759}h1{font-size:30px;line-height:1.15}button,input{width:100%;padding:13px;border:1px solid #246759;border-radius:12px;background:white;font:inherit;margin:5px 0;color:#194e45}button{cursor:pointer}#ask{background:#145849;color:white}button:disabled{opacity:.5}#answer{white-space:pre-wrap}small{display:block;color:#52666b}#status{font-size:15px}
+</style>
+<main><b>Chineasy · Яндекс</b><h1>Когда 不, а когда 没?</h1>
+<p>Попросим Qwen объяснить разницу по-русски и дать два примера на китайском.</p>
+<button id="probe">Проверить связь бесплатно</button>
+<small>Три фрагмента через WebSocket без вызова модели.</small>
+<p><label>Одноразовый код доступа<input id="code" type="password" autocomplete="off" maxlength="64"></label>
+<button id="ask">Спросить Qwen один раз</button>
+<small>Запрос расходует баланс Polza. Ключ API сюда вводить нельзя.</small></p>
+<button id="stop" hidden>Остановить</button>
+<div id="answer" aria-live="polite"></div><p id="status" role="status"></p></main>
+<script>
+const el=id=>document.getElementById(id);
+try{
+  const saved=sessionStorage.getItem('trial-answer');
+  if(saved){
+    el('answer').textContent=saved;
+    el('status').textContent='Последний ответ на этой вкладке';
+  }
+}catch{}
+function start(action){
+  if(action==='ask'&&!el('code').value) return el('code').focus();
+  const t=performance.now(),times=[];
+  el('probe').disabled=el('ask').disabled=true;
+  el('stop').hidden=false;
+  el('answer').textContent='';
+  el('status').textContent='Подключение…';
+  const ws=new WebSocket('wss://'+location.host+'/socket');
+  const timer=setTimeout(()=>end('Истекло время ожидания. Повтора не будет.'),35000);
+  function end(status){
+    clearTimeout(timer);
+    ws.onclose=ws.onmessage=ws.onopen=null;
+    ws.close();
+    el('status').textContent=status;
+    el('stop').hidden=true;
+    el('probe').disabled=el('ask').disabled=false;
+  }
+  el('stop').onclick=()=>end('Приём остановлен. Отправленный запрос может быть оплачен.');
+  ws.onclose=()=>end('Соединение закрыто до завершения.');
+  ws.onopen=()=>ws.send(JSON.stringify({action,code:action==='ask'?el('code').value:undefined}));
+  ws.onmessage=e=>{
+    const now=Math.round(performance.now()-t);
+    let frame;
+    try{frame=JSON.parse(e.data)}catch{return end('Неожиданный ответ шлюза.')}
+    if(frame.error)return end(frame.error);
+    if(frame.status)el('status').textContent=frame.status;
+    if(frame.probe||frame.delta){
+      times.push(now);
+      el('answer').textContent+=frame.delta||('Фрагмент '+frame.probe+' · '+now+' мс\n');
+      el('status').textContent='Получаем ответ…';
+    }
+    if(frame.done){
+      if(action==='probe')return end(times.length===3&&times[1]-times[0]>350&&times[2]-times[1]>350?
+        'Фрагменты пришли по отдельности.':'Раздельная доставка не подтверждена.');
+      el('answer').textContent=el('answer').textContent.replaceAll('**','');
+      try{sessionStorage.setItem('trial-answer',el('answer').textContent)}catch{}
+      el('code').value='';
+      end('Первый текст '+(times[0]??'—')+' мс · Всего '+now+' мс · '+times.length+' фрагм. · '+
+        (frame.rub?frame.rub+' ₽':'Стоимость уточняется')+(frame.truncated?' · Ответ ограничен':''));
+    }
+  };
+}
+el('ask').onclick=()=>start('ask');
+el('probe').onclick=()=>start('probe');
+</script></html>

@@ -14,3 +14,6 @@
 !css/style.css
 !css/assistant.css
 !assistant/index.html
+
+!ai-worker/socket-trial.mjs
+!ai-worker/socket.html.in

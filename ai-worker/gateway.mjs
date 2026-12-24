@@ -1,3 +1,4 @@
+import {socketTrial} from './socket-trial.mjs';
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -9,6 +10,7 @@ import worker,{budget} from './src/index.js';
 
 // Bind publicly only inside the managed container.
 export function gateway(config) {
+  if(config.SOCKET_TRIAL==="pr17") return socketTrial(config);
   if(config.PROBE_ONLY==='true') return createServer(probe);
   const container=config.YC_CONTAINER==='true';
   for (const key of ['QWEN_API_KEY','QWEN_BASE_URL','BUDGET_API','AI_SERVICE_KEY','ALLOWED_ORIGINS'])
