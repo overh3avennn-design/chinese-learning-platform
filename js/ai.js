@@ -22,8 +22,8 @@
   "use strict";
 
   // Only release configuration may select the recipient. No runtime fallback or retry.
-  var YANDEX_ENDPOINT = "";
-  var YANDEX_SOCKET = false; // Enable only for a release gateway supporting /socket and HTTPS.
+  var YANDEX_ENDPOINT = "https://d5d485i4deb7s1h3bqj3.pzzsjmlr.apigw.yandexcloud.net/";
+  var YANDEX_SOCKET = true; // Enable only for a release gateway supporting /socket and HTTPS.
   var trial = window.document?.currentScript?.dataset.aiTrial === "true";
   var ENDPOINT = trial ? "/" : YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
   if (YANDEX_ENDPOINT && !/^https:\/\/[a-z0-9.-]+\/$/.test(YANDEX_ENDPOINT))
@@ -53,24 +53,42 @@
   function socketResponse(body, signal) {
     var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
     var encoder = new TextEncoder();
-    var dispose;
+    var dispose, submitted = false, closed = false;
     var stream = new ReadableStream({
       start: function (controller) {
         function close() {
+          closed = true;
           if (signal) signal.removeEventListener("abort", interrupt);
           ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
           ws.close();
         }
         function interrupt() {
+          if (closed) return;
           close();
           controller.error(fail("incomplete", "Соединение прервано."));
         }
         dispose = close;
         ws.onerror = ws.onclose = interrupt;
-        ws.onopen = function () { ws.send(body); };
+        ws.onopen = function () { ws.send("open"); };
         ws.onmessage = function (event) {
           try {
             var frame = JSON.parse(event.data);
+            if (!submitted) {
+              if (typeof frame.channel !== "string" || !frame.channel || signal?.aborted ||
+                  !window.ChineasyPermissions?.granted("ai")) return interrupt();
+              submitted = true;
+              fetch(ENDPOINT, {method:"POST", body:body, signal:signal, redirect:"error",
+                credentials:"omit", referrerPolicy:"no-referrer",
+                headers:{"Content-Type":"application/json","X-Chineasy-Socket":frame.channel}
+              }).then(async function (res) {
+                if (closed || res.status === 204) return;
+                var error = (await res.json()).error;
+                if (closed) return;
+                close();
+                controller.error(fail(error?.code || "network", error?.message || "Ошибка сервера ИИ."));
+              }).catch(interrupt);
+              return;
+            }
             if (frame.status && !frame.delta && !frame.done && !frame.error) return;
             if (frame.error) return interrupt();
             controller.enqueue(encoder.encode(JSON.stringify(frame) + "\n"));
@@ -145,7 +163,7 @@
       if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
       if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
-      var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId });
+      var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId || window.crypto?.randomUUID?.() });
       if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET)
         return socketResponse(payload, ctrl && ctrl.signal);
       return fetch(ENDPOINT, {

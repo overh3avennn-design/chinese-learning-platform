@@ -418,7 +418,8 @@
     function onDelta(text) {
       if (pending !== active) return;
       active.text = text;
-      if (!active.frame) active.frame = window.requestAnimationFrame(paint);
+      if (!active.body) paint();
+      else if (!active.frame) active.frame = window.requestAnimationFrame(paint);
     }
     log.appendChild(node);
     update();

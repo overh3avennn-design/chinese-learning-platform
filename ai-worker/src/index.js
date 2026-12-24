@@ -1,3 +1,4 @@
+import {priceGuard} from './price.js';
 /* Прослойка между сайтом и нейросетью Qwen (через Polza.ai).
 
    Сайт шлёт POST на корень воркера с JSON { task: "chat", data: { … } } —
@@ -126,7 +127,7 @@ export default {
       const data = input.data && typeof input.data === "object" ? input.data : {};
       const messages = task.messages(data);
       const streaming = name === "chat" && input.stream === true;
-      const requestId = internal || (streaming && typeof input.requestId === "string" && /^[a-f0-9-]{36}$/.test(input.requestId))
+      const requestId = internal || ((streaming || env.YC_SOCKET==="true") && typeof input.requestId === "string" && /^[a-f0-9-]{36}$/.test(input.requestId))
         ? input.requestId : crypto.randomUUID();
       const beforeReserve = Date.now();
       const rateKey = internal ? undefined : await rateIdentity(request, env.AI_SERVICE_KEY);
@@ -261,6 +262,7 @@ async function askQwen(env, task, messages, log, model, stream) {
   if (task.json) payload.response_format = { type: "json_object" };
   const reasoning = vision ? env.QWEN_VISION_REASONING : env.QWEN_REASONING;
   if (reasoning) payload.reasoning = reasoningParams(reasoning);
+  if (env.YC_SOCKET === "true") priceGuard(payload);
 
   const url = String(env.QWEN_BASE_URL).replace(/\/+$/, "") + "/chat/completions";
   const timeout = task.timeoutMs || DEFAULT_TIMEOUT_MS;

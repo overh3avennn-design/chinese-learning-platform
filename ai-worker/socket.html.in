@@ -30,7 +30,7 @@ function start(action){
   el('answer').textContent='';
   el('status').textContent='Подключение…';
   const ws=new WebSocket('wss://'+location.host+'/socket');
-  const timer=setTimeout(()=>end('Истекло время ожидания. Повтора не будет.'),35000);
+  const timer=setTimeout(()=>end('Истекло время ожидания. Повтора не будет.'),115000);
   function end(status){
     clearTimeout(timer);
     ws.onclose=ws.onmessage=ws.onopen=null;
@@ -50,7 +50,7 @@ function start(action){
     if(frame.status)el('status').textContent=frame.status;
     if(frame.probe||frame.delta){
       times.push(now);
-      el('answer').textContent+=frame.delta||('Фрагмент '+frame.probe+' · '+now+' мс\n');
+      el('answer').append(frame.delta||('Фрагмент '+frame.probe+' · '+now+' мс\n'));
       el('status').textContent='Получаем ответ…';
     }
     if(frame.done){

@@ -47,16 +47,11 @@
   var OVERLAP = 0.25;           // доля высоты полосы, общая с соседней
   var MAX_STRIPS = 6;
   var QUALITY = 0.85;
-  // Polza отвечает неровно: обычно за 6–11 с, но бывает 40–55 с или ошибка
-  // 520 на 40-й секунде. Поэтому полоса, не пришедшая за HEDGE_AFTER,
-  // отправляется ещё раз — уменьшенной, и берётся первый ответ.
-  var READ_TIMEOUT = 60000;
-  var HEDGE_AFTER = 18000;
-  var HEDGE_TIMEOUT = 45000;
-  var HEDGE_SCALE = 0.8;
+  // Одна отправка полосы. При ошибке используется локальное распознавание.
+  var READ_TIMEOUT = 140000;
   var CHECK_TIMEOUT = 95000;
   var CHECK_BATCH = 40;         // слов в одном запросе проверки (предел воркера)
-  var REACH_TIMEOUT = 8000;     // сервер ИИ отвечает? (через VPN бывает медленно)
+  var REACH_TIMEOUT = 8000;     // сервер ИИ отвечает?
   var FIELDS = ["hanzi", "pinyin", "translation"];
   var RATE_MAX = 18;            // запросов за RATE_WINDOW (у воркера предел 20 в минуту)
   var RATE_WINDOW = 61000;
@@ -114,59 +109,6 @@
       out.push({ canvas: canvas, url: canvas.toDataURL("image/jpeg", QUALITY) });
     }
     return out;
-  }
-
-  // Первый успешный из двух запросов: main сразу, spare — если main не
-  // ответил за HEDGE_AFTER или упал раньше. Оба упали — ошибка main.
-  function hedged(main, spare) {
-    return new Promise(function (resolve, reject) {
-      var failed = 0, started = 1, firstErr = null, settled = false, timer;
-      function ok(r) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(r);
-      }
-      function bad(err) {
-        if (settled) return;
-        if (err && err.code === "aborted") {
-          settled = true;
-          clearTimeout(timer);
-          reject(err);
-          return;
-        }
-        if (!firstErr) firstErr = err;
-        failed++;
-        if (started === 1) startSpare();
-        else if (failed >= 2) {
-          settled = true;
-          reject(firstErr);
-        }
-      }
-      function startSpare() {
-        if (started > 1 || settled) return;
-        started = 2;
-        clearTimeout(timer);
-        try {
-          spare().then(ok, bad);
-        } catch (e) {
-          bad(e);
-        }
-      }
-      main().then(ok, bad);
-      timer = setTimeout(startSpare, HEDGE_AFTER);
-    });
-  }
-
-  // Полоса поменьше (для повтора) — data:-адрес JPEG.
-  function shrink(canvas, k) {
-    var c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(canvas.width * k));
-    c.height = Math.max(1, Math.round(canvas.height * k));
-    var ctx = c.getContext("2d");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(canvas, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", QUALITY);
   }
 
   // ----------------------------------------------------------- слова
@@ -294,7 +236,7 @@
   // «Слишком много запросов» (лимит воркера) — пауза для всех и до retries
   // повторов (по умолчанию RATE_RETRIES).
   function ask(me, task, data, timeout, paced, retries) {
-    if (retries === undefined) retries = RATE_RETRIES;
+    if (retries === undefined) retries = window.AI.yandex ? 0 : RATE_RETRIES;
     return (paced ? Promise.resolve() : pace(me)).then(function () {
       stopped(me);
       return window.AI.ask(task, data, { signal: me.ctrl ? me.ctrl.signal : undefined, timeout: timeout });
@@ -363,14 +305,8 @@
         return { ok: true, words: (res && res.words || []).map(fromAI) };
       });
     }
-    // Место в очереди — до hedged: иначе запасной запрос ушёл бы, пока
-    // основной ещё ждёт очереди. Основной после «слишком много запросов»
-    // не повторяется: его повтор — запасной запрос, он стартует сразу.
     return Promise.all(parts.map(function (part) {
-      return pace(me).then(function () {
-        return hedged(function () { return once(part.url, READ_TIMEOUT, true, 0); },
-          function () { return once(shrink(part.canvas, HEDGE_SCALE), HEDGE_TIMEOUT, false); });
-      }).then(function (r) {
+      return once(part.url, READ_TIMEOUT, false, 0).then(function (r) {
         status({ stage: "ai-read", done: ++done, total: parts.length });
         return r;
       }, function (err) {

@@ -19,7 +19,7 @@ export async function confirmedCost(env, id) {
       redirect:"error",signal:AbortSignal.timeout(3000)});
     if (!response.ok) { await response.body?.cancel(); return null; }
     const record = await response.json();
-    if (record.id !== id || !["completed","failed"].includes(record.status)) return null;
+    if (record.id !== id || !["completed","failed","cancelled"].includes(record.status)) return null;
     return kopecks(record.clientCost);
   } catch { return null; }
 }

@@ -6,17 +6,19 @@ const html = fs.readFileSync("assistant/index.html","utf8").replace(/<script[^>]
 function fixture() {
   window.ChineasyPermissions = {request:()=>true,granted:()=>true};
   window.calls = 0;
+  window.WebSocket = class {
+    constructor() { window.socket=this; queueMicrotask(()=>this.onopen?.()); }
+    send() { this.onmessage({data:JSON.stringify({channel:"fixture"})}); }
+    close() {}
+  };
   window.fetch = async (_, options) => {
     if (!JSON.parse(options.body).stream) throw Error("missing stream");
     window.calls++;
-    return new Response(new ReadableStream({start(c) {
-      window.pushFrame = data => {
-        for (const byte of new TextEncoder().encode(JSON.stringify(data)+"\n"))
-          c.enqueue(Uint8Array.of(byte));
-      };
-      window.cut = () => c.close();
-      window.pushFrame({delta:"你好 nǐ hǎo — привет"});
-    }}),{headers:{"Content-Type":"application/x-ndjson"}});
+    const ws=window.socket;
+    window.pushFrame = data => ws.onmessage?.({data:JSON.stringify(data)});
+    window.cut = () => ws.onclose?.();
+    window.pushFrame({delta:"你好 nǐ hǎo — привет"});
+    return new Response(null,{status:204});
   };
 }
 async function check(browser,width) {

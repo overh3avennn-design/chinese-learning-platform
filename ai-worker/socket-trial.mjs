@@ -1,3 +1,4 @@
+import {iam,sender,deltas} from './socket.mjs';
 import {createServer} from 'node:http';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -9,23 +10,10 @@ const page=readFileSync(new URL('./socket.html.in',import.meta.url));
 const prompt='Кратко объясни по-русски разницу между 不 и 没. Дай по одному примеру на китайском.';
 const model='qwen/qwen3.8-flash';
 
-async function iam(){
-  const r=await fetch('http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token',
-    {headers:{'Metadata-Flavor':'Google'},redirect:'error',signal:AbortSignal.timeout(2500)});
-  const token=(await r.json()).access_token;
-  if(!r.ok||!token) throw Error();
-  return token;
-}
-
 export async function runTrial(config,id,msg,token,request=fetch){
   const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
   const call=(url,options={})=>request(url,{headers,redirect:'error',signal:AbortSignal.timeout(3500),...options});
-  const send=async frame=>{
-    const r=await call('https://apigateway-connections.api.cloud.yandex.net/apigateways/websocket/v1/connections/'+encodeURIComponent(id)+':send',
-      {method:'POST',body:JSON.stringify({type:'TEXT',data:Buffer.from(JSON.stringify(frame)).toString('base64')})});
-    if(!r.ok) throw Error();
-    await r.body?.cancel();
-  };
+  const send=sender(id,token,request);
   if(msg.action==='probe'){
     for(let i=1;i<=3;i++){
       if(i>1) await delay(700);
@@ -42,37 +30,46 @@ export async function runTrial(config,id,msg,token,request=fetch){
   const put=opts=>call(config.TRIAL_DB,{method:'POST',headers:{...headers,'Content-Type':'application/x-amz-json-1.0',
     'X-Amz-Target':'DynamoDB_20120810.PutItem'},body:JSON.stringify({TableName:'trial',...opts})});
   // One reservation per server-assigned slot, including cold starts and ambiguous failures.
-  const slot=config.TRIAL_GRANT==='mobile'?'qwen-mobile':'qwen-pr17';
+  const diagnostic=config.TRIAL_GRANT==='diagnostic-v2';
+  const slot=diagnostic?'qwen-long-v2':config.TRIAL_GRANT==='mobile'?'qwen-mobile':'qwen-pr17';
   const item={id:{S:slot},started:{N:String(Date.now())},model:{S:model}};
   await send({status:'Проверяем одноразовый допуск…'});
   const claim=await put({Item:item,ConditionExpression:'attribute_not_exists(id)'});
   if(!claim.ok) return {error:(await claim.json()).__type?.endsWith('ConditionalCheckFailedException')?
     'Допуск уже использован. Повторного списания нет.':'Хранилище недоступно. Запрос не отправлен.'};
   const abort=new AbortController();
+  const start=performance.now();
+  const question=diagnostic?'Составь 12 пронумерованных пар примеров с 不 и 没 для HSK 2. Для каждой пары дай два китайских предложения, русский перевод и объяснение разницы. Используй разные глаголы и темы учёбы, спорта, путешествий.':prompt;
   const r=await call('https://polza.ai/api/v1/chat/completions',{method:'POST',
-    headers:{...headers,Authorization:'Bearer '+key},signal:AbortSignal.any([abort.signal,AbortSignal.timeout(18000)]),
-    body:JSON.stringify({model,messages:[{role:'user',content:prompt}],max_tokens:160,reasoning:{enabled:false},
+    headers:{...headers,Authorization:'Bearer '+key},signal:AbortSignal.any([abort.signal,AbortSignal.timeout(90000)]),
+    body:JSON.stringify({model,messages:[{role:'user',content:question}],max_tokens:diagnostic?1250:160,reasoning:{enabled:false},
       stream:true,stream_options:{include_usage:true}})});
   if(!r.ok) return {error:'Polza вернула HTTP '+r.status+'. Повтора не будет.'};
-  let pending='',sending,usage={};
+  const queue=deltas(send,abort),usage={};
+  const timing={chunks:0,frames:0};
   function delta(text){
-    pending+=text;
-    if(!sending) sending=(async()=>{
-      while(pending){
-        const part=pending;
-        pending='';
-        await send({delta:part});
-      }
-    })().catch(()=>abort.abort()).finally(()=>{sending=null;});
+    timing.chunks++;
+    timing.last=Math.round(performance.now()-start);
+    timing.first??=timing.last;
+    queue.push(text);
   }
-  const finish=await readCompletion(r.body,delta,value=>Object.assign(usage,value));
-  await sending;
-  if(usage.generationId) item.generation={S:usage.generationId};
+  let tracked;
+  try{
+    await readCompletion(r.body,delta,value=>{
+      Object.assign(usage,value);
+      if(value.generationId&&!tracked){
+        item.generation={S:value.generationId};
+        tracked=put({Item:item}).catch(()=>null);
+      }
+    }).then(finish=>{item.finish={S:finish};});
+  }finally{
+    await Promise.all([tracked,queue.drain()]);
+  }
   if(kopecks(usage.cost_rub)!==null) item.rub={S:String(usage.cost_rub)};
-  item.finish={S:finish};
+
   const receipt=await put({Item:item});
   if(!receipt.ok||abort.signal.aborted) throw Error();
-  return {done:true,rub:item.rub?.S,truncated:finish==='length'};
+  return {done:true,timing:diagnostic?timing:undefined,rub:item.rub?.S,truncated:item.finish.S==='length'};
 }
 
 export function socketTrial(config){

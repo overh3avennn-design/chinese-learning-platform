@@ -1,3 +1,4 @@
+import {iam,issueSocket,verifySocket,sender,relay} from './socket.mjs';
 import {socketTrial} from './socket-trial.mjs';
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
@@ -45,6 +46,14 @@ export function gateway(config) {
         }
         return res.writeHead(await ready?200:503,{'cache-control':'no-store'}).end();
       }
+      const sockets=container&&!trial&&config.YC_SOCKET==='true';
+      if(sockets&&req.url==='/socket'){
+        const id=req.headers['x-yc-apigateway-websocket-connection-id'];
+        if(!id||id.length>100||req.headers['x-yc-apigateway-websocket-event-type']!=='MESSAGE')
+          return res.writeHead(403).end();
+        return res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'})
+          .end(JSON.stringify({channel:issueSocket(env.AI_SERVICE_KEY,id)}));
+      }
       if(req.url!=='/') return res.writeHead(404).end();
       const ip=clientIP(req.headers,container);
       if(!ip) return res.writeHead(400).end();
@@ -56,13 +65,37 @@ export function gateway(config) {
       res.once('close',()=>{ if(!res.writableEnded) disconnect.abort(); });
       const request = new Request('https://localhost/',{method:req.method,headers,signal:disconnect.signal,
         ...(req.method==='POST'?{body:Readable.toWeb(req),duplex:'half'}:{})});
+      let send;
+      const channel=req.headers['x-chineasy-socket'];
+      if(channel!==undefined){
+        const id=sockets&&req.method==='POST'&&verifySocket(env.AI_SERVICE_KEY,channel);
+        if(!id||!env.ALLOWED_ORIGINS.split(',').includes(req.headers.origin)) return res.writeHead(403).end();
+        send=sender(id,await iam());
+        await send({status:'ready'});
+      }
+      if(config.YC_PREFLIGHT==='true'&&req.method==='POST'){
+        if(!send) return res.writeHead(403).end();
+        // Closed pre-release transport check. No prompt or provider call.
+        for(const n of [1,2,3]){
+          if(n>1) await new Promise(resolve=>setTimeout(resolve,700));
+          await send({delta:'Транспорт '+n+'\n'});
+        }
+        await send({done:true});
+        return res.writeHead(204,{'access-control-allow-origin':req.headers.origin}).end();
+      }
       const response=await worker.fetch(request,env);
       // At most one background history lookup per minute per active container.
       if(container && response.ok && response.headers.get('x-accel-buffering')==='no' && Date.now()>=nextCheck){
         nextCheck=Date.now()+60000;
         reconcile(env,1).catch(()=>console.warn('ai_reconcile_failed'));
       }
-      res.writeHead(response.status,{...Object.fromEntries(response.headers),'cache-control':'no-store'});
+      const out={...Object.fromEntries(response.headers),'cache-control':'no-store'};
+      if(sockets&&req.method==='OPTIONS'&&response.ok) out['access-control-allow-headers']='Content-Type, X-Chineasy-Socket';
+      if(send&&response.ok&&response.headers.get('x-accel-buffering')==='no'){
+        await relay(response.body,send,disconnect);
+        return res.writeHead(204,{'access-control-allow-origin':req.headers.origin,'cache-control':'no-store'}).end();
+      }
+      res.writeHead(response.status,out);
       if(response.headers.get('x-accel-buffering')==='no') res.flushHeaders();
       if(response.body) await pipeline(Readable.fromWeb(response.body),res);
       else res.end();

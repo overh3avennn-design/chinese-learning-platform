@@ -130,7 +130,7 @@ test('browser ticket: reuse in session only, consent, JSON rollback, no paid ret
     assert.equal(input.stream,true);
     return Response.json({ok:true,result:{text:'旧'}});
   };
-  vm.runInNewContext(readFileSync(new URL('../js/ai.js',import.meta.url),'utf8'),
+  vm.runInNewContext(readFileSync(new URL('../js/ai.js',import.meta.url),'utf8').replace('var YANDEX_SOCKET = true','var YANDEX_SOCKET = false'),
     {window,Account:window.Account,fetch,AbortController,setTimeout,clearTimeout});
   const ask=()=>window.AI.ask('chat',{},{onDelta(){}});
   assert.equal((await ask()).text,'旧');
@@ -210,7 +210,7 @@ test('Yandex-only browser setting never retries a failed POST on workers.dev',as
   const requests=[];
   const window={ChineasyPermissions:{request:()=>true,granted:()=>true}};
   const source=readFileSync(new URL('../js/ai.js',import.meta.url),'utf8')
-    .replace('var YANDEX_ENDPOINT = "";','var YANDEX_ENDPOINT = "https://example.containers.yandexcloud.net/";');
+    .replace(/var YANDEX_ENDPOINT = "[^"]*";/,'var YANDEX_ENDPOINT = "https://example.containers.yandexcloud.net/";');
   vm.runInNewContext(source,{window,setTimeout,clearTimeout,fetch:async url=>{requests.push(url);throw Error()}});
   assert(window.AI.yandex);
   await assert.rejects(window.AI.ask('chat',{}),{code:'network'});
@@ -394,16 +394,21 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
   const {readFileSync}=await import('node:fs');
   const {runInNewContext}=await import('node:vm');
   const source=readFileSync(new URL('../js/ai.js',import.meta.url),'utf8')
-    .replace('var YANDEX_ENDPOINT = "";','var YANDEX_ENDPOINT = "https://gateway.test/";')
+    .replace(/var YANDEX_ENDPOINT = "[^"]*";/,'var YANDEX_ENDPOINT = "https://gateway.test/";')
     .replace('var YANDEX_SOCKET = false','var YANDEX_SOCKET = true');
   let socket,count=0;
   class Socket {
     constructor(url){assert.equal(url,'wss://gateway.test/socket');socket=this;count++;}
-    send(body){assert.equal(JSON.parse(body).task,'chat');}
+    send(body){assert.equal(body,'open');}
     close(){this.closed=true;}
   }
   const context={AbortController,ReadableStream,TextDecoder,TextEncoder,Response,WebSocket:Socket,setTimeout,clearTimeout,
-    ChineasyPermissions:{request:()=>true,granted:()=>true},fetch:()=>assert.fail()};
+    ChineasyPermissions:{request:()=>true,granted:()=>true},fetch:async(url,opts)=>{
+      assert.equal(opts.headers['X-Chineasy-Socket'],'signed');
+      assert.equal(JSON.parse(opts.body).task,'chat');
+      assert.equal(url,'https://gateway.test/');
+      return new Response(null,{status:204});
+    }};
   context.window=context;
   runInNewContext(source,context);
   const frames=[];
@@ -411,7 +416,7 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
   const first=ask();
   await Promise.resolve();
   socket.onopen();
-  for(const frame of [{delta:'你'},{delta:'好'},{done:true}]) socket.onmessage({data:JSON.stringify(frame)});
+  for(const frame of [{channel:'signed'},{delta:'你'},{delta:'好'},{done:true}]) socket.onmessage({data:JSON.stringify(frame)});
   assert.equal((await first).text,'你好');
   assert.deepEqual(frames,['你','你好']);
   assert.ok(socket.closed);
@@ -422,4 +427,42 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
   await assert.rejects(next,{code:'aborted'});
   assert.ok(socket.closed);
   assert.equal(count,2);
+});
+
+import {issueSocket,verifySocket,relay} from './socket.mjs';
+import {priceGuard} from './src/price.js';
+test('private WSS binding rejects edits, wrong key and raw connection IDs',()=>{
+  const ticket=issueSocket('service','id');
+  assert.equal(verifySocket('service',ticket),'id');
+  for(const candidate of [ticket+'x',ticket.slice(1),'id',null])assert.equal(verifySocket('service',candidate),null);
+  assert.equal(verifySocket('other',ticket),null);
+});
+test('relay delivers first delta before settlement, stops on callback failure',async()=>{
+  let controller;
+  const input=new ReadableStream({start(c){controller=c}});
+  const frames=[],abort=new AbortController();
+  const work=relay(input,async frame=>frames.push(frame),abort);
+  const write=f=>controller.enqueue(new TextEncoder().encode(JSON.stringify(f)+'\n'));
+  write({delta:'你'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(frames,[{delta:'你'}]);
+  write({delta:'好'});write({done:true});controller.close();
+  await work;
+  assert.deepEqual(frames,[{delta:'你'},{delta:'好'},{done:true}]);
+  await relay(new ReadableStream({start(c){c.enqueue(new TextEncoder().encode('{"delta":"你"}'));c.close()}}),
+    async()=>{throw Error('closed')},abort);
+  assert.ok(abort.signal.aborted);
+});
+test('RUB ceiling applies before upstream and drops only older prompt turns',()=>{
+  const p={model:'qwen/qwen3.8-flash',messages:[{role:'user',content:'中'.repeat(22000)},{role:'assistant',content:'a'},{role:'user',content:'今'}],max_tokens:1800};
+  priceGuard(p);
+  assert.equal(p.messages.length,1);
+  assert.equal(p.provider.max_price.request,1);
+  assert.equal(p.provider.allow_fallbacks,false);
+  assert.throws(()=>priceGuard({...p,model:'other'}));
+  assert.throws(()=>priceGuard({...p,max_tokens:40000}));
+  const photo={...p,model:'qwen/qwen3.8-omni-flash',max_tokens:4000,messages:[{role:'user',content:[
+    {type:'image_url',image_url:{url:'data:image/jpeg;base64,'+Buffer.from('ffd8ffc0000b080100020001011100ffd9','hex').toString('base64')}}]}]};
+  priceGuard(photo);
+  assert.equal(photo.provider.max_price.completion,60);
 });

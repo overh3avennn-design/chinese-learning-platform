@@ -15,7 +15,7 @@
     ink: ["рукописный ввод","Для распознавания разрешаю Chineasy передавать координаты и время штрихов в Google Input Tools."]
   };
   const permissionVersion = purpose => purpose === "ai" ?
-    (window.AI?.yandex ? "2026-12-24-yandex" : "2026-12-24") : "2026-12-20";
+    (window.AI?.yandex ? "2026-12-24-yandex-wss" : "2026-12-24") : "2026-12-20";
   const permissionKey = purpose => "chineasy-permission-" + purpose;
   function granted(purpose) {
     try {
@@ -41,7 +41,7 @@
     request(purpose) {
       if (granted(purpose)) return true;
       const notice = purpose === "ai" && window.AI?.yandex ?
-        "Для ответа или распознавания разрешаю Chineasy передавать текст, контекст и выбранные изображения через Yandex Cloud в Polza.ai для обработки моделью Qwen. Для контроля лимитов Yandex Cloud обрабатывает код на основе IP и, при входе, временный пропуск аккаунта." : permissions[purpose][1];
+        "Для ответа или распознавания разрешаю Chineasy передавать текст, контекст и выбранные изображения через Yandex Cloud в Polza.ai для обработки моделью Qwen. В Yandex Cloud для ограничения запросов и учёта расходов обрабатываются IP-адрес, код на его основе, номер генерации и при входе временный пропуск аккаунта. Текст ответа приходит по защищённому соединению WebSocket." : permissions[purpose][1];
       if (!confirm(notice + " Возможна обработка за рубежом. Не отправляйте личные данные. Согласие действует в этой вкладке до закрытия или отзыва внизу страницы. Разрешить?")) return false;
       try {
         sessionStorage.setItem(permissionKey(purpose),JSON.stringify({version:permissionVersion(purpose),at:Date.now()}));
