@@ -389,3 +389,37 @@ test('mobile trial slot is selected only by the deployment',async()=>{
   });
   assert.match(result.error,/уже использован/);
 });
+
+test('release socket adapts deltas, aborts and never retries via HTTP',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {runInNewContext}=await import('node:vm');
+  const source=readFileSync(new URL('../js/ai.js',import.meta.url),'utf8')
+    .replace('var YANDEX_ENDPOINT = "";','var YANDEX_ENDPOINT = "https://gateway.test/";')
+    .replace('var YANDEX_SOCKET = false','var YANDEX_SOCKET = true');
+  let socket,count=0;
+  class Socket {
+    constructor(url){assert.equal(url,'wss://gateway.test/socket');socket=this;count++;}
+    send(body){assert.equal(JSON.parse(body).task,'chat');}
+    close(){this.closed=true;}
+  }
+  const context={AbortController,ReadableStream,TextDecoder,TextEncoder,Response,WebSocket:Socket,setTimeout,clearTimeout,
+    ChineasyPermissions:{request:()=>true,granted:()=>true},fetch:()=>assert.fail()};
+  context.window=context;
+  runInNewContext(source,context);
+  const frames=[];
+  const ask=signal=>context.AI.ask('chat',{},{signal,onDelta:text=>frames.push(text)});
+  const first=ask();
+  await Promise.resolve();
+  socket.onopen();
+  for(const frame of [{delta:'你'},{delta:'好'},{done:true}]) socket.onmessage({data:JSON.stringify(frame)});
+  assert.equal((await first).text,'你好');
+  assert.deepEqual(frames,['你','你好']);
+  assert.ok(socket.closed);
+  const stop=new AbortController();
+  const next=ask(stop.signal);
+  await Promise.resolve();
+  stop.abort();
+  await assert.rejects(next,{code:'aborted'});
+  assert.ok(socket.closed);
+  assert.equal(count,2);
+});

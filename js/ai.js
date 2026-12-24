@@ -23,6 +23,7 @@
 
   // Only release configuration may select the recipient. No runtime fallback or retry.
   var YANDEX_ENDPOINT = "";
+  var YANDEX_SOCKET = false; // Enable only for a release gateway supporting /socket and HTTPS.
   var trial = window.document?.currentScript?.dataset.aiTrial === "true";
   var ENDPOINT = trial ? "/" : YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
   if (YANDEX_ENDPOINT && !/^https:\/\/[a-z0-9.-]+\/$/.test(YANDEX_ENDPOINT))
@@ -46,6 +47,44 @@
       if (!session.token || Account.user() !== user) throw fail("session", "Аккаунт изменился.");
       return cachedTicket = { user: user, token: session.token, until: until };
     });
+  }
+
+  // Same frames as the HTTP stream, with no second POST on a socket failure.
+  function socketResponse(body, signal) {
+    var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
+    var encoder = new TextEncoder();
+    var dispose;
+    var stream = new ReadableStream({
+      start: function (controller) {
+        function close() {
+          if (signal) signal.removeEventListener("abort", interrupt);
+          ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
+          ws.close();
+        }
+        function interrupt() {
+          close();
+          controller.error(fail("incomplete", "Соединение прервано."));
+        }
+        dispose = close;
+        ws.onerror = ws.onclose = interrupt;
+        ws.onopen = function () { ws.send(body); };
+        ws.onmessage = function (event) {
+          try {
+            var frame = JSON.parse(event.data);
+            if (frame.status && !frame.delta && !frame.done && !frame.error) return;
+            if (frame.error) return interrupt();
+            controller.enqueue(encoder.encode(JSON.stringify(frame) + "\n"));
+            if (frame.done) { close(); controller.close(); }
+          } catch (e) { interrupt(); }
+        };
+        if (signal) {
+          if (signal.aborted) interrupt();
+          else signal.addEventListener("abort", interrupt, {once:true});
+        }
+      },
+      cancel: function () { dispose(); }
+    });
+    return new Response(stream, {headers:{"Content-Type":"application/x-ndjson"}});
   }
 
   async function consume(res, onDelta, metrics, start) {
@@ -106,12 +145,15 @@
       if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
       if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
+      var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId });
+      if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET)
+        return socketResponse(payload, ctrl && ctrl.signal);
       return fetch(ENDPOINT, {
         redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
         headers: trial ? {"Content-Type":"application/json","X-Chineasy-Trial":window.ChineasyPermissions.trialAccess()} :
           { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId }),
+        body: payload,
         signal: ctrl ? ctrl.signal : undefined
       });
     }).then(function (res) {
