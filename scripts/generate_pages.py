@@ -100,8 +100,8 @@ FONTS_URL = ("https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;70
              "&family=Noto+Sans+SC:wght@300;400&display=swap")
 # Подвал: страница «Контакты» и Telegram.
 CONTACTS_PAGE = "support/contacts.html"
-TELEGRAM_URL = "https://t.me/easily_chinesly"
-TELEGRAM_NAME = "@easily_chinesly"
+TELEGRAM_URL = "https://t.me/chineasy_12"
+TELEGRAM_NAME = "@chineasy_12"
 # Боковые поля страниц библиотеки (видны на широком окне): слева столбик
 # бледных иероглифов раздела и подпись, справа — вторая подпись.
 RAIL = {

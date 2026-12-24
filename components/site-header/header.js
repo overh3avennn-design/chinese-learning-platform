@@ -24,7 +24,7 @@
     { label: "контакты", href: "support/contacts.html" }
   ];
   var CTA_HREF = "support/contacts.html";
-  var TELEGRAM_URL = "https://t.me/easily_chinesly";
+  var TELEGRAM_URL = "https://t.me/chineasy_12";
 
   // Нижняя панель телефона: пять главных разделов. «Контактов» в ней нет —
   // на них ведут блок «занятия» на главной и подвал, а Telegram остаётся в
