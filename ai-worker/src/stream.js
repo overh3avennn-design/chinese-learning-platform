@@ -38,7 +38,7 @@ export async function readCompletion(body, onDelta, onUsage) {
   }
 }
 
-export function streamChat({request, ctx, cors, log, started, generate, settle, lookup, holdOpen, track}) {
+export function streamChat({request, ctx, cors, log, started, generate, settle, lookup, holdOpen, track, explanation}) {
   const abort = new AbortController();
   let readerClosed = false;
   const cancel = () => abort.abort();
@@ -53,6 +53,10 @@ export function streamChat({request, ctx, cors, log, started, generate, settle, 
       async function run() {
         let usage = {}, error = "", length = 0, visible = false;
         const start = Date.now();
+        function publish(value) {
+          log.firstSectionMs ??= Date.now()-started;
+          send({explanation:value});
+        }
         try {
           if (abort.signal.aborted) {
             usage = {cost_rub:0};
@@ -63,14 +67,16 @@ export function streamChat({request, ctx, cors, log, started, generate, settle, 
             if (delta.trim()) visible = true;
             log.ttftMs ??= Date.now()-start;
             log.firstDeltaMs ??= Date.now()-started;
-            send({delta});
+            if (explanation) explanation.push(delta, publish);
+            else send({delta});
           }, value => {
             if (value.generationId && !usage.generationId && track)
               track(value.generationId).catch(()=>{ log.trackFailed=true; });
             usage = {...usage,...value};
           });
           if (!visible) throw Error("empty");
-          send({done:true,truncated:finish==="length"});
+          if (explanation) explanation.finish(finish, publish);
+          if (!explanation || !holdOpen) send({done:true,truncated:finish==="length"});
         } catch {
           error = abort.signal.aborted ? "cancelled" : "stream_failed";
           send({error});
@@ -98,7 +104,15 @@ export function streamChat({request, ctx, cors, log, started, generate, settle, 
             if (charge !== null) await persist();
           }
           const known = charge !== null;
-          if (!readerClosed && holdOpen) controller.close();
+          if (!readerClosed && holdOpen) {
+            if (explanation && !error) {
+              // Timings only. Do not expose the prompt, generation ID or receipt.
+              const {reserveMs,providerHeadersMs,ttftMs,firstSectionMs,generationMs} = log;
+              send({done:true,timing:{reserveMs,providerHeadersMs,ttftMs,firstSectionMs,
+                generationMs,settleMs:Date.now()-time}});
+            }
+            controller.close();
+          }
           console.log(JSON.stringify({event:"ai_stream",...log,error,known,settleMs:Date.now()-time}));
         }
       }

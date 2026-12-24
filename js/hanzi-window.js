@@ -819,14 +819,20 @@
     ui.ai.innerHTML = '<h2 class="hz-section">Объяснение</h2>' +
       '<p class="hz-ai-wait"><span class="ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
       "Нейросеть готовит объяснение…</p>";
-    window.AI.explainWord(current.word, current.hint).then(function (r) {
-      if (state === current) renderExplain(r);
+    var latest;
+    function update(value) {
+      if (state !== current || value === latest) return;
+      latest = value;
+      renderExplain(value);
+    }
+    window.AI.explainWord(current.word, Object.assign({}, current.hint, { onUpdate:update })).then(function (r) {
+      update(r);
     }, function (err) {
       if (state !== current) return;
-      ui.ai.innerHTML = '<h2 class="hz-section">Объяснение</h2>' +
-        '<div class="hz-ai-card is-error"><p></p>' +
-        '<button class="hz-ai-retry" type="button" data-explain>Повторить</button></div>';
-      ui.ai.querySelector("p").textContent = err.message;
+      if (!latest) ui.ai.innerHTML = '<h2 class="hz-section">Объяснение</h2>';
+      ui.ai.insertAdjacentHTML("beforeend", '<div class="hz-ai-card is-error"><p></p>' +
+        '<button class="hz-ai-retry" type="button" data-explain>Повторить</button></div>');
+      ui.ai.querySelector(".is-error p").textContent = err.message;
     });
   }
 
@@ -860,7 +866,27 @@
     }
     if (r.note) html += '<p class="hz-ai-note">' + AI.inline(r.note) + "</p>";
     html += '<p class="hz-ai-foot">Объяснение составила нейросеть — она может ошибаться.</p></div>';
-    ui.ai.innerHTML = html;
+    // Keep already visible sections and focused dictionary links in place.
+    var next = document.createElement("template");
+    next.innerHTML = html;
+    var card = ui.ai.querySelector(".hz-ai-card");
+    if (!card) {
+      ui.ai.replaceChildren(next.content);
+      return;
+    }
+    var incoming = next.content.querySelector(".hz-ai-card");
+    var index = 0;
+    for (var child of Array.from(incoming.children)) {
+      var old = card.children[index++];
+      if (old && old.isEqualNode(child)) continue;
+      if (old && old.className === child.className) {
+        if (child.tagName === "UL" && old.childElementCount < child.childElementCount &&
+            Array.from(old.children).every(function (li,i) { return li.isEqualNode(child.children[i]); })) {
+          Array.from(child.children).slice(old.childElementCount).forEach(function (li) { old.appendChild(li); });
+        } else old.replaceWith(child);
+      } else card.insertBefore(child, old || null);
+    }
+    while (card.childElementCount > index) card.lastElementChild.remove();
   }
 
   // ------------------------------------------------------- карточка иероглифа

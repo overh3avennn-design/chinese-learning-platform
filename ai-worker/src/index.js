@@ -1,3 +1,4 @@
+import {explanationStream} from './explanation.js';
 import {priceGuard} from './price.js';
 /* Прослойка между сайтом и нейросетью Qwen (через Polza.ai).
 
@@ -126,7 +127,7 @@ export default {
 
       const data = input.data && typeof input.data === "object" ? input.data : {};
       const messages = task.messages(data);
-      const streaming = name === "chat" && input.stream === true;
+      const streaming = (name === "chat" || name === "explain-word") && input.stream === true;
       const requestId = internal || ((streaming || env.YC_SOCKET==="true") && typeof input.requestId === "string" && /^[a-f0-9-]{36}$/.test(input.requestId))
         ? input.requestId : crypto.randomUUID();
       const beforeReserve = Date.now();
@@ -142,6 +143,7 @@ export default {
       if (permit.prompt && !internal) messages.unshift({ role: "system", content: permit.prompt });
       if (streaming) {
         return streamChat({request, ctx, cors, log, started,
+          explanation: name === "explain-word" ? explanationStream(task, data) : null,
           generate: (signal, delta, usage) => askQwen(env, task, messages, log, permit.model, {signal,delta,usage}),
           track: env.YC_CONTAINER === "true" ?
             generationId => budget(env,"track",{requestId,generationId}) : undefined,
@@ -282,6 +284,7 @@ async function askQwen(env, task, messages, log, model, stream) {
         body: JSON.stringify(payload),
         signal: stream ? AbortSignal.any([timer,stream.signal]) : timer
       });
+      log.providerHeadersMs = Date.now() - (deadline - timeout);
       if (stream && res.ok && res.headers.get("content-type")?.includes("text/event-stream"))
         return await readCompletion(res.body, stream.delta, stream.usage);
       raw = await res.text();
