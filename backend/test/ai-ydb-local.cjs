@@ -52,6 +52,26 @@ async function main(){
       await store.settleAI(next,0,"");
     }
     await assert.rejects(reserve(randomUUID()),{status:429});
+    const {internalAI,trialModels,trialLedger}=require("../src/admin-ai");
+    const trialCfg={aiTrial:true,aiServiceKey:"s".repeat(32),
+      aiPriceCaps:{[trialModels.model]:{kopecks:100,until:"2099-01-01"}}};
+    await store.saveConfig("ai",{...policy,...trialModels,monthly:2000,perUser:2000,maxCharge:100},1,"fixture");
+    const trialReserve = (id,month)=>internalAI("/internal/ai/reserve",
+      {requestId:id,task:"chat",trial:true,serviceKey:trialCfg.aiServiceKey,rateKey:"a".repeat(64)},
+      store,trialCfg,Date.UTC(2026,month,1));
+    const first=randomUUID();
+    await trialReserve(first,10);
+    await assert.rejects(trialReserve(first,11),{status:409});
+    for(let i=0;i<4;i++) await trialReserve(randomUUID(),11);
+    await assert.rejects(trialReserve(randomUUID(),12),{status:429});
+    await store.settleAI(first,null,"cancelled");
+    await assert.rejects(trialReserve(randomUUID(),12),{status:429});
+    await store.settleAI(first,0,"cancelled");
+    await store.settleAI(first,0,"cancelled");
+    const race=await Promise.allSettled([trialReserve(randomUUID(),12),trialReserve(randomUUID(),12)]);
+    assert.equal(race.filter(r=>r.status==="fulfilled").length,1);
+    assert.equal((await store.aiSummary(trialLedger)).used,500);
+    console.log("Trial ledger: no monthly reset, concurrent reserve and late refund OK");
     console.log("Local YDB migration, idempotency, rate and budget OK");
   } finally {await driver.destroy();}
 }

@@ -1,7 +1,7 @@
 "use strict";
 const { TypedValues: V } = require("ydb-sdk");
 const { HttpError } = require("./errors");
-const { defaults, checkBalance } = require("./admin-ai");
+const { defaults, checkBalance, trialModels, trialLedger } = require("./admin-ai");
 function createAIStore({ tx, run, RW, RO }) {
   async function balances(s, month, user) {
     const [rows] = await run(s, `DECLARE $m AS Utf8; DECLARE $u AS Utf8;
@@ -31,6 +31,13 @@ function createAIStore({ tx, run, RW, RO }) {
         const value = { ...defaults, ...config("ai") };
         const override = configs.find(r => r.name === "ai_limit:" + subject);
         if (override && JSON.parse(override.value) !== null) value.perUser = JSON.parse(override.value);
+        // One non-renewing ledger across months, instances and revisions in the isolated test DB.
+        if (month === trialLedger) {
+          if (value.model !== trialModels.model || value.visionModel !== trialModels.visionModel ||
+              task !== "chat" || subject !== "guests") throw new HttpError(403,"trial_policy");
+          value.monthly = Math.min(500,value.monthly);
+          value.perUser = Math.min(500,value.perUser);
+        }
         const model = task === "notebook-cards" ? value.visionModel : value.model;
         const cap = caps[model];
         if (!cap || !Number.isSafeInteger(cap.kopecks) || cap.kopecks < 1 || !(Date.parse(cap.until) > Date.now()) ||

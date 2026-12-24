@@ -118,6 +118,8 @@ export default {
         ? (name === "material-metadata" ? metadataTask : null)
         : (Object.prototype.hasOwnProperty.call(TASKS,name) ? TASKS[name] : null);
       if (!task) throw new HttpError(400, "unknown_task", "Неизвестная задача.", "task: " + name.slice(0, 40));
+      if (env.AI_TRIAL === "pr17" && (name !== "chat" || input.stream !== true || input.ticket))
+        throw new HttpError(403,"trial_chat_only","Доступен только тестовый чат.");
       log.task = name;
       if (body.size > (task.maxBodyBytes || DEFAULT_BODY_BYTES)) throw tooLarge(task.model === "vision");
 
@@ -131,6 +133,11 @@ export default {
       const permit = await budget(env, "reserve", { requestId, ticket: input.ticket, task: name, rateKey });
       log.reserveMs = Date.now()-beforeReserve;
       reservation = requestId;
+      if (env.AI_TRIAL === "pr17" && (!permit.trial || permit.model !== "qwen/qwen3.8-flash")) {
+        reservation = null;
+        await budget(env,"settle",{requestId,cost:0,error:"trial_policy"});
+        throw new HttpError(503,"trial_policy","Тестовый бюджет не настроен.");
+      }
       if (permit.prompt && !internal) messages.unshift({ role: "system", content: permit.prompt });
       if (streaming) {
         return streamChat({request, ctx, cors, log, started,
@@ -353,7 +360,7 @@ export async function budget(env, action, input) {
   const url = new URL(env.BUDGET_API);
   url.searchParams.set("r", "/internal/ai/" + action);
   const res = await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, serviceKey: env.AI_SERVICE_KEY }) });
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, trial:env.AI_TRIAL==="pr17", serviceKey: env.AI_SERVICE_KEY }) });
   if (!res.ok) throw new HttpError([409,429].includes(res.status) ? res.status : 503, "budget_unavailable", "Вызов ИИ недоступен. Проверьте лимит или попробуйте позже.");
   return res.json();
 }

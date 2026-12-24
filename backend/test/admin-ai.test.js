@@ -73,3 +73,14 @@ test("readiness requires both verified models and a saved policy, no reservation
   config.aiPriceCaps.vision=config.aiPriceCaps.chat;
   assert.equal(await ready(),true);
 });
+
+test("trial service cannot use production billing and production cannot issue trial permits",async()=>{
+  const key="x".repeat(32);
+  const call=(trial,aiTrial,extra={})=>internalAI("/internal/ai/reserve",{
+    trial,requestId:"a".repeat(36),task:"chat",serviceKey:key,...extra
+  },{},{aiServiceKey:key,aiTrial},Date.now());
+  await assert.rejects(call(true,false),{code:"wrong_environment"});
+  await assert.rejects(call(false,true),{code:"wrong_environment"});
+  await assert.rejects(call(true,true,{ticket:"any"}),{code:"trial_chat_only"});
+  await assert.rejects(call(true,true,{task:"notebook-cards"}),{code:"trial_chat_only"});
+});
