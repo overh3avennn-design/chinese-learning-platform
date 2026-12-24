@@ -37,7 +37,7 @@
        колоды — к папке или списку. Колоды и папки сайта лежат в
        flashcards/decks/, свои колоды и папки ученика — в его браузере. Фото
        тетради читает и проверяет нейросеть (js/photo-cards.js →
-       js/ai-cards.js → js/ai.js), а без неё (без VPN) оно распознаётся прямо
+       js/ai-cards.js → js/ai.js), а без неё оно распознаётся прямо
        в браузере (js/notebook-ocr.js) со сверкой по словарю БКРС
        (js/dict-lookup.js). -->
   <div class="layout">
@@ -79,7 +79,7 @@
                 <div class="fc-photo-actions">
                   <button class="btn" type="button" data-photo-camera hidden>снять несколько фото</button>
                   <button class="btn" type="button" data-photo-pick>выбрать фото</button>
-                  <span class="fc-photo-note wide-only">без VPN слова распознаются прямо на устройстве</span>
+                  <span class="fc-photo-note wide-only">при недоступности ИИ слова распознаются на устройстве</span>
                 </div>
                 <input class="fc-file" type="file" accept="image/*" capture="environment" data-photo-input="camera" tabindex="-1" aria-hidden="true">
                 <input class="fc-file" type="file" accept="image/*" multiple data-photo-input="pick" tabindex="-1" aria-hidden="true">

@@ -1,12 +1,12 @@
-/* Обращения сайта к нейросети Qwen. Всё идёт через Cloudflare Worker
-   chinese-ai (папка ai-worker/): там системные промпты, модели, лимиты и
+/* Обращения сайта к нейросети Qwen. Общий адрес для чата, словаря и карточек
+   задан ниже (сервер в ai-worker/): там системные промпты, модели, лимиты и
    ключ API. Сайт присылает только название задачи и её данные.
 
    AI.ask(task, data, { signal, timeout }) → Promise(result)
      Ошибка — Error с полями code и message; message по-русски, его можно
      показывать как есть. code "aborted" — запрос отменили сами.
    AI.reachable(timeout) → Promise(true | false) — отвечает ли сервер ИИ
-     (из России без VPN — нет); результат помнится минуту.
+     с кэшированием на минуту.
    AI.explainWord(word, { pinyin, gloss }) → Promise({ word, pinyin,
      partOfSpeech, meaning, examples: [{ zh, pinyin, ru }],
      synonyms: [{ word, pinyin, difference }], note }) — объяснение слова;
@@ -21,13 +21,116 @@
 (function () {
   "use strict";
 
-  var ENDPOINT = "https://chinese-ai.overh3avennn.workers.dev/";
+  // Only release configuration may select the recipient. No runtime fallback or retry.
+  var YANDEX_ENDPOINT = "https://d5d485i4deb7s1h3bqj3.pzzsjmlr.apigw.yandexcloud.net/";
+  var YANDEX_SOCKET = true; // Enable only for a release gateway supporting /socket and HTTPS.
+  var trial = window.document?.currentScript?.dataset.aiTrial === "true";
+  var ENDPOINT = trial ? "/" : YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
+  if (YANDEX_ENDPOINT && !/^https:\/\/[a-z0-9.-]+\/$/.test(YANDEX_ENDPOINT))
+    throw new Error("Некорректный адрес сервера ИИ");
   var TIMEOUT = 130000;     // воркер ждёт нейросеть до 90–120 с
 
   function fail(code, message) {
     var err = new Error(message);
     err.code = code;
     return err;
+  }
+
+  var cachedTicket;
+  function identity() {
+    var user = window.Account && Account.user();
+    if (!user) { cachedTicket = null; return Promise.resolve({}); }
+    if (cachedTicket && cachedTicket.user === user && cachedTicket.until > Date.now())
+      return Promise.resolve(cachedTicket);
+    var until = Date.now() + 60000;
+    return Account.api("POST", "/ai/ticket", {}).then(function (session) {
+      if (!session.token || Account.user() !== user) throw fail("session", "Аккаунт изменился.");
+      return cachedTicket = { user: user, token: session.token, until: until };
+    });
+  }
+
+  // Same frames as the HTTP stream, with no second POST on a socket failure.
+  function socketResponse(body, signal) {
+    var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
+    var encoder = new TextEncoder();
+    var dispose, submitted = false, closed = false;
+    var stream = new ReadableStream({
+      start: function (controller) {
+        function close() {
+          closed = true;
+          if (signal) signal.removeEventListener("abort", interrupt);
+          ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
+          ws.close();
+        }
+        function interrupt() {
+          if (closed) return;
+          close();
+          controller.error(fail("incomplete", "Соединение прервано."));
+        }
+        dispose = close;
+        ws.onerror = ws.onclose = interrupt;
+        ws.onopen = function () { ws.send("open"); };
+        ws.onmessage = function (event) {
+          try {
+            var frame = JSON.parse(event.data);
+            if (!submitted) {
+              if (typeof frame.channel !== "string" || !frame.channel || signal?.aborted ||
+                  !window.ChineasyPermissions?.granted("ai")) return interrupt();
+              submitted = true;
+              fetch(ENDPOINT, {method:"POST", body:body, signal:signal, redirect:"error",
+                credentials:"omit", referrerPolicy:"no-referrer",
+                headers:{"Content-Type":"application/json","X-Chineasy-Socket":frame.channel}
+              }).then(async function (res) {
+                if (closed || res.status === 204) return;
+                var error = (await res.json()).error;
+                if (closed) return;
+                close();
+                controller.error(fail(error?.code || "network", error?.message || "Ошибка сервера ИИ."));
+              }).catch(interrupt);
+              return;
+            }
+            if (frame.status && !frame.delta && !frame.done && !frame.error) return;
+            if (frame.error) return interrupt();
+            controller.enqueue(encoder.encode(JSON.stringify(frame) + "\n"));
+            if (frame.done) { close(); controller.close(); }
+          } catch (e) { interrupt(); }
+        };
+        if (signal) {
+          if (signal.aborted) interrupt();
+          else signal.addEventListener("abort", interrupt, {once:true});
+        }
+      },
+      cancel: function () { dispose(); }
+    });
+    return new Response(stream, {headers:{"Content-Type":"application/x-ndjson"}});
+  }
+
+  async function consume(res, onDelta, metrics, start) {
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder("utf-8", {fatal:true});
+    var buffer = "", text = "", complete = false;
+    try {
+      for (;;) {
+        var chunk = await reader.read();
+        if (chunk.done) throw fail("incomplete", "Соединение прервано.");
+        buffer += decoder.decode(chunk.value, {stream:true});
+        var lines = buffer.split("\n");
+        buffer = lines.pop();
+        for (var line of lines) {
+          var frame = JSON.parse(line);
+          if (frame.done && text.trim()) {
+            complete = true;
+            // Keep the container invocation alive until settlement without delaying display.
+            reader.read().catch(function () {});
+            return { text:text, truncated:!!frame.truncated };
+          }
+          if (typeof frame.delta !== "string") throw fail("incomplete", "Ответ прерван. Попробуйте ещё раз.");
+          if (!text) metrics.firstTextMs = Date.now()-start;
+          text += frame.delta;
+          onDelta(text);
+        }
+      }
+    } finally { if (!complete) reader.cancel().catch(function () {}); }
   }
 
   function ask(task, data, opts) {
@@ -53,17 +156,27 @@
       else outer.addEventListener("abort", onAbort);
     }
 
-    var identity = window.Account && Account.user() ? Account.api("POST", "/ai/ticket", {}) : Promise.resolve({});
-    return identity.then(function (session) {
+    var start = Date.now(), metrics = {};
+    var stream = task === "chat" && opts.onDelta && window.ReadableStream && window.TextDecoder;
+    return identity().then(function (session) {
+      metrics.authMs = Date.now()-start;
+      if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
+      if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
+      var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId || window.crypto?.randomUUID?.() });
+      if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET)
+        return socketResponse(payload, ctrl && ctrl.signal);
       return fetch(ENDPOINT, {
-        credentials: "omit", referrerPolicy: "no-referrer",
+        redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task, data: data || {}, ticket: session.token }),
+        headers: trial ? {"Content-Type":"application/json","X-Chineasy-Trial":window.ChineasyPermissions.trialAccess()} :
+          { "Content-Type": "application/json" },
+        body: payload,
         signal: ctrl ? ctrl.signal : undefined
       });
     }).then(function (res) {
+      if (stream && res.ok && (res.headers.get("content-type") || "").includes("application/x-ndjson"))
+        return consume(res, opts.onDelta, metrics, start);
       return res.text().then(function (text) {
         var body = null;
         try {
@@ -75,18 +188,19 @@
       });
     }).then(function (result) {
       cleanup();
+      if (stream) window.AI.lastTiming = Object.assign(metrics,{totalMs:Date.now()-start});
       window.ChineasyAnalytics?.record("ai");
       return result;
     }, function (err) {
       cleanup();
-      if (err && err.code) throw err;
       if (timedOut) throw fail("timeout", "Нейросеть отвечает слишком долго. Попробуйте ещё раз.");
       if (outer && outer.aborted) throw fail("aborted", "Запрос отменён.");
-      throw fail("network", "Нет связи с сервером ИИ. Пока он работает только с VPN — включите VPN и попробуйте ещё раз.");
+      if (err && typeof err.code === "string") throw err;
+      throw fail("network", "Нет связи с сервером ИИ. Проверьте подключение и попробуйте ещё раз.");
     });
   }
 
-  // Доступен ли сервер ИИ: из России без VPN — нет, и запрос просто висит.
+  // Проверка без отправки текста.
   // Короткий GET адреса воркера; ответ запоминается на минуту.
   var reach = null;
   var reachAt = 0;
@@ -171,6 +285,14 @@
     var s = esc(clean(text));
     s = s.replace(/`([^`\n]+)`/g, function (all, code) {
       return keep("<code>" + zh(code) + "</code>");
+    });
+    // Простые формулы из ответа. Не исполняем HTML или команды TeX.
+    s = s.replace(/\$\$([^$\n]+)\$\$|\\\((.+?)\\\)|\\\[(.+?)\\\]|\$([^$\n]+)\$/g, function (all, a, b, c, d) {
+      var math = (a || b || c || d).replace(/\\times\b/g,"×").replace(/\\cdot\b/g,"·")
+        .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,"<sup>$1</sup>⁄<sub>$2</sub>")
+        .replace(/\^(?:\{([^{}]+)\}|([0-9a-zA-Z]))/g,"<sup>$1$2</sup>")
+        .replace(/_(?:\{([^{}]+)\}|([0-9a-zA-Z]))/g,"<sub>$1$2</sub>");
+      return keep('<span class="ai-math">' + zh(math) + '</span>');
     });
     s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)/g, function (all, label, url) {
       return keep('<a href="' + url + '" target="_blank" rel="noopener noreferrer">') + label + keep("</a>");
@@ -349,6 +471,7 @@
   }
 
   window.AI = {
+    yandex: trial || Boolean(YANDEX_ENDPOINT),
     ask: ask,
     reachable: reachable,
     explainWord: explainWord,

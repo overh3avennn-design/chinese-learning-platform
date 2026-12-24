@@ -107,6 +107,20 @@ CREATE TABLE IF NOT EXISTS platform_settings (
   PRIMARY KEY (name,revision)
 );
 
+CREATE TABLE IF NOT EXISTS ai_receipts (
+  id Utf8 NOT NULL,
+  generation Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS ai_rate (
+  bucket Utf8 NOT NULL,
+  hits Utf8,
+  recorded Timestamp,
+  PRIMARY KEY (bucket)
+) WITH (TTL = Interval("PT1H") ON recorded);
+
 CREATE TABLE IF NOT EXISTS ai_usage (
   month Utf8 NOT NULL,
   subject Utf8 NOT NULL,

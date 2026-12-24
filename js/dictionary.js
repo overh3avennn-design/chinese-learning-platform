@@ -744,8 +744,7 @@
         '<button class="btn btn--sm btn--outline dict-card-btn" type="button" aria-label="Разбор иероглифов: ' + esc(e[0]) +
           '"><span>разобрать<span class="wide-only"> иероглиф</span></span></button>' +
         (window.AI ? '<button class="btn btn--sm btn--outline dict-card-btn dict-explain-btn" type="button" aria-label="Объяснить слово: ' +
-          esc(e[0]) + '">' + ICON_AI + "ИИ: объяснить</button>" +
-          '<span class="dict-main__vpn wide-only">ИИ пока работает с VPN</span>' : "") + addButton + "</div>";
+          esc(e[0]) + '">' + ICON_AI + "ИИ: объяснить</button>" : "") + addButton + "</div>";
       html = '<div class="dict-main__word">' + hanzi +
         '<div class="dict-main__body">' +
           '<div class="dict-main__top">' + pinyin + '<span class="tag">точное совпадение</span></div>' +

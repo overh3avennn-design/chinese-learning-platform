@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chineasy · Закрытая проверка ИИ</title>
+  <link rel="stylesheet" href="/trial.css">
+  <script defer src="/trial.js"></script>
+</head>
+<body>
+  <header class="container">
+    <h1 class="page-title page-title--long">Chineasy · Проверка ИИ</h1>
+    <p class="lead">Яндекс Облако · Qwen · тестовый бюджет 5 ₽ на все сеансы</p>
+    <form id="unlock" autocomplete="off">
+      <label>Код доступа <input type="password" id="access" autocomplete="off" maxlength="128" required></label>
+      <p><label><input id="consent" type="checkbox" required>
+        Разрешаю передать вопрос и контекст через Yandex Cloud в Polza.ai для ответа Qwen.
+        Для проверки лимитов сохраняются код на основе IP и время запроса. Возможна обработка за рубежом.
+        Не указывайте личные данные.</label></p>
+      <button class="btn btn--outline">Открыть чат</button>
+    </form>
+    <p id="status" role="status"></p>
+    <button id="leave" class="btn btn--sm btn--outline" hidden>Завершить и очистить</button>
+  </header>
+  <div id="chat" hidden><!-- assistant --></div>
+</body>
+</html>

@@ -191,7 +191,7 @@
     }
   }
 
-  function record(m) {
+  function record(m, offline) {
     if (!chat) {
       messages.push(m);
       saveGuest();
@@ -205,9 +205,10 @@
     chat.memory[m.id] = op;
     try { localStorage.setItem(chat.prefix + m.id, JSON.stringify(op)); }
     catch (e) { notice("До подтверждения сервером держите вкладку открытой."); }
+    if (offline) return;
     messages.push(m);
     topics(chat, rows(chat));
-    sync(chat, false);
+    if (!chat.clearing) sync(chat, false);
   }
 
   function changeAccount() {
@@ -242,9 +243,9 @@
   async function clearHistory() {
     var c = chat;
     if (!c || c.busy || !c.epoch || !window.confirm("Удалить все диалоги этого аккаунта на всех устройствах, включая сообщения, ожидающие отправки?")) return;
+    c.clearing = true;
     stop(true);
     c.busy = true;
-    c.clearing = true;
     update();
     try {
       var result = await account.api("POST", "/chat", { action: "clear", epoch: c.epoch, next: uid() });
@@ -315,7 +316,7 @@
     body.innerHTML = window.AI.markdown(msg.content);
     node.appendChild(body);
     if (msg.truncated) {
-      var more = el("p", "ai-truncated", "Ответ получился длинным и оборвался. ");
+      var more = el("p", "ai-truncated", "Ответ не завершён. ");
       var btn = el("button", "ai-link", "Продолжить");
       btn.type = "button";
       btn.setAttribute("data-continue", "");
@@ -366,10 +367,6 @@
     log.setAttribute("aria-busy", pending ? "true" : "false");
   }
 
-  // Ответ — с его начала: длинный ответ читают сверху, а не с конца.
-  function reveal(node) {
-    if (node.scrollIntoView) node.scrollIntoView({ block: "start", behavior: "smooth" });
-  }
 
   function scrollToEnd() {
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
@@ -392,34 +389,75 @@
   }
 
   function request() {
-    var token = {};
     var ctrl = window.AbortController ? new AbortController() : null;
     var node = waiting();
-    pending = { token: token, ctrl: ctrl, node: node };
+    var active = pending = { ctrl: ctrl, node: node, text: "" };
+    function paint() {
+      if (pending !== active) return;
+      active.frame = null;
+      var follow = document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 72;
+      if (!active.body) {
+        node.className = "ai-msg is-assistant";
+        node.removeAttribute("role");
+        var stopButton = node.querySelector("[data-stop]");
+        node.textContent = "";
+        active.body = el("div", "ai-md");
+        node.appendChild(active.body);
+        node.appendChild(stopButton);
+      }
+      var template = document.createElement("template");
+      template.innerHTML = window.AI.markdown(active.text);
+      var body = active.body;
+      var i = 0;
+      while (body.children[i] && template.content.children[i] && body.children[i].isEqualNode(template.content.children[i])) i++;
+      while (body.children.length > i) body.removeChild(body.lastChild);
+      while (template.content.children[i]) body.appendChild(template.content.children[i]);
+      if (follow) window.scrollTo(0, document.documentElement.scrollHeight);
+    }
+    active.paint = paint;
+    function onDelta(text) {
+      if (pending !== active) return;
+      active.text = text;
+      if (!active.body) paint();
+      else if (!active.frame) active.frame = window.requestAnimationFrame(paint);
+    }
     log.appendChild(node);
     update();
     scrollToEnd();
 
     var history = messages.slice(-HISTORY_SENT).map(function (m) {
-      return { role: m.role, content: m.content };
+      return { role:m.role, content:m.content.trim().slice(0,m.role === "user" ? 2000 : 6000) };
     });
-    window.AI.ask("chat", { messages: history }, { signal: ctrl ? ctrl.signal : undefined })
+    var id = uid().replace(/(.{8})(.{4})(.{4})(.{4})(.+)/,"$1-$2-$3-$4-$5");
+    var data = {messages:history};
+    while (history.length > 1 && window.Blob && new window.Blob([JSON.stringify(data)]).size > 62000) history.shift();
+    window.AI.ask("chat", data, { signal:ctrl ? ctrl.signal : undefined, requestId:id, onDelta:onDelta })
       .then(function (result) {
-        if (!pending || pending.token !== token) return;
-        done();
-        var msg = { role: "assistant", content: String(result && result.text || "") };
-        if (result && result.truncated) msg.truncated = true;
-        record(msg);
-        var answer = bubble(msg);
-        log.appendChild(answer);
-        update();
-        reveal(answer);
+        if (pending !== active) return;
+        finish(result.text, result.truncated);
       }, function (err) {
-        if (!pending || pending.token !== token) return;
+        if (pending !== active) return;
+        if (active.text.trim()) return finish(active.text, true);
         done();
         if (err.code !== "aborted") log.appendChild(errorBubble(err.message));
         update();
       });
+  }
+
+  function finish(text, truncated) {
+    var msg = {role:"assistant", content:text};
+    if (truncated) msg.truncated = true;
+    var active = pending;
+    if (active.body && !truncated && active.text === text) {
+      active.paint();
+      active.node.querySelector("[data-stop]").remove();
+      pending = null;
+    } else {
+      done();
+      log.appendChild(bubble(msg));
+    }
+    record(msg);
+    update();
   }
 
   function done() {
@@ -431,6 +469,12 @@
   function stop(quiet) {
     if (!pending) return;
     if (pending.ctrl) pending.ctrl.abort();
+    if (pending.text.trim()) {
+      if (chat && account.user()?.id !== chat.user) {
+        // При смене аккаунта оставляем операцию в очереди прежнего пользователя.
+        record({role:"assistant",content:pending.text,truncated:true}, true);
+      } else return finish(pending.text,true);
+    }
     done();
     if (!quiet) log.appendChild(errorBubble("Запрос отменён."));
     update();
@@ -494,6 +538,7 @@
     if (e.target.closest("[data-continue]")) send("Продолжи");
   });
 
+  window.addEventListener("pagehide", function () { stop(true); });
   connect();
   render();
   if (messages.length) window.scrollTo(0, document.documentElement.scrollHeight);

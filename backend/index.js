@@ -60,6 +60,7 @@ async function enqueueScan(task, nonce) {
   if (!result.ok && result.status !== 412) throw new Error("scan enqueue failed");
 }
 const config = {
+    aiTrial: process.env.AI_TRIAL === "pr17",
     invokeScanner: process.env.SCANNER_TRIGGER_READY === "true" ? enqueueScan :
       /^[a-z0-9]{12,32}$/.test(process.env.SCANNER_FUNCTION_ID || "") ? async task => {
       const result = await fetch("https://functions.yandexcloud.net/" + process.env.SCANNER_FUNCTION_ID + "?integration=async", {
