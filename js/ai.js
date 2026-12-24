@@ -7,7 +7,7 @@
      показывать как есть. code "aborted" — запрос отменили сами.
    AI.reachable(timeout) → Promise(true | false) — отвечает ли сервер ИИ
      с кэшированием на минуту.
-   AI.explainWord(word, { pinyin, gloss }) → Promise({ word, pinyin,
+   AI.explainWord(word, { pinyin, gloss, onUpdate }) → Promise({ word, pinyin,
      partOfSpeech, meaning, examples: [{ zh, pinyin, ru }],
      synonyms: [{ word, pinyin, difference }], note }) — объяснение слова;
      пиньинь и перевод из словаря помогают выбрать нужное значение.
@@ -50,7 +50,7 @@
   }
 
   // Same frames as the HTTP stream, with no second POST on a socket failure.
-  function socketResponse(body, signal) {
+  function socketResponse(body, signal, metrics, start, word) {
     var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
     var encoder = new TextEncoder();
     var dispose, submitted = false, closed = false;
@@ -77,18 +77,28 @@
               if (typeof frame.channel !== "string" || !frame.channel || signal?.aborted ||
                   !window.ChineasyPermissions?.granted("ai")) return interrupt();
               submitted = true;
+              metrics.channelMs = Date.now()-start;
               fetch(ENDPOINT, {method:"POST", body:body, signal:signal, redirect:"error",
                 credentials:"omit", referrerPolicy:"no-referrer",
                 headers:{"Content-Type":"application/json","X-Chineasy-Socket":frame.channel}
               }).then(async function (res) {
                 if (closed || res.status === 204) return;
-                var error = (await res.json()).error;
+                var reply = await res.json();
                 if (closed) return;
+                // Old gateways can still answer the original POST with a complete object.
+                if (word && res.ok && reply.ok && reply.result) {
+                  controller.enqueue(encoder.encode(JSON.stringify({explanation:reply.result})+"\n"+JSON.stringify({done:true})+"\n"));
+                  close();
+                  controller.close();
+                  return;
+                }
+                var error = reply.error;
                 close();
                 controller.error(fail(error?.code || "network", error?.message || "Ошибка сервера ИИ."));
               }).catch(interrupt);
               return;
             }
+            if (frame.status) metrics.gatewayMs ??= Date.now()-start;
             if (frame.status && !frame.delta && !frame.done && !frame.error) return;
             if (frame.error) return interrupt();
             controller.enqueue(encoder.encode(JSON.stringify(frame) + "\n"));
@@ -105,10 +115,10 @@
     return new Response(stream, {headers:{"Content-Type":"application/x-ndjson"}});
   }
 
-  async function consume(res, onDelta, metrics, start) {
+  async function consume(res, onDelta, metrics, start, word) {
     var reader = res.body.getReader();
     var decoder = new TextDecoder("utf-8", {fatal:true});
-    var buffer = "", text = "", complete = false;
+    var buffer = "", text = "", complete = false, explanation;
     try {
       for (;;) {
         var chunk = await reader.read();
@@ -118,6 +128,22 @@
         buffer = lines.pop();
         for (var line of lines) {
           var frame = JSON.parse(line);
+          if (word) {
+            if (frame.done && !frame.truncated && explanation) {
+              if (frame.timing) metrics.server = frame.timing;
+              complete = true;
+              return explanation;
+            }
+            if (!frame.explanation || typeof frame.explanation.meaning !== "string" ||
+                !frame.explanation.meaning.trim()) throw fail("incomplete", "Объяснение прервано.");
+            explanation = frame.explanation;
+            metrics.firstSectionMs ??= Date.now()-start;
+            var renderStart = Date.now();
+            onDelta(explanation);
+            metrics.firstRenderMs ??= Date.now()-renderStart;
+            metrics.lastSectionMs = Date.now()-start;
+            continue;
+          }
           if (frame.done && text.trim()) {
             complete = true;
             // Keep the container invocation alive until settlement without delaying display.
@@ -157,7 +183,9 @@
     }
 
     var start = Date.now(), metrics = {};
-    var stream = task === "chat" && opts.onDelta && window.ReadableStream && window.TextDecoder;
+    var word = task === "explain-word";
+    var stream = (task === "chat" || word) && opts.onDelta && window.ReadableStream && window.TextDecoder &&
+      (!word || !YANDEX_SOCKET || typeof WebSocket === "function");
     return identity().then(function (session) {
       metrics.authMs = Date.now()-start;
       if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
@@ -165,7 +193,7 @@
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
       var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId || window.crypto?.randomUUID?.() });
       if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET)
-        return socketResponse(payload, ctrl && ctrl.signal);
+        return socketResponse(payload, ctrl && ctrl.signal, metrics, start, word);
       return fetch(ENDPOINT, {
         redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
@@ -176,7 +204,7 @@
       });
     }).then(function (res) {
       if (stream && res.ok && (res.headers.get("content-type") || "").includes("application/x-ndjson"))
-        return consume(res, opts.onDelta, metrics, start);
+        return consume(res, opts.onDelta, metrics, start, word);
       return res.text().then(function (text) {
         var body = null;
         try {
@@ -188,7 +216,8 @@
       });
     }).then(function (result) {
       cleanup();
-      if (stream) window.AI.lastTiming = Object.assign(metrics,{totalMs:Date.now()-start});
+      if (word) window.AI.lastWordTiming = Object.assign(metrics,{totalMs:Date.now()-start});
+      else if (stream) window.AI.lastTiming = Object.assign(metrics,{totalMs:Date.now()-start});
       window.ChineasyAnalytics?.record("ai");
       return result;
     }, function (err) {
@@ -225,23 +254,34 @@
 
   // Объяснение слова. Одно и то же слово второй раз не запрашивается, пока
   // открыта страница; неудачный запрос из памяти убирается.
-  var explained = {};
+  var explained = new Map();
 
   function explainWord(word, opts) {
     word = String(word || "").trim();
     opts = opts || {};
-    if (!explained[word]) {
-      var p = ask("explain-word", {
-        word: word,
-        pinyin: opts.pinyin || "",
-        gloss: opts.gloss || ""
-      }, { timeout: 80000 });
-      explained[word] = p;
-      p.catch(function () {
-        if (explained[word] === p) delete explained[word];
+    var entry = explained.get(word);
+    if (!entry) {
+      entry = {listeners:new Set(), latest:null};
+      explained.set(word, entry);
+      entry.promise = ask("explain-word", {
+        word:word, pinyin:opts.pinyin || "", gloss:opts.gloss || ""
+      }, {timeout:80000, onDelta:function (value) {
+        entry.latest = value;
+        entry.listeners.forEach(function (listener) { listener(value); });
+      }});
+      entry.promise.then(function () {
+        entry.latest = null;
+        entry.listeners = null;
+      }, function () {
+        if (explained.get(word) === entry) explained.delete(word);
       });
     }
-    return explained[word];
+    // A reopened dialog joins the same request and immediately sees the latest section.
+    if (entry.listeners && typeof opts.onUpdate === "function") {
+      entry.listeners.add(opts.onUpdate);
+      if (entry.latest) opts.onUpdate(entry.latest);
+    }
+    return entry.promise;
   }
 
   // ------------------------------------------------------------ markdown

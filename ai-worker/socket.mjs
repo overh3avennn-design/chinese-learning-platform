@@ -64,6 +64,9 @@ export async function relay(body,send,abort){
   for await(const record of body){
     const frame=JSON.parse(new TextDecoder().decode(record));
     if(typeof frame.delta==='string') queue.push(frame.delta);
+    else if(frame.explanation && !abort.signal.aborted){
+      try{await send(frame);}catch{abort.abort();}
+    }
     else if(frame.error||frame.done) terminal=frame;
   }
   await queue.drain();
