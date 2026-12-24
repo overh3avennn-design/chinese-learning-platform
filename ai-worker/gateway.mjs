@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
+import {trialAccess} from './trial.mjs';
 import {clientIP,probe} from './transport.mjs';
 import {pathToFileURL} from 'node:url';
 import {reconcile} from './reconcile.mjs';
@@ -15,6 +16,7 @@ export function gateway(config) {
   for (const key of ['QWEN_BASE_URL','BUDGET_API'])
     if (new URL(config[key]).protocol !== 'https:') throw Error('HTTPS required');
   if(container && config.AI_SERVICE_KEY.length<32) throw Error("Invalid service identity");
+  const trial=config.AI_TRIAL==='pr17' ? trialAccess(config) : null;
   const hits = new Map();
   const env = {...config,ALLOWED_ORIGINS:config.ALLOWED_ORIGINS.replaceAll("|",","), RATE_LIMITER: {
     limit({key}) {
@@ -32,11 +34,12 @@ export function gateway(config) {
   let ready, checkedAt=0, nextCheck=0;
   const server = createServer(async (req,res)=>{
     try {
+      if(trial?.(req,res)) return;
       if(req.method==='GET' && req.url==='/healthz') return res.end('ok');
       if(req.method==='GET' && req.url==='/readyz'){
         if(!ready || Date.now()-checkedAt>60000){
           checkedAt=Date.now();
-          ready=budget(env,'ready',{}).then(result=>result.ready===true,()=>false);
+          ready=budget(env,'ready',{}).then(result=>result.ready===true && (!trial || result.trial===true),()=>false);
         }
         return res.writeHead(await ready?200:503,{'cache-control':'no-store'}).end();
       }

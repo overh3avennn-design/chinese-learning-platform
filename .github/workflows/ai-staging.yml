@@ -31,7 +31,6 @@ jobs:
       RUNTIME: ${{ vars.AI_STAGE_RUNTIME }}
       TARGET: ${{ vars.AI_STAGE_CONTAINER }}
       PROBE: ${{ vars.AI_STAGE_PROBE }}
-      ORIGIN: ${{ vars.AI_STAGE_ORIGIN }}
       BUDGET_API: ${{ vars.AI_STAGE_BUDGET_API }}
       LOCKBOX: ${{ vars.AI_STAGE_LOCKBOX }}
       VERSION: ${{ vars.AI_STAGE_LOCKBOX_VERSION }}

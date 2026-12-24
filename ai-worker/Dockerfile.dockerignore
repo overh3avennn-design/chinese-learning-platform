@@ -1,0 +1,16 @@
+**
+!ai-worker/src/*.js
+!ai-worker/Dockerfile
+!ai-worker/gateway.mjs
+!ai-worker/transport.mjs
+!ai-worker/check-transport.mjs
+!ai-worker/reconcile.mjs
+!ai-worker/trial.mjs
+!ai-worker/trial.html
+!ai-worker/trial.js
+!js/ai.js
+!js/assistant.js
+!css/theme.css
+!css/style.css
+!css/assistant.css
+!assistant/index.html

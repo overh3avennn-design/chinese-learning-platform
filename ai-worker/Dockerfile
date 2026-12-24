@@ -1,7 +1,11 @@
 FROM node:24-alpine
-WORKDIR /app
-COPY src/ ./src/
-COPY gateway.mjs transport.mjs check-transport.mjs reconcile.mjs ./
+WORKDIR /app/ai-worker
+COPY ai-worker/src/ ./src/
+COPY ai-worker/gateway.mjs ai-worker/transport.mjs ai-worker/check-transport.mjs ai-worker/reconcile.mjs ./
+COPY ai-worker/trial.mjs ai-worker/trial.html ai-worker/trial.js ./
+COPY js/ai.js js/assistant.js /app/js/
+COPY css/theme.css css/style.css css/assistant.css /app/css/
+COPY assistant/index.html /app/assistant/
 USER node
 ENV YC_CONTAINER=true PORT=8080
 EXPOSE 8080

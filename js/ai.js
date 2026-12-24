@@ -23,7 +23,8 @@
 
   // Only release configuration may select the recipient. No runtime fallback or retry.
   var YANDEX_ENDPOINT = "";
-  var ENDPOINT = YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
+  var trial = window.document?.currentScript?.dataset.aiTrial === "true";
+  var ENDPOINT = trial ? "/" : YANDEX_ENDPOINT || "https://chinese-ai.overh3avennn.workers.dev/";
   if (YANDEX_ENDPOINT && !/^https:\/\/[a-z0-9.-]+\/$/.test(YANDEX_ENDPOINT))
     throw new Error("Некорректный адрес сервера ИИ");
   var TIMEOUT = 130000;     // воркер ждёт нейросеть до 90–120 с
@@ -108,7 +109,8 @@
       return fetch(ENDPOINT, {
         redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: trial ? {"Content-Type":"application/json","X-Chineasy-Trial":window.ChineasyPermissions.trialAccess()} :
+          { "Content-Type": "application/json" },
         body: JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId }),
         signal: ctrl ? ctrl.signal : undefined
       });
@@ -409,7 +411,7 @@
   }
 
   window.AI = {
-    yandex: Boolean(YANDEX_ENDPOINT),
+    yandex: trial || Boolean(YANDEX_ENDPOINT),
     ask: ask,
     reachable: reachable,
     explainWord: explainWord,

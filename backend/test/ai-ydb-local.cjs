@@ -57,7 +57,7 @@ async function main(){
       aiPriceCaps:{[trialModels.model]:{kopecks:100,until:"2099-01-01"}}};
     await store.saveConfig("ai",{...policy,...trialModels,monthly:2000,perUser:2000,maxCharge:100},1,"fixture");
     const trialReserve = (id,month)=>internalAI("/internal/ai/reserve",
-      {requestId:id,task:"chat",trial:true,serviceKey:trialCfg.aiServiceKey,rateKey:"a".repeat(64)},
+      {requestId:id,task:"chat",trial:true,serviceKey:trialCfg.aiServiceKey,rateKey:"b".repeat(64)},
       store,trialCfg,Date.UTC(2026,month,1));
     const first=randomUUID();
     await trialReserve(first,10);

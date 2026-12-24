@@ -80,7 +80,7 @@ jobs:
       - run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -shellcheck="" .github/workflows/ai-staging.yml .github/workflows/pr-checks.yml
           bash -n ai-worker/staging.sh
-          docker build --tag chineasy-test ai-worker
+          docker build -f ai-worker/Dockerfile --tag chineasy-test .
           docker run -d --name gateway -e PROBE_ONLY=true -p 127.0.0.1:8080:8080 chineasy-test
           curl --retry 6 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8080/healthz
           node ai-worker/check-transport.mjs http://127.0.0.1:8080 --local

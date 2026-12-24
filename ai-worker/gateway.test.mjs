@@ -260,3 +260,38 @@ test('intermediate zero cost is not proof of a free cancelled generation',async(
   await assert.rejects(readCompletion(new Response(frame).body,()=>{},u=>Object.assign(usage,u)),/missing_done/);
   assert.deepEqual(usage,{generationId:'gen_321'});
 });
+
+test('trial protects the paid route, expiry and assets independently of CORS',async t=>{
+  const origin='https://trial.test',code=crypto.randomUUID();
+  const env={AI_TRIAL:'pr17',YC_CONTAINER:'true',ALLOWED_ORIGINS:origin,AI_SERVICE_KEY:'s'.repeat(32),
+    BUDGET_API:'https://budget.test',QWEN_API_KEY:'fake',QWEN_BASE_URL:'https://model.test',
+    TRIAL_ACCESS:code,TRIAL_EXPIRES:new Date(Date.now()+600000).toISOString()};
+  assert.throws(()=>gateway({...env,TRIAL_ACCESS:''}));
+  assert.throws(()=>gateway({...env,TRIAL_ACCESS:env.AI_SERVICE_KEY}));
+  const local=globalThis.fetch;
+  let external=0;
+  globalThis.fetch=async()=>{external++;throw Error('Unexpected')};
+  t.after(()=>{globalThis.fetch=local});
+  async function start(config){
+    const server=gateway(config);
+    t.after(()=>{server.closeAllConnections();server.close()});
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    return 'http://127.0.0.1:'+server.address().port;
+  }
+  const base=await start(env);
+  const post=(path,headers,task='chat')=>local(base+path,{method:'POST',
+    headers:{origin,'x-forwarded-for':'192.0.2.3',...headers},body:JSON.stringify({task,stream:true})});
+  const page=await local(base+'/trial');
+  assert.match(page.headers.get('content-security-policy'),/connect-src 'self'/);
+  const html=await page.text();
+  assert(html.includes('data-assistant') && !html.includes(code));
+  assert.equal((await post('/',{})).status,403);
+  const auth={'x-chineasy-trial':code};
+  assert.equal((await post('/trial/open',{...auth,origin:'https://unknown.test'})).status,403);
+  assert.equal((await post('/trial/open',auth)).status,200);
+  assert.equal((await post('/',auth,'notebook-cards')).status,403);
+  const expired=await start({...env,TRIAL_EXPIRES:new Date(0).toISOString()});
+  assert.equal((await local(expired+'/trial')).status,410);
+  assert.equal((await local(expired+'/',{method:'POST',headers:{origin,...auth}})).status,410);
+  assert.equal(external,0);
+});

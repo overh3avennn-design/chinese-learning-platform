@@ -1,8 +1,0 @@
-**
-!Dockerfile
-!src/
-!src/*.js
-!gateway.mjs
-!transport.mjs
-!check-transport.mjs
-!reconcile.mjs
