@@ -5,7 +5,9 @@
   let access="", until=0;
   function close() {
     access="";
-    sessionStorage.removeItem("assistant:chat");
+    document.querySelector("[data-stop]")?.click();
+    try { sessionStorage.removeItem("assistant:chat"); } catch {}
+    get("chat").textContent="";
     location.replace("/trial");
   }
   window.ChineasyPermissions = {

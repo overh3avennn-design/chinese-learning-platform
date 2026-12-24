@@ -295,3 +295,44 @@ test('trial protects the paid route, expiry and assets independently of CORS',as
   assert.equal((await local(expired+'/',{method:'POST',headers:{origin,...auth}})).status,410);
   assert.equal(external,0);
 });
+
+import {resources} from './trial-resources.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+test('cleanup retries only this run, verifies ownership and never deletes unrelated images',t=>{
+  const dir=mkdtempSync(join(tmpdir(),"ai-trial-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const env={FOLDER:"folder00000000",REGISTRY:"registry00000000",GITHUB_RUN_ID:"100",GITHUB_RUN_ATTEMPT:"2",RUNNER_TEMP:dir};
+  const digest="sha256:"+"a".repeat(64), label="pr17-100-2";
+  const deleted=[], created=new Map();
+  let foreign=true;
+  const yc=(type,subject,action,...args)=>{
+    const arg=key=>args[args.indexOf(key)+1];
+    if(subject==="registry")return {folder_id:env.FOLDER,id:env.REGISTRY};
+    if(subject==="container" && action==="create"){
+      const c={id:"container0000"+created.size,folder_id:env.FOLDER,name:arg("--name"),labels:{trial:label}};
+      created.set(c.id,c);
+      return c;
+    }
+    if(action==="get"){
+      const c=created.get(arg("--id"));
+      return foreign && c.name.endsWith("-chat")?{...c,folder_id:"production"}:c;
+    }
+    if(subject==="image" && action==="list")return [
+      {id:"shared00000001",name:env.REGISTRY+"/other",digest,tags:[label]},
+      {id:"image000000001",name:env.REGISTRY+"/"+label,digest,tags:[label]}];
+    assert.equal(action,"delete");
+    deleted.push(arg("--id"));
+  };
+  resources(env,yc).create("probe");
+  resources(env,yc).pushed(digest);
+  assert.throws(()=>resources(env,yc).create("chat"),/Ownership/);
+  assert.throws(()=>resources(env,yc).cleanup(),/Incomplete/);
+  assert.deepEqual(deleted,["container00000","image000000001"]);
+  foreign=false;
+  resources(env,yc).cleanup();
+  resources(env,yc).cleanup();
+  assert.deepEqual(deleted,["container00000","image000000001","container00001"]);
+});

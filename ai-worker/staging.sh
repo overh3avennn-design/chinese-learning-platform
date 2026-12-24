@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Existing non-production folder, service identities, registry and containers only.
+# Existing isolated prerequisites. Test containers and the image belong only to this run.
 set -euo pipefail
 valid_id() { [[ "$1" =~ ^[a-z0-9]{12,32}$ ]]; }
 endpoint() {
@@ -24,25 +24,28 @@ if [[ "$OPERATION" == rollback ]]; then
   exit
 fi
 [[ "$OPERATION" == probe || "$OPERATION" == deploy ]]
-for id in "$PROBE" "$RUNTIME" "$REGISTRY"; do valid_id "$id"; done
-probe_url=$(endpoint "$PROBE" chineasy-ai-probe)
+for id in "$RUNTIME" "$REGISTRY"; do valid_id "$id"; done
+run="pr17-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+resources() { node ai-worker/trial-resources.mjs "$@"; }
+trap 'resources cleanup' EXIT
+trap 'exit 1' INT TERM
 if [[ "$OPERATION" == deploy ]]; then
-  for id in "$TARGET" "$LOCKBOX" "$VERSION"; do valid_id "$id"; done
-  [[ "$TARGET" != "$PROBE" ]]
+  for id in "$LOCKBOX" "$VERSION"; do valid_id "$id"; done
   [[ "$BUDGET_API" =~ ^https://functions.yandexcloud.net/([a-z0-9]+)$ ]]
   function_id=${BASH_REMATCH[1]}
   [[ "$function_id" != d4e5l7ms6jgosooeo1be ]]
   yc serverless function get --id "$function_id" --format json |
     jq -e --arg folder "$FOLDER" '.folder_id==$folder and .name=="chineasy-api-staging"' >/dev/null
-  target_url=$(endpoint "$TARGET" chineasy-ai-staging)
-  ORIGIN=$target_url
 fi
+PROBE=$(resources create probe)
+probe_url=$(endpoint "$PROBE" "$run-probe")
 yc container registry configure-docker >/dev/null
-image="cr.yandex/$REGISTRY/chineasy-ai:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-docker build -f ai-worker/Dockerfile --platform linux/amd64 --tag "$image" .
+image="cr.yandex/$REGISTRY/$run:$run"
+docker build --provenance=false -f ai-worker/Dockerfile --platform linux/amd64 --tag "$image" .
 docker push "$image"
 digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
-[[ "$digest" == "cr.yandex/$REGISTRY/chineasy-ai@sha256:"* ]]
+[[ "$digest" == "cr.yandex/$REGISTRY/$run@sha256:"* ]]
+resources pushed "${digest##*@}"
 deploy() {
   yc serverless container revision deploy --container-id "$1" --environment "$2" \
     --service-account-id "$RUNTIME" --image "$digest" --memory 512MB --cores 1 \
@@ -50,20 +53,22 @@ deploy() {
     "${@:3}" >/dev/null
 }
 deploy "$PROBE" PROBE_ONLY=true
-node ai-worker/check-transport.mjs "$probe_url"
+YC_PROBE_TOKEN=$(yc iam create-token) node ai-worker/check-transport.mjs "$probe_url" --private
 if [[ "$OPERATION" == probe ]]; then exit; fi
-previous=$(yc serverless container revision list --container-id "$TARGET" --format json |
-  jq -r '[.[] | select(.status=="ACTIVE")][0].id // empty')
-printf 'Previous staging revision %s\n' "${previous:-none}"
+TARGET=$(resources create chat)
+target_url=$(endpoint "$TARGET" "$run-chat")
+ORIGIN=$target_url
 expiry=$(date -u -d '+30 minutes' +%FT%TZ)
 deploy "$TARGET" "AI_TRIAL=pr17,TRIAL_EXPIRES=$expiry,ALLOWED_ORIGINS=$ORIGIN,BUDGET_API=$BUDGET_API,QWEN_BASE_URL=https://polza.ai/api/v1,QWEN_REASONING=none,QWEN_VISION_REASONING=none" \
   --secret "id=$LOCKBOX,version-id=$VERSION,key=TRIAL_ACCESS,environment-variable=TRIAL_ACCESS" \
   --secret "id=$LOCKBOX,version-id=$VERSION,key=QWEN_API_KEY,environment-variable=QWEN_API_KEY" \
   --secret "id=$LOCKBOX,version-id=$VERSION,key=AI_SERVICE_KEY,environment-variable=AI_SERVICE_KEY"
-if ! curl -fsS --max-time 25 "$target_url/readyz" ||
-   ! curl -fsS --max-time 15 -X OPTIONS -H "Origin: $ORIGIN" -D - "$target_url/" |
-     tr -d '\r' | grep -Fxi "access-control-allow-origin: $ORIGIN"; then
-  if [[ -n "$previous" ]]; then rollback "$previous"; fi
-  exit 1
-fi
+# Confirm the paid endpoint rejects anonymous POSTs before allowing external access.
+YC_PROBE_TOKEN=$(yc iam create-token) node ai-worker/check-trial.mjs "$target_url"
+resources publish
+curl -fsS --max-time 25 "$target_url/trial" -o /dev/null
+curl -fsS --max-time 15 -X OPTIONS -H "Origin: $ORIGIN" -D - "$target_url/" |
+  tr -d '\r' | grep -Fxi "access-control-allow-origin: $ORIGIN"
 echo "Trial URL $target_url/trial until $expiry. Website unchanged."
+echo "Trial URL $target_url/trial until $expiry" >> "$GITHUB_STEP_SUMMARY"
+sleep "$(( $(date -u -d "$expiry" +%s) - $(date -u +%s) + 165 ))"

@@ -4,7 +4,7 @@ on:
     inputs:
       operation:
         type: choice
-        description: Existing isolated staging containers only
+        description: Temporary test in the isolated staging folder
         required: true
         options: [probe, deploy, rollback]
       revision:
@@ -22,7 +22,7 @@ jobs:
   staging:
     runs-on: ubuntu-latest
     environment: chineasy-ai-staging
-    timeout-minutes: 18
+    timeout-minutes: 55
     env:
       OPERATION: ${{ inputs.operation }}
       ROLLBACK_REVISION: ${{ inputs.revision }}
@@ -30,7 +30,6 @@ jobs:
       REGISTRY: ${{ vars.AI_STAGE_REGISTRY }}
       RUNTIME: ${{ vars.AI_STAGE_RUNTIME }}
       TARGET: ${{ vars.AI_STAGE_CONTAINER }}
-      PROBE: ${{ vars.AI_STAGE_PROBE }}
       BUDGET_API: ${{ vars.AI_STAGE_BUDGET_API }}
       LOCKBOX: ${{ vars.AI_STAGE_LOCKBOX }}
       VERSION: ${{ vars.AI_STAGE_LOCKBOX_VERSION }}
@@ -61,5 +60,8 @@ jobs:
           yc config set folder-id "$FOLDER"
       - name: Test the actual HTTPS transport before promoting the image
         run: bash ai-worker/staging.sh
+      - name: Retry cleanup of this run only
+        if: always() && inputs.operation != 'rollback'
+        run: node ai-worker/trial-resources.mjs cleanup
       - if: always()
         run: rm -f "$RUNNER_TEMP/ai-stage.json"

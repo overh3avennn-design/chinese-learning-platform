@@ -20,7 +20,7 @@ export function trialAccess(config) {
     .replace(/<a [^>]+>словарём<\/a>/,"словарём")
     .replace("Войдите в аккаунт, чтобы сохранять историю чатов.","История доступна только в этой вкладке до завершения теста.");
   const files = new Map([
-    ["/trial",["text/html",read("./trial.html").replace("<!-- assistant -->",()=>layout)]],
+    ["/trial",["text/html",read("./trial.html.in").replace("<!-- assistant -->",()=>layout)]],
     ["/trial.js",["text/javascript",read("./trial.js")]],
     ["/ai.js",["text/javascript",read("../js/ai.js")]],
     ["/assistant.js",["text/javascript",read("../js/assistant.js")]],

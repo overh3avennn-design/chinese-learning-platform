@@ -6,7 +6,7 @@
 !ai-worker/check-transport.mjs
 !ai-worker/reconcile.mjs
 !ai-worker/trial.mjs
-!ai-worker/trial.html
+!ai-worker/trial.html.in
 !ai-worker/trial.js
 !js/ai.js
 !js/assistant.js
