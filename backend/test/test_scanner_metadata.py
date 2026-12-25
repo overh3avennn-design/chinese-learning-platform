@@ -20,6 +20,15 @@ class ScannerMetadataTest(unittest.TestCase):
         self.assertEqual(evidence.pop("md5"), hashlib.md5(content, usedforsecurity=False).hexdigest())
         return evidence
 
+    def test_mp3_requires_complete_frames(self):
+        header = b"ID3\x03" + bytes(6)
+        frame = b"\xff\xfb\x90\x00" + bytes(413)
+        valid = header + frame * 3
+        self.assertEqual(self.examine(valid, "mp3"), {})
+        for invalid in (header, valid[:-1], valid + b"junk", header + b"PK" + frame * 3):
+            with self.assertRaises(ValueError):
+                self.examine(invalid, "mp3")
+
     def test_verified_docx_metadata_and_short_excerpt(self):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:

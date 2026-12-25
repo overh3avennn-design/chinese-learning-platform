@@ -103,3 +103,15 @@ python3 scripts/library_catalog.py --category grammar --query сравнения
 - Клиент — `js/main.js`, `library/culture/index.html`, `library/grammar/index.html`, `library/journals/index.html`, `library/practice/speaking.html`. В `library/textbooks/` обновлены `index.html`, `hanyu-jiaocheng.html`, `koshkin-elementary-grammar.html`, `materials.html`, `practical-course.html`, `presentations.html`, `rukodelnikova.html`, `spoken-chinese.html`.
 - Локально под существующим исключением Git — `library/.object-storage-migration/hsk-december/resume.py` теперь сверяет каталог перед генерацией, отдельно сохранён `private-bindings.json`. Для новой рабочей копии используется версионируемый `scripts/resume.py`.
 - Изначальные пользовательские изменения в `flashcards/decks/index.js`, `flashcards/decks/clean-food-text-2.js` и `js/account.js` сохранены.
+
+## Сортировка HSK
+
+Для размещений HSK поле `kind` задаёт группу. Порядок задаёт `HSK_KINDS` в
+`scripts/library_catalog.py`. При добавлении через админку без явной группы
+генератор определяет её по заголовку и разделу. В группе сначала учитывается
+ручное поле `order`, при равенстве — название серии и числовой порядок томов
+и уроков. Новым записям админка присваивает одинаковое значение 999999.
+Ключи к учебникам относятся к прочим ресурсам. Для сборника аудио сохраняйте
+одну запись с MP3 в порядке уроков в массиве `files`. Поле `label` вложения
+задаёт подпись трека. Сканер принимает MPEG-1 Layer III с тегами ID3v2.3
+поддерживаемого набора. Общие проверки файлов и прав остаются обязательными.

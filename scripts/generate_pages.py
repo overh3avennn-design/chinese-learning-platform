@@ -129,7 +129,7 @@ COLLECTIONS = {
     },
 }
 
-ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "anchor"}
+ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "anchor", "hskKey", "tracks"}
 SECTION_KEYS = {"items", "data", "pdf"}
 STANDARD_KEYS = {"id", "dir", "title", "label", "desc"}
 LEVEL_STANDARD_KEYS = {"subtitle", "next", "sections"}
@@ -451,6 +451,11 @@ def render_items(items, depth, start=1):
 
 def render_material(item, depth, num):
     """Строка файла: номер, название и описание, метка, «открыть» и «скачать»."""
+    if item.get("tracks"):
+        tracks = render_materials(item["tracks"], depth)
+        return (f'<li class="row mat" id="{attr(item["anchor"])}"><span class="row__num">{num:02d}</span>'
+                f'<details class="row__body"><summary>{esc(item["label"])} · {len(item["tracks"])} MP3</summary>'
+                f'<ul class="rows">{tracks}</ul></details></li>')
     path = item["file"]
     label = esc(item["label"])
     new_tab = ' target="_blank" rel="noopener"'
@@ -507,6 +512,10 @@ def content_blocks(items, depth, note_html="", placeholder=None):
     среди своих материалов.
     """
     files, links = split_items(items)
+    if files and links and "hskKey" in items[0] and files + links != items:
+        rows = hsk_rows(items, depth)
+        return (f'<section class="section"><h2 class="section-label">содержание раздела</h2>'
+                f'<ul class="list rows">{rows}</ul>{note_html}</section>')
     blocks = []
     if files:
         blocks.append(f'''
@@ -603,7 +612,17 @@ def section_entries(content, level_slug, level, std, section, resources=()):
         note = VOCAB_NOTE
     items += list(data.get("items", []))
     items += resources_for(resources, level_slug, section["id"], std["id"])
-    return [item for item in items if has_link(item)], note
+    visible = []
+    for item in items:
+        if has_link(item):
+            key = item.get("hskKey") or catalog.hsk_key(item["label"], section["id"])
+            visible.append(dict(item, hskKey=key))
+    return sorted(visible, key=lambda item: item["hskKey"]), note
+
+
+def hsk_rows(items, depth):
+    return "".join((render_material if "file" in item else render_item)(item, depth, i)
+                   for i, item in enumerate(items, 1))
 
 
 def level_section_block(section, href, items, note_text, depth):
@@ -612,8 +631,7 @@ def level_section_block(section, href, items, note_text, depth):
     Заголовок ведёт на отдельную страницу раздела, но ходить туда незачем:
     всё, что там есть, лежит тут же под заголовком.
     """
-    files, links = split_items(items)
-    rows = render_materials(files, depth) + render_items(links, depth, start=len(files) + 1)
+    rows = hsk_rows(items, depth)
     extra = f'''
         <p class="lib-group__note">{note_text}</p>''' if note_text else ""
     return f'''
@@ -697,13 +715,22 @@ def hsk_index(content, level_slug, level, resources=()):
     for std, block in pairs:
         blocks = ""
         empty = []
+        ordered = []
         for section in content["hsk_sections"]:
             href = f'{attr(std["dir"])}/{attr(section["file"])}'
             items, vocab_note = section_entries(content, level_slug, level, std, section, resources)
             if items:
-                blocks += level_section_block(section, href, items, vocab_note, depth)
+                for item in items:
+                    ordered.append((item, section, href, vocab_note))
             else:
                 empty.append(f'<a href="{href}">{esc(lower_first(section["title"]))}</a>')
+        clusters = []
+        for item, section, href, note_text in sorted(ordered, key=lambda row: row[0]["hskKey"]):
+            if not clusters or clusters[-1][1] != href:
+                clusters.append((section, href, [], note_text))
+            clusters[-1][2].append(item)
+        for section, href, entries, note_text in clusters:
+            blocks += level_section_block(section, href, entries, note_text, depth)
         if empty:
             # Ссылки на пустые разделы остаются: у каждого своя страница, и
             # с обзора уровня на неё должно быть чем перейти (см. --check).

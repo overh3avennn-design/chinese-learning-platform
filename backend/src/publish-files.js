@@ -1,7 +1,7 @@
 "use strict";
 const aws4 = require("aws4");
 const {HttpError} = require("./errors");
-const types = {pdf:"application/pdf",mp4:"video/mp4",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",
+const types = {pdf:"application/pdf",mp4:"video/mp4",mp3:"audio/mpeg",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",
   docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation"};
 async function publishFiles(manifest,credentials,transport = fetch) {

@@ -805,11 +805,13 @@
       "placements": [
         {
           "section": "hsk-1/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         },
         {
           "section": "hsk-2/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -853,7 +855,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/vocabulary",
-          "order": 1
+          "order": 1,
+          "kind": "words"
         }
       ],
       "badge": "53 стр. · PDF"
@@ -897,7 +900,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "11 стр. · PDF"
@@ -941,7 +945,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "6 стр. · PDF"
@@ -985,7 +990,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "150 стр. · PDF"
@@ -1029,7 +1035,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "21 стр. · PDF"
@@ -1073,7 +1080,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "139 стр. · PDF"
@@ -1117,7 +1125,8 @@
       "placements": [
         {
           "section": "hsk-1/2.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "exercises"
         }
       ],
       "badge": "33 стр. · PDF"
@@ -1161,7 +1170,8 @@
       "placements": [
         {
           "section": "hsk-1/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "46 стр. · PDF"
@@ -1205,7 +1215,8 @@
       "placements": [
         {
           "section": "hsk-1/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -1249,7 +1260,8 @@
       "placements": [
         {
           "section": "hsk-1/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -1293,7 +1305,8 @@
       "placements": [
         {
           "section": "hsk-1/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "13 стр. · PDF"
@@ -1337,7 +1350,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "20 стр. · PDF"
@@ -1381,7 +1395,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "10 стр. · PDF"
@@ -1425,7 +1440,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "148 стр. · PDF"
@@ -1469,7 +1485,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "27 стр. · PDF"
@@ -1513,7 +1530,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "169 стр. · PDF"
@@ -1557,7 +1575,8 @@
       "placements": [
         {
           "section": "hsk-2/2.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "exercises"
         }
       ],
       "badge": "35 стр. · PDF"
@@ -1601,7 +1620,8 @@
       "placements": [
         {
           "section": "hsk-2/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "40 стр. · PDF"
@@ -1645,7 +1665,8 @@
       "placements": [
         {
           "section": "hsk-2/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -1689,7 +1710,8 @@
       "placements": [
         {
           "section": "hsk-2/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -1733,7 +1755,8 @@
       "placements": [
         {
           "section": "hsk-2/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "21 стр. · PDF"
@@ -1777,7 +1800,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "84 стр. · PDF"
@@ -1821,7 +1845,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/materials",
-          "order": 4
+          "order": 4,
+          "kind": "teacher"
         }
       ],
       "badge": "139 стр. · PDF"
@@ -1865,7 +1890,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "31 стр. · PDF"
@@ -1909,7 +1935,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "209 стр. · PDF"
@@ -1953,7 +1980,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "65 стр. · PDF"
@@ -1997,7 +2025,8 @@
       "placements": [
         {
           "section": "hsk-3/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "167 стр. · PDF"
@@ -2041,7 +2070,8 @@
       "placements": [
         {
           "section": "hsk-3/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "59 стр. · PDF"
@@ -2085,7 +2115,8 @@
       "placements": [
         {
           "section": "hsk-3/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -2129,7 +2160,8 @@
       "placements": [
         {
           "section": "hsk-3/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -2173,7 +2205,8 @@
       "placements": [
         {
           "section": "hsk-3/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "39 стр. · PDF"
@@ -2217,7 +2250,8 @@
       "placements": [
         {
           "section": "hsk-3/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -2261,7 +2295,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "11 стр. · PDF"
@@ -2305,7 +2340,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "153 стр. · PDF"
@@ -2349,7 +2385,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "40 стр. · PDF"
@@ -2393,7 +2430,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "112 стр. · PDF"
@@ -2437,7 +2475,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 8
+          "order": 8,
+          "kind": "teacher"
         }
       ],
       "badge": "142 стр. · PDF"
@@ -2481,7 +2520,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 5
+          "order": 5,
+          "kind": "other"
         }
       ],
       "badge": "11 стр. · PDF"
@@ -2525,7 +2565,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 4
+          "order": 4,
+          "kind": "textbook"
         }
       ],
       "badge": "167 стр. · PDF"
@@ -2569,7 +2610,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 7
+          "order": 7,
+          "kind": "answers"
         }
       ],
       "badge": "47 стр. · PDF"
@@ -2613,7 +2655,8 @@
       "placements": [
         {
           "section": "hsk-4/2.0/materials",
-          "order": 6
+          "order": 6,
+          "kind": "workbook"
         }
       ],
       "badge": "124 стр. · PDF"
@@ -2657,7 +2700,8 @@
       "placements": [
         {
           "section": "hsk-4/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "55 стр. · PDF"
@@ -2701,7 +2745,8 @@
       "placements": [
         {
           "section": "hsk-4/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "3 стр. · PDF"
@@ -2745,7 +2790,8 @@
       "placements": [
         {
           "section": "hsk-4/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -2789,7 +2835,8 @@
       "placements": [
         {
           "section": "hsk-4/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "74 стр. · PDF"
@@ -2833,7 +2880,8 @@
       "placements": [
         {
           "section": "hsk-4/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -2877,7 +2925,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "170 стр. · PDF"
@@ -2921,7 +2970,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "19 стр. · PDF"
@@ -2965,7 +3015,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "198 стр. · PDF"
@@ -3009,7 +3060,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "73 стр. · PDF"
@@ -3053,7 +3105,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "142 стр. · PDF"
@@ -3097,7 +3150,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 5
+          "order": 5,
+          "kind": "other"
         }
       ],
       "badge": "19 стр. · PDF"
@@ -3141,7 +3195,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 4
+          "order": 4,
+          "kind": "textbook"
         }
       ],
       "badge": "188 стр. · PDF"
@@ -3185,7 +3240,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 7
+          "order": 7,
+          "kind": "answers"
         }
       ],
       "badge": "81 стр. · PDF"
@@ -3229,7 +3285,8 @@
       "placements": [
         {
           "section": "hsk-5/2.0/materials",
-          "order": 6
+          "order": 6,
+          "kind": "workbook"
         }
       ],
       "badge": "158 стр. · PDF"
@@ -3273,7 +3330,8 @@
       "placements": [
         {
           "section": "hsk-5/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "38 стр. · PDF"
@@ -3317,7 +3375,8 @@
       "placements": [
         {
           "section": "hsk-5/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "3 стр. · PDF"
@@ -3361,7 +3420,8 @@
       "placements": [
         {
           "section": "hsk-5/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -3405,7 +3465,8 @@
       "placements": [
         {
           "section": "hsk-5/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "138 стр. · PDF"
@@ -3449,7 +3510,8 @@
       "placements": [
         {
           "section": "hsk-5/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -3493,7 +3555,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "325 стр. · PDF"
@@ -3537,7 +3600,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "32 стр. · PDF"
@@ -3581,7 +3645,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "textbook"
         }
       ],
       "badge": "246 стр. · PDF"
@@ -3625,7 +3690,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 3
+          "order": 3,
+          "kind": "answers"
         }
       ],
       "badge": "89 стр. · PDF"
@@ -3669,7 +3735,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 2
+          "order": 2,
+          "kind": "workbook"
         }
       ],
       "badge": "181 стр. · PDF"
@@ -3713,7 +3780,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 5
+          "order": 5,
+          "kind": "other"
         }
       ],
       "badge": "40 стр. · PDF"
@@ -3757,7 +3825,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 4
+          "order": 4,
+          "kind": "textbook"
         }
       ],
       "badge": "256 стр. · PDF"
@@ -3801,7 +3870,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 7
+          "order": 7,
+          "kind": "answers"
         }
       ],
       "badge": "101 стр. · PDF"
@@ -3845,7 +3915,8 @@
       "placements": [
         {
           "section": "hsk-6/2.0/materials",
-          "order": 6
+          "order": 6,
+          "kind": "workbook"
         }
       ],
       "badge": "198 стр. · PDF"
@@ -3889,7 +3960,8 @@
       "placements": [
         {
           "section": "hsk-6/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "25 стр. · PDF"
@@ -3933,7 +4005,8 @@
       "placements": [
         {
           "section": "hsk-6/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "3 стр. · PDF"
@@ -3977,7 +4050,8 @@
       "placements": [
         {
           "section": "hsk-6/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -4021,7 +4095,8 @@
       "placements": [
         {
           "section": "hsk-6/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "201 стр. · PDF"
@@ -4065,7 +4140,8 @@
       "placements": [
         {
           "section": "hsk-6/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "1 стр. · PDF"
@@ -4109,7 +4185,8 @@
       "placements": [
         {
           "section": "hsk-7-9/3.0/grammar",
-          "order": 0
+          "order": 0,
+          "kind": "grammar"
         }
       ],
       "badge": "85 стр. · PDF"
@@ -4153,7 +4230,8 @@
       "placements": [
         {
           "section": "hsk-7-9/3.0/characters",
-          "order": 0
+          "order": 0,
+          "kind": "recognition"
         }
       ],
       "badge": "6 стр. · PDF"
@@ -4197,7 +4275,8 @@
       "placements": [
         {
           "section": "hsk-7-9/3.0/materials",
-          "order": 0
+          "order": 0,
+          "kind": "requirements"
         }
       ],
       "badge": "2 стр. · PDF"
@@ -4241,7 +4320,8 @@
       "placements": [
         {
           "section": "hsk-7-9/3.0/vocabulary",
-          "order": 0
+          "order": 0,
+          "kind": "words"
         }
       ],
       "badge": "409 стр. · PDF"
@@ -4285,7 +4365,8 @@
       "placements": [
         {
           "section": "hsk-7-9/3.0/characters",
-          "order": 1
+          "order": 1,
+          "kind": "exercises"
         }
       ],
       "badge": "3 стр. · PDF"
@@ -4335,31 +4416,38 @@
       "placements": [
         {
           "section": "hsk-1/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-2/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-3/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-4/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-5/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-6/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         },
         {
           "section": "hsk-7-9/3.0/materials",
-          "order": 1
+          "order": 1,
+          "kind": "other"
         }
       ],
       "badge": "9 стр. · PDF"

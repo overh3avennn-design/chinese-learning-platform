@@ -79,7 +79,7 @@ def check_attachments(files,old,access):
         sha = f["checksum"]["value"]
         if not f.get("managed") or f["checksum"]["algorithm"]!="sha256" or not re.fullmatch(r"[a-f0-9]{64}",sha):
             raise ValueError("Вложение не прошло облачную проверку")
-        if f["format"] not in {"pdf","mp4","docx","pptx","jpg","jpeg","png"}:
+        if f["format"] not in {"pdf","mp3","mp4","docx","pptx","jpg","jpeg","png"}:
             raise ValueError("Формат закрыт")
         if access=="public" and f.get("storage")!={"bucket":"chineasy-public","key":"catalog/"+sha+"."+f["format"]}:
             raise ValueError("Неизвестный публичный объект")

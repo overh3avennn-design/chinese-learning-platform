@@ -4,7 +4,7 @@ import re
 from pathlib import PurePosixPath
 from urllib.parse import quote
 
-from library_catalog import CSCA, ROOT, public_url, published
+from library_catalog import CSCA, ROOT, audio_set, public_url, published
 
 
 def readings():
@@ -69,6 +69,12 @@ def search_index(records):
             else:
                 target["url"] = public_url(file) or "../" + quote(file["path"])
             targets.append(target)
+        if audio_set(material):
+            for placement in material["placements"]:
+                if placement["section"].startswith("hsk-"):
+                    level = placement["section"].split("/")[0]
+                    targets = [dict(format="mp3", url=f'{level}/index.html#material-{material["id"]}')]
+                    break
         text = " ".join(filter(None, [row["title"], row["description"], row["author"], *terms]))
         row["terms"] = " ".join(dict.fromkeys([*terms, *pinyin(text, vocab)]))
         row["targets"] = targets

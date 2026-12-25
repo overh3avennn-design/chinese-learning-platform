@@ -13,6 +13,34 @@ import resume
 
 
 class CatalogTests(unittest.TestCase):
+    def test_hsk_order(self):
+        titles = ["Учебник", "Рабочая тетрадь", "Ответы к рабочей тетради", "Список слов",
+                  "Словарь для узнавания иероглифов", "Грамматика", "Дополнительные упражнения",
+                  "Пробные экзамены и ответы", "Аудио", "Требования к уровню", "Пособие для преподавателя"]
+        for std in ("2.0", "3.0"):
+            section = f"hsk-1/{std}/materials"
+            rows = [dict(title=t, status="published", placements=[dict(section=section, order=i)])
+                    for i, t in enumerate(reversed(titles))]
+            self.assertEqual([r["title"] for p, r in catalog.placements(rows)[section]], titles)
+        key = catalog.hsk_key
+        self.assertLess(key("Учебник 2", "materials"), key("Учебник 10", "materials"))
+        self.assertLess(key("Учебник 10", "materials", 1), key("Учебник 2", "materials", 2))
+
+    def test_audio_set(self):
+        place = dict(section="hsk-1/3.0/materials", order=1)
+        record = dict(id="set", title="Аудио", description="", placements=[place],
+                      files=[dict(id=str(n), format="mp3", path=f"library/{n}.mp3") for n in (2, 1)],
+                      levels=["hsk-1"], standards=["3.0"], category="hsk", subcategory="materials",
+                      tags=[], author=None, access="private", status="published")
+        rows = catalog.items([(place, record)])
+        self.assertEqual(len(rows), 1)
+        with patch.object(pages, "private_materials", return_value={"library/1.mp3":"set/1","library/2.mp3":"set/2"}):
+            html = pages.render_materials(rows, 2)
+        self.assertNotIn(".mp3", html)
+        self.assertLess(html.index("set/2"), html.index("set/1"))
+        self.assertEqual(pages.search_index([record])[0]["targets"],
+                         [dict(format="mp3", url="hsk-1/index.html#material-set")])
+
     def test_search_only_exposes_published_metadata_and_private_reference(self):
         material = dict(id="fixture", title="如果……就", category="grammar", subcategory="grammar",
                         description="", author=None, tags=["условие"], levels=["hsk-3"], standards=["3.0"],
