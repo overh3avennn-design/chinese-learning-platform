@@ -14634,6 +14634,184 @@
       "updated": "2026-12-26",
       "access": "public",
       "status": "published"
+    },
+    {
+      "id": "new-hsk-course-1-textbook-fltrp",
+      "title": "New HSK Course 1 · Учебник",
+      "originalTitle": "新HSK教程1",
+      "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
+      "language": "zh, en",
+      "author": "郭凤岚 (главный редактор)",
+      "source": "外语教学与研究出版社 (FLTRP)",
+      "tags": [
+        "HSK 3.0",
+        "New HSK Course 1",
+        "新HSK教程1",
+        "Учебник",
+        "HSK 1"
+      ],
+      "category": "hsk",
+      "subcategory": "materials",
+      "levels": [
+        "hsk-1"
+      ],
+      "standards": [
+        "3.0"
+      ],
+      "files": [],
+      "placements": [
+        {
+          "section": "hsk-1/3.0/materials",
+          "order": 999999,
+          "kind": "textbook"
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published",
+      "url": "https://www.fltrp.com/c/2026-07-23/542641.shtml",
+      "badge": "Сайт издательства"
+    },
+    {
+      "id": "new-hsk-course-2-textbook-fltrp",
+      "title": "New HSK Course 2 · Учебник",
+      "originalTitle": "新HSK教程2",
+      "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
+      "language": "zh, en",
+      "author": "郭凤岚 (главный редактор)",
+      "source": "外语教学与研究出版社 (FLTRP)",
+      "tags": [
+        "HSK 3.0",
+        "New HSK Course 2",
+        "新HSK教程2",
+        "Учебник",
+        "HSK 2"
+      ],
+      "category": "hsk",
+      "subcategory": "materials",
+      "levels": [
+        "hsk-2"
+      ],
+      "standards": [
+        "3.0"
+      ],
+      "files": [],
+      "placements": [
+        {
+          "section": "hsk-2/3.0/materials",
+          "order": 999999,
+          "kind": "textbook"
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published",
+      "url": "https://www.fltrp.com/c/2026-07-23/542640.shtml",
+      "badge": "Сайт издательства"
+    },
+    {
+      "id": "new-hsk-course-3-textbook-fltrp",
+      "title": "New HSK Course 3 · Учебник",
+      "originalTitle": "新HSK教程3",
+      "description": "Уроки 1–18. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
+      "language": "zh, en",
+      "author": "郭凤岚 (главный редактор)",
+      "source": "外语教学与研究出版社 (FLTRP)",
+      "tags": [
+        "HSK 3.0",
+        "New HSK Course 3",
+        "新HSK教程3",
+        "Учебник",
+        "HSK 3"
+      ],
+      "category": "hsk",
+      "subcategory": "materials",
+      "levels": [
+        "hsk-3"
+      ],
+      "standards": [
+        "3.0"
+      ],
+      "files": [],
+      "placements": [
+        {
+          "section": "hsk-3/3.0/materials",
+          "order": 999999,
+          "kind": "textbook"
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published",
+      "url": "https://www.fltrp.com/c/2026-07-23/542639.shtml",
+      "badge": "Сайт издательства"
+    },
+    {
+      "id": "new-hsk-course-series-fltrp",
+      "title": "New HSK Course · Учебники и рабочие тетради",
+      "description": "Каталог издательства FLTRP. В серии представлены учебники и рабочие тетради HSK 1–3, а также обе части HSK 4 (4A и 4B).",
+      "source": "外语教学与研究出版社 (FLTRP)",
+      "author": null,
+      "language": "en",
+      "levels": [
+        "hsk-1",
+        "hsk-2",
+        "hsk-3",
+        "hsk-4"
+      ],
+      "standards": [
+        "3.0"
+      ],
+      "category": "hsk",
+      "subcategory": "materials",
+      "files": [],
+      "access": "public",
+      "status": "published",
+      "cover": null,
+      "tags": [
+        "HSK 3.0",
+        "新HSK教程",
+        "FLTRP",
+        "4A",
+        "4B",
+        "рабочая тетрадь"
+      ],
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "badge": "Каталог FLTRP",
+      "url": "https://www.fltrp.com/en/hsk/",
+      "placements": [
+        {
+          "section": "hsk-1/3.0/materials",
+          "order": 999999,
+          "kind": "workbook",
+          "title": "New HSK Course 1 · Рабочая тетрадь · каталог серии"
+        },
+        {
+          "section": "hsk-2/3.0/materials",
+          "order": 999999,
+          "kind": "workbook",
+          "title": "New HSK Course 2 · Рабочая тетрадь · каталог серии"
+        },
+        {
+          "section": "hsk-3/3.0/materials",
+          "order": 999999,
+          "kind": "workbook",
+          "title": "New HSK Course 3 · Рабочая тетрадь · каталог серии"
+        },
+        {
+          "section": "hsk-4/3.0/materials",
+          "order": 999999,
+          "kind": "textbook",
+          "title": "New HSK Course 4A и 4B · Учебники · каталог серии"
+        }
+      ]
     }
   ],
   "textbookPages": {
