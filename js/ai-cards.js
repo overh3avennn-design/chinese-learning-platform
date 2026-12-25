@@ -80,22 +80,34 @@
     var h0 = image.naturalHeight || image.height;
     if (!w0 || !h0) return [];
     var width = Math.min(STRIP_WIDTH, w0);
-    var stripH = Math.floor(MAX_PIXELS / width);
-    var fullH = Math.round(h0 * width / w0);
-    var step = Math.max(1, Math.floor(stripH * (1 - OVERLAP)));
-    var count = fullH <= stripH ? 1 : Math.ceil((fullH - stripH) / step) + 1;
-    // Очень длинное фото (скриншот) — уже, чтобы полос было не больше MAX_STRIPS.
-    if (count > MAX_STRIPS) {
-      var k = (stripH + (MAX_STRIPS - 1) * step) / fullH;
-      width = Math.max(320, Math.floor(width * k));
-      stripH = Math.floor(MAX_PIXELS / width);
-      fullH = Math.round(h0 * width / w0);
-      step = Math.max(1, Math.floor(stripH * (1 - OVERLAP)));
-      count = fullH <= stripH ? 1 : Math.min(MAX_STRIPS, Math.ceil((fullH - stripH) / step) + 1);
+    // Если для последней узкой кромки нужен целый запрос, попробуем
+    // уменьшить ширину не более чем на 4%. Длинные снимки покрываем без разрывов.
+    function layout(w) {
+      var height = Math.max(1, Math.round(h0 * w / w0));
+      var limit = Math.floor(MAX_PIXELS / w);
+      var stride = Math.max(1, Math.floor(limit * (1 - OVERLAP)));
+      return { height:height, count:1 + Math.ceil(Math.max(0, height - limit) / stride) };
     }
+    var initial = layout(width).count;
+    if (initial > 1) {
+      var minWidth = initial > MAX_STRIPS ? 1 : Math.ceil(width * 0.96);
+      var target = Math.min(MAX_STRIPS, initial - 1);
+      if (layout(minWidth).count <= target) {
+        var high = width;
+        while (minWidth < high) {
+          var mid = Math.ceil((minWidth + high) / 2);
+          if (layout(mid).count <= target) minWidth = mid;
+          else high = mid - 1;
+        }
+        width = minWidth;
+      }
+    }
+    var plan = layout(width), fullH = plan.height, count = Math.min(plan.count, MAX_STRIPS);
+    var stripH = Math.min(fullH, Math.floor(MAX_PIXELS / width));
+    var step = count > 1 ? (fullH - stripH) / (count - 1) : 0;
     var out = [];
     for (var i = 0; i < count; i++) {
-      var top = i === count - 1 ? Math.max(0, fullH - stripH) : i * step;
+      var top = Math.round(i * step);
       var h = Math.min(stripH, fullH - top);
       var canvas = document.createElement("canvas");
       canvas.width = width;
@@ -119,39 +131,24 @@
   }
 
   function key(w) {
-    return w.hanzi ? "h:" + w.hanzi : "p:" + bare(w.pinyin);
+    // 行 háng / xíng и разные значения не должны вытеснять друг друга.
+    return JSON.stringify(FIELDS.map(function (f) {
+      return (w[f] || "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+    }));
   }
 
   function filled(w) {
     return FIELDS.filter(function (f) { return w[f]; }).length;
   }
 
-  // Похожесть строк 0…1 по расстоянию Левенштейна.
-  function similar(a, b) {
-    if (a === b) return 1;
-    if (!a || !b) return 0;
-    var prev = [], cur, i, j;
-    for (j = 0; j <= b.length; j++) prev[j] = j;
-    for (i = 1; i <= a.length; i++) {
-      cur = [i];
-      for (j = 1; j <= b.length; j++) {
-        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
-      }
-      prev = cur;
-    }
-    return 1 - prev[b.length] / Math.max(a.length, b.length);
-  }
-
-  // Одна и та же строка, прочитанная в двух соседних полосах по-разному
-  // (巷子 «переулок» и 样子 «персона»): иероглифов столько же, хоть один
-  // совпал на своём месте, и похожи пиньинь или перевод.
+  // В перекрытии допустимо дополнить обрезанную строку только при совпадении
+  // непустых полей. Похожее написание само по себе не доказывает повтор.
   function sameLine(a, b) {
-    if (key(a) === key(b)) return true;
-    var ha = Array.from(a.hanzi), hb = Array.from(b.hanzi);
-    if (!ha.length || ha.length !== hb.length) return false;
-    var common = ha.some(function (c, i) { return c === hb[i]; });
-    return common && (similar(bare(a.pinyin), bare(b.pinyin)) >= 0.6 ||
-      similar(a.translation.toLowerCase(), b.translation.toLowerCase()) >= 0.6);
+    if (!a.hanzi || a.hanzi !== b.hanzi) return false;
+    return ["pinyin","translation"].every(function (f) {
+      return !a[f] || !b[f] || a[f] === b[f];
+    }) && (FIELDS.every(function (f) { return !a[f] || b[f]; }) ||
+            FIELDS.every(function (f) { return !b[f] || a[f]; }));
   }
 
   // Насколько прочтение надёжно: заполненные поля, минус неуверенные, плюс
@@ -165,11 +162,30 @@
   // последних слов предыдущей полосы и первых слов следующей (перекрытие —
   // четверть высоты полосы) и точные — по всей странице.
   function merge(lists) {
+    var columns = new Map(), seen = new Set(), result = [];
+    lists.forEach(function (list, strip) {
+      list.forEach(function (w) {
+        var col = w.column || 1;
+        if (!columns.has(col)) columns.set(col, lists.map(function () { return []; }));
+        columns.get(col)[strip].push(w);
+      });
+    });
+    Array.from(columns.keys()).sort(function (a,b) { return a-b; }).forEach(function (col) {
+      mergeColumn(columns.get(col)).forEach(function (w) {
+        var k = key(w);
+        if (!seen.has(k)) result.push(w);
+        seen.add(k);
+      });
+    });
+    return result;
+  }
+
+  function mergeColumn(lists) {
     var out = [], index = {};
     lists.forEach(function (list, s) {
       var n = list.length;
       list.forEach(function (w, i) {
-        if (!w.hanzi && !bare(w.pinyin)) return;
+        if (!w.hanzi && !bare(w.pinyin) && !(w.translation && w.unsure?.includes("hanzi"))) return;
         // Ближе к середине полосы — надёжнее (0…1).
         w._central = n > 1 ? Math.min(i, n - 1 - i) / ((n - 1) / 2) : 1;
         w._strip = s;
@@ -187,6 +203,7 @@
           index[k] = out.length;
           out.push(w);
         } else if (quality(w) > quality(out[at])) {
+          delete index[key(out[at])];
           index[k] = at;
           out[at] = w;
         }
@@ -252,6 +269,7 @@
   // нейросеть дописала сама (так отвечал воркер до задачи check-cards).
   function fromAI(w) {
     return {
+      column: w.column || 1,
       hanzi: w.hanzi || "",
       pinyin: w.pinyin || "",
       translation: w.translation || "",

@@ -234,12 +234,11 @@ async function readBody(request, limit) {
   return { text: new TextDecoder().decode(bytes), size };
 }
 
-// Рассуждения модели (QWEN_REASONING, QWEN_VISION_REASONING): none — выключить,
-// low / medium / high — уровень. Выключаем явным enabled: false: effort "none"
-// Polza отдаёт провайдеру как есть, а модель без такого уровня может его не понять.
+// CanopyWave всё ещё списывает токены рассуждений при enabled:false.
+// Для vision и служебных задач сохраняем настройки их провайдеров.
 function reasoningParams(value, task) {
-  // CanopyWave учитывает токены рассуждений даже с enabled: false для объяснений.
-  if (value === "none" && task === TASKS["explain-word"]) return { effort: "none" };
+  if (value === "none" && [TASKS.chat, TASKS["explain-word"], TASKS["check-cards"]].includes(task))
+    return { effort: "none" };
   return value === "none" ? { enabled: false } : { effort: value };
 }
 

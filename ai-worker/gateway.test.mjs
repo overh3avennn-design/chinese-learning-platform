@@ -396,7 +396,8 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
   const source=readFileSync(new URL('../js/ai.js',import.meta.url),'utf8')
     .replace(/var YANDEX_ENDPOINT = "[^"]*";/,'var YANDEX_ENDPOINT = "https://gateway.test/";')
     .replace('var YANDEX_SOCKET = false','var YANDEX_SOCKET = true');
-  let socket,count=0;
+  let socket,count=0,submitted;
+  const posted=new Promise(resolve=>{submitted=resolve});
   class Socket {
     constructor(url){assert.equal(url,'wss://gateway.test/socket');socket=this;count++;}
     send(body){assert.equal(body,'open');}
@@ -407,6 +408,7 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
       assert.equal(opts.headers['X-Chineasy-Socket'],'signed');
       assert.equal(JSON.parse(opts.body).task,'chat');
       assert.equal(url,'https://gateway.test/');
+      submitted();
       return new Response(null,{status:204});
     }};
   context.window=context;
@@ -416,7 +418,9 @@ test('release socket adapts deltas, aborts and never retries via HTTP',async()=>
   const first=ask();
   await Promise.resolve();
   socket.onopen();
-  for(const frame of [{channel:'signed'},{delta:'你'},{delta:'好'},{done:true}]) socket.onmessage({data:JSON.stringify(frame)});
+  socket.onmessage({data:JSON.stringify({channel:'signed'})});
+  await posted;
+  for(const frame of [{delta:'你'},{delta:'好'},{done:true}]) socket.onmessage({data:JSON.stringify(frame)});
   assert.equal((await first).text,'你好');
   assert.deepEqual(frames,['你','你好']);
   assert.ok(socket.closed);
