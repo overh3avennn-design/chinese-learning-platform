@@ -36,6 +36,15 @@ const intakeSections = Object.fromEntries(Object.entries(intakeCategories).flatM
   ])
 ));
 
+const csca = require("./csca.json");
+if (!categories.includes("csca")) categories.push("csca");
+intakeCategories.csca = Object.keys(csca.subjects);
+for (const subject of intakeCategories.csca) {
+  const key = "csca/" + subject;
+  intakeSections[key] = Object.keys(csca.groups).map(group => key + "#" + group);
+  for (const section of intakeSections[key]) if (!sections.includes(section)) sections.push(section);
+}
+
 function sourceFor(id) {
   return records.get(id) || [...pages,...decks].find(r => r.id === id);
 }
@@ -90,6 +99,12 @@ function patchFor(record, input) {
     const clean = value.trim();
     if (clean !== (record[key] ?? "")) patch[key] = clean || (record[key] === null ? null : "");
   }
+  const next = {...record,...patch};
+  if (next.category === "csca" || next.placements?.some(p => p.section.startsWith("csca/"))) {
+    if (next.category !== "csca" || !next.placements?.length ||
+        next.placements.some(p => !intakeSections["csca/" + next.subcategory]?.includes(p.section)))
+      throw badRequest("invalid_placements");
+  }
   return patch;
 }
 
@@ -117,7 +132,7 @@ async function libraryAdmin(req, store, actor, readJson) {
     const additions = store.releaseDrafts ? (await store.releaseDrafts()).filter(d => d.patch.create && !d.id.includes(":") && !records.has(d.id)).map(d => ({...d.patch.create,status:"draft",unpublished:true,revision:d.revision})) : [];
     const filtered = [...materials,...additions].filter(row => (!status || row.status === status) && (!category || row.category === category) &&
       [row.title, row.id, row.category, row.author, ...row.tags].some(v => String(v ?? "").toLowerCase().includes(query)));
-    return { categories:[...new Set([...categories,...additions.map(r=>r.category)])], total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category, unpublished, revision, placements, files, access }) =>
+    return { csca, categories:[...new Set([...categories,...additions.map(r=>r.category)])], total: filtered.length, items: filtered.slice(start, start + 40).map(({ id, title, status, category, unpublished, revision, placements, files, access }) =>
       ({ id, title, status, category, unpublished, revision, access, section:placements[0]?.section, managed:files[0]?.managed === true })), next: start + 40 < filtered.length ? start + 40 : null };
   }
   let id;
@@ -131,7 +146,7 @@ async function libraryAdmin(req, store, actor, readJson) {
       ? sourceFor(id) && Object.entries(draft.patch.create).some(([k,v]) => k !== "status" && JSON.stringify(record[k] ?? null) !== JSON.stringify(v))
       : Object.entries(draft.patch).some(([k,v]) => JSON.stringify(record[k] ?? null) !== JSON.stringify(v)));
     const attachments = (draft?.patch.files || record.files || []).map(({id,format,size,checksum}) => ({id,format,size,checksum}));
-    return { id, unpublished:!sourceFor(id), attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
+    return { id, csca, unpublished:!sourceFor(id), attachments, lists, coverAsset: draft?.patch.coverAsset === undefined ? record.coverAsset : draft.patch.coverAsset, fileCount:(draft?.patch.files || record.files || []).length, requiresRebase:Boolean(differs), fields: editable(record), status: record.status, access: draft?.patch.access || record.access,
       covers:[...covers,...templateCovers],sections,base: catalogVersion, draft: draft ? { ...draft,patch: draft.patch.create ? {} : Object.fromEntries(Object.entries(draft.patch).filter(([k]) => Object.hasOwn(editable(record),k))) } : null };
   }
   if (method !== "PUT") throw new HttpError(405, "method_not_allowed");
@@ -154,5 +169,5 @@ async function libraryAdmin(req, store, actor, readJson) {
   return store.saveAdminDraft(id, actor, base, revision, draft?.patch.create && !sourceFor(id) ? { create:{ ...record,...patch } } : patch,draft?.base);
 }
 module.exports = { sourceFor, catalogVersion, libraryAdmin, emptyMaterial, patchFor,
-  intakeOptions: { levels,standards,categories:intakeCategories,sections:intakeSections,covers:templateCovers },
+  intakeOptions: { csca,levels,standards,categories:intakeCategories,sections:intakeSections,covers:templateCovers },
   inventory: () => materials };

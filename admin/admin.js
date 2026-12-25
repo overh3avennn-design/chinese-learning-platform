@@ -130,8 +130,9 @@ async function library(search = "", filter = "", offset = 0, category = "") {
     const params = new URLSearchParams({ q: search, status: filter, offset, category });
     const data = await adminApi("GET", materialsUrl + "?" + params);
     if (generation !== current) return;
+    registerCscaLabels(data.csca);
     for (const name of data.categories) {
-      const option = element("option",name); option.value = name; categorySelect.append(option);
+      const option = element("option",name === "csca" ? "CSCA" : name); option.value = name; categorySelect.append(option);
     }
     categorySelect.value = category;
     statusLine.textContent = "Материалов по запросу — " + data.total;

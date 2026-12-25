@@ -804,6 +804,77 @@ button.row:hover .row__arrow {
   color: var(--accent-text);
 }
 
+/* Общие панели культуры и CSCA */
+.hm-feature {
+  flex: 1 1 440px;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  min-height: 248px;
+  padding: 40px;
+  border-right: 1px solid var(--line);
+}
+
+/* Ячейка невысокая (в блоке две строки), иероглифы в ней мельче общих. */
+.hm-feature .big-hanzi {
+  bottom: -24px;
+  font-size: 104px;
+}
+
+.hm-feature__text {
+  margin: 16px 0 0;
+  max-width: 360px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.hm-row {
+  flex: 1 1 auto;
+  padding: 22px 28px;
+}
+
+.hm-row .row__title {
+  font-size: 18px;
+}
+
+.csca-panel {
+  flex-flow: row-reverse nowrap;
+}
+
+.csca-panel .hm-feature {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.csca-panel .big-hanzi {
+  position: static;
+  display: block;
+  margin: auto 0 -0.21em;
+  padding-top: 0.18em;
+  font-size: 32cqi;
+}
+
+.csca-panel .row__body {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .csca-panel { display: block; }
+  .csca-panel .hm-feature {
+    min-height: 0;
+    padding: 22px 16px 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .csca-panel .big-hanzi { font-size: min(32cqi, 120px); }
+  .csca-panel .hm-feature__text { max-width: none; }
+}
+
 /* --------------------------------------------- окно уже 1240px и телефон */
 
 /* Блоки, которые есть только в одной из версий страницы: wide-only — на

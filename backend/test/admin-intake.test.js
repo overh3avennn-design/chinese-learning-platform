@@ -133,3 +133,20 @@ test("publishing keeps a recoverable draft, excludes empty cards and retries wit
   await assert.rejects(proposal(store,new Set([id]),true),{code:"invalid_intake"});
   await assert.rejects(saveIntake({...body,access:"public"},"owner","owner",store,Date.now()),{code:"draft_changed"});
 });
+
+test("CSCA intake covers all subjects before the first release", async () => {
+  const options = require("../src/admin-intake").options({});
+  assert.equal(options.categories.csca.length,5);
+  for (const subject of options.categories.csca) {
+    const placements = options.sections["csca/" + subject];
+    assert.equal(placements.length,6);
+    const {upload,store} = fixture();
+    const body = {id:upload.id,fields:{...fields,category:"csca",subcategory:subject},publish:true};
+    await assert.rejects(saveIntake({...body,placement:"additional/books"},"owner","owner",store,Date.now()),
+      {code:"invalid_intake"});
+    await saveIntake({...body,placement:placements[2]},"owner","owner",store,Date.now());
+    const {changes} = await proposal(store,new Set([upload.id]));
+    assert.equal(changes[0].after.placements[0].section,"csca/" + subject + "#practice");
+    assert.equal(changes[0].after.access,"private");
+  }
+});

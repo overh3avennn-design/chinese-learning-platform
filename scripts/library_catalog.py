@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qsl, quote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+CSCA = json.loads((ROOT / "backend/src/csca.json").read_text(encoding="utf-8"))
+CSCA_SECTIONS = {f"csca/{subject}#{group}" for subject in CSCA["subjects"] for group in CSCA["groups"]}
 CATALOG = ROOT / "_catalog/materials.json"
 PRIVATE_BINDINGS = ROOT / "library/.object-storage-migration/private-bindings.json"
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,99}\Z")
@@ -100,6 +102,10 @@ def validate(document):
             elif r["access"] == "public" and r["status"] == "published":
                 require((ROOT / path).is_file() and path.suffix.lower() in (".jpg", ".png", ".csv"),
                         f"{mid}: публичный файл без проверенного объекта")
+        if r["category"] == "csca" or any(p["section"].startswith("csca/") for p in r["placements"]):
+            require(r["category"] == "csca" and r["placements"] and all(
+                p["section"] in CSCA_SECTIONS and p["section"].split("#")[0] == "csca/" + r["subcategory"]
+                for p in r["placements"]), f"{mid}: неверный предмет или категория CSCA")
         require(len({p["section"] for p in r["placements"]}) == len(r["placements"]), f"{mid}: повторное размещение")
 
 
@@ -144,7 +150,7 @@ def items(entries):
 
 
 def fill_layout(content, sections):
-    targets = {"films", "resources"}
+    targets = {"films", "resources"} | CSCA_SECTIONS
     for level, l in content["levels"].items():
         for std, block in l["standards"].items():
             for section in content["hsk_sections"]:
