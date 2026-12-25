@@ -5189,7 +5189,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Учебник HSK 1  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Учебник HSK 1 New HSK Course 1 · Учебник · FLTRP  feng  xīn jiàocheng",
     "targets": [
       {
         "format": "web",
@@ -5208,7 +5208,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 New HSK Course 2 · Учебник · FLTRP  feng  xīn jiàocheng",
     "targets": [
       {
         "format": "web",
@@ -5227,7 +5227,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Учебник HSK 3  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Учебник HSK 3 New HSK Course 3 · Учебник · FLTRP  feng  xīn jiàocheng",
     "targets": [
       {
         "format": "web",
@@ -5249,11 +5249,353 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 新HSK教程 FLTRP 4A 4B рабочая тетрадь New HSK Course 1 · Рабочая тетрадь · каталог серии New HSK Course 2 · Рабочая тетрадь · каталог серии New HSK Course 3 · Рабочая тетрадь · каталог серии New HSK Course 4A и 4B · Учебники · каталог серии xīn jiàocheng",
+    "terms": "materials HSK 3.0 新HSK教程 FLTRP 4A 4B рабочая тетрадь New HSK Course 1 · Рабочая тетрадь · FLTRP New HSK Course 2 · Рабочая тетрадь · FLTRP New HSK Course 3 · Рабочая тетрадь · FLTRP New HSK Course 4A и 4B · Учебники · FLTRP xīn jiàocheng",
     "targets": [
       {
         "format": "web",
         "url": "https://www.fltrp.com/en/hsk/"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 1 · Рабочая тетрадь",
+    "description": "Тренировочные задания к урокам 1–15, аудирование и подготовка к пробному экзамену.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/1/3.0/new-hsk-course-1-workbook/new-hsk-course-1-workbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 1 · Аудио · Рабочая тетрадь",
+    "description": "Уроки 1–15. 34 треков. Последняя запись — пробный экзамен.",
+    "author": null,
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 аудио аудирование 01-1.mp3 01-2.mp3 02-1.mp3 02-2.mp3 03-1.mp3 03-2.mp3 04-1.mp3 04-2.mp3 04-3.mp3 05-1.mp3 05-2.mp3 05-3.mp3 06-1.mp3 06-2.mp3 06-3.mp3 07-1.mp3 07-2.mp3 08-1.mp3 08-2.mp3 09-1.mp3 09-2.mp3 10-1.mp3 10-2.mp3 11-1.mp3 11-2.mp3 12-1.mp3 12-2.mp3 13-1.mp3 13-2.mp3 14-1.mp3 14-2.mp3 15-1.mp3 15-2.mp3 mock-test-hsk1.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-1/index.html#material-new-hsk-course-1-workbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 1 · Прописи",
+    "description": "Листы для тренировки письма по образцам. Первая страница начинается с урока 8.",
+    "author": null,
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "characters HSK 3.0 New HSK Course 1 新HSK教程1 Прописи HSK 1 main.pdf xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/1/3.0/new-hsk-course-1-exercises/new-hsk-course-1-exercises.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 1 · Учебник",
+    "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Учебник HSK 1 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/1/3.0/new-hsk-course-1-textbook/new-hsk-course-1-textbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 1 · Аудио · Учебник",
+    "description": "Уроки 1–15. 93 треков.",
+    "author": null,
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Учебник HSK 1 аудио аудирование 01-1.mp3 01-2.mp3 01-3.mp3 01-4.mp3 01-5.mp3 01-6.mp3 01-7.mp3 02-1.mp3 02-2.mp3 02-3.mp3 02-4.mp3 02-5.mp3 02-6.mp3 02-7.mp3 03-1.mp3 03-2.mp3 03-3.mp3 03-4.mp3 03-5.mp3 03-6.mp3 03-7.mp3 04-1.mp3 04-2.mp3 04-3.mp3 04-4.mp3 04-5.mp3 04-6.mp3 05-1.mp3 05-2.mp3 05-3.mp3 05-4.mp3 05-5.mp3 05-6.mp3 06-1.mp3 06-2.mp3 06-3.mp3 06-4.mp3 06-5.mp3 06-6.mp3 07-1.mp3 07-2.mp3 07-3.mp3 07-4.mp3 07-5.mp3 07-6.mp3 08-1.mp3 08-2.mp3 08-3.mp3 08-4.mp3 08-5.mp3 08-6.mp3 09-1.mp3 09-2.mp3 09-3.mp3 09-4.mp3 09-5.mp3 09-6.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-1/index.html#material-new-hsk-course-1-textbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 2 · Рабочая тетрадь",
+    "description": "Тренировочные задания к урокам 1–15, аудирование и подготовка к пробному экзамену.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/2/3.0/new-hsk-course-2-workbook/new-hsk-course-2-workbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 2 · Аудио · Рабочая тетрадь",
+    "description": "Уроки 1–15. 16 треков. Последняя запись — пробный экзамен.",
+    "author": null,
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 аудио аудирование 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 mock-test-hsk2.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-2/index.html#material-new-hsk-course-2-workbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 2 · Прописи",
+    "description": "Листы для тренировки письма по образцам. Первый урок посвящён приглашению на утку по-пекински.",
+    "author": null,
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "characters HSK 3.0 New HSK Course 2 新HSK教程2 Прописи HSK 2 main.pdf xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/2/3.0/new-hsk-course-2-exercises/new-hsk-course-2-exercises.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 2 · Учебник",
+    "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/2/3.0/new-hsk-course-2-textbook/new-hsk-course-2-textbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 2 · Аудио · Учебник",
+    "description": "Уроки 1–15. 120 треков.",
+    "author": null,
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 аудио аудирование 1-1.mp3 1-2.mp3 1-3.mp3 1-4.mp3 1-5.mp3 1-6.mp3 1-7.mp3 1-8.mp3 2-1.mp3 2-2.mp3 2-3.mp3 2-4.mp3 2-5.mp3 2-6.mp3 2-7.mp3 2-8.mp3 3-1.mp3 3-2.mp3 3-3.mp3 3-4.mp3 3-5.mp3 3-6.mp3 3-7.mp3 3-8.mp3 4-1.mp3 4-2.mp3 4-3.mp3 4-4.mp3 4-5.mp3 4-6.mp3 4-7.mp3 4-8.mp3 5-1.mp3 5-2.mp3 5-3.mp3 5-4.mp3 5-5.mp3 5-6.mp3 5-7.mp3 5-8.mp3 6-1.mp3 6-2.mp3 6-3.mp3 6-4.mp3 6-5.mp3 6-6.mp3 6-7.mp3 6-8.mp3 7-1.mp3 7-2.mp3 7-3.mp3 7-4.mp3 7-5.mp3 7-6.mp3 7-7.mp3 7-8.mp3 8-1.mp3 8-2.mp3 8-3.mp3 8-4.mp3 8-5.mp3 8-6.mp3 8-7.mp3 8-8.mp3 9-1.mp3 9-2.mp3 9-3.mp3 9-4.mp3 9-5.mp3 9-6.mp3 9-7.mp3 9-8.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 10-7.mp3 10-8.mp3 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 11-7.mp3 11-8.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 12-7.mp3 12-8.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 13-7.mp3 13-8.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 14-7.mp3 14-8.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 15-7.mp3 15-8.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-2/index.html#material-new-hsk-course-2-textbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 3 · Рабочая тетрадь",
+    "description": "Тренировочные задания к урокам 1–18, аудирование и подготовка к пробному экзамену.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/3/3.0/new-hsk-course-3-workbook/new-hsk-course-3-workbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 3 · Аудио · Рабочая тетрадь",
+    "description": "Уроки 1–18. 19 треков. Последняя запись — пробный экзамен.",
+    "author": null,
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 аудио аудирование 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 16-1.mp3 17-1.mp3 18-1.mp3 mock-test-hsk3.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-3/index.html#material-new-hsk-course-3-workbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 3 · Учебник",
+    "description": "Уроки 1–18. Тексты, лексика, грамматические пояснения и задания для работы на занятиях.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Учебник HSK 3 main.pdf  feng  xīn jiàocheng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/3/3.0/new-hsk-course-3-textbook/new-hsk-course-3-textbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 3 · Аудио · Учебник",
+    "description": "Уроки 1–18. 144 треков.",
+    "author": null,
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Учебник HSK 3 аудио аудирование 1-1.mp3 1-2.mp3 1-3.mp3 1-4.mp3 1-5.mp3 1-6.mp3 1-7.mp3 1-8.mp3 2-1.mp3 2-2.mp3 2-3.mp3 2-4.mp3 2-5.mp3 2-6.mp3 2-7.mp3 2-8.mp3 3-1.mp3 3-2.mp3 3-3.mp3 3-4.mp3 3-5.mp3 3-6.mp3 3-7.mp3 3-8.mp3 4-1.mp3 4-2.mp3 4-3.mp3 4-4.mp3 4-5.mp3 4-6.mp3 4-7.mp3 4-8.mp3 5-1.mp3 5-2.mp3 5-3.mp3 5-4.mp3 5-5.mp3 5-6.mp3 5-7.mp3 5-8.mp3 6-1.mp3 6-2.mp3 6-3.mp3 6-4.mp3 6-5.mp3 6-6.mp3 6-7.mp3 6-8.mp3 7-1.mp3 7-2.mp3 7-3.mp3 7-4.mp3 7-5.mp3 7-6.mp3 7-7.mp3 7-8.mp3 8-1.mp3 8-2.mp3 8-3.mp3 8-4.mp3 8-5.mp3 8-6.mp3 8-7.mp3 8-8.mp3 9-1.mp3 9-2.mp3 9-3.mp3 9-4.mp3 9-5.mp3 9-6.mp3 9-7.mp3 9-8.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 10-7.mp3 10-8.mp3 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 11-7.mp3 11-8.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 12-7.mp3 12-8.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 13-7.mp3 13-8.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 14-7.mp3 14-8.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 15-7.mp3 15-8.mp3 16-1.mp3 16-2.mp3 16-3.mp3 16-4.mp3 16-5.mp3 16-6.mp3 16-7.mp3 16-8.mp3 17-1.mp3 17-2.mp3 17-3.mp3 17-4.mp3 17-5.mp3 17-6.mp3 17-7.mp3 17-8.mp3 18-1.mp3 18-2.mp3 18-3.mp3 18-4.mp3 18-5.mp3 18-6.mp3 18-7.mp3 18-8.mp3 xīn jiàocheng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-3/index.html#material-new-hsk-course-3-textbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 4A · Учебник",
+    "description": "Уроки 1–10. Тексты, лексика, грамматические пояснения и задания для работы на занятиях.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 4A 新HSK教程4上 Учебник HSK 4 main.pdf  feng  xīn jiàocheng shàng",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/4/3.0/new-hsk-course-4a-textbook/new-hsk-course-4a-textbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 4A · Аудио · Учебник",
+    "description": "Уроки 1–10. 80 треков.",
+    "author": null,
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 4A 新HSK教程4上 Учебник HSK 4 аудио аудирование 01-1.mp3 01-2.mp3 01-3.mp3 01-4.mp3 01-5.mp3 01-6.mp3 01-7.mp3 01-8.mp3 02-1.mp3 02-2.mp3 02-3.mp3 02-4.mp3 02-5.mp3 02-6.mp3 02-7.mp3 02-8.mp3 03-1.mp3 03-2.mp3 03-3.mp3 03-4.mp3 03-5.mp3 03-6.mp3 03-7.mp3 03-8.mp3 04-1.mp3 04-2.mp3 04-3.mp3 04-4.mp3 04-5.mp3 04-6.mp3 04-7.mp3 04-8.mp3 05-1.mp3 05-2.mp3 05-3.mp3 05-4.mp3 05-5.mp3 05-6.mp3 05-7.mp3 05-8.mp3 06-1.mp3 06-2.mp3 06-3.mp3 06-4.mp3 06-5.mp3 06-6.mp3 06-7.mp3 06-8.mp3 07-1.mp3 07-2.mp3 07-3.mp3 07-4.mp3 07-5.mp3 07-6.mp3 07-7.mp3 07-8.mp3 08-1.mp3 08-2.mp3 08-3.mp3 08-4.mp3 08-5.mp3 08-6.mp3 08-7.mp3 08-8.mp3 09-1.mp3 09-2.mp3 09-3.mp3 09-4.mp3 09-5.mp3 09-6.mp3 09-7.mp3 09-8.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 10-7.mp3 10-8.mp3 xīn jiàocheng shàng",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-4/index.html#material-new-hsk-course-4a-textbook-audio"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 4B · Учебник",
+    "description": "Уроки 11–20. Тексты, лексика, грамматические пояснения и задания для работы на занятиях.",
+    "author": "郭凤岚 (главный редактор)",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 4B 新HSK教程4下 Учебник HSK 4 main.pdf  feng  xīn jiàocheng xià",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/hsk/4/3.0/new-hsk-course-4b-textbook/new-hsk-course-4b-textbook.pdf"
+      }
+    ]
+  },
+  {
+    "title": "New HSK Course 4B · Аудио · Учебник",
+    "description": "Уроки 11–20. 80 треков.",
+    "author": null,
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "category": "hsk",
+    "terms": "materials HSK 3.0 New HSK Course 4B 新HSK教程4下 Учебник HSK 4 аудио аудирование 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 11-7.mp3 11-8.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 12-7.mp3 12-8.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 13-7.mp3 13-8.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 14-7.mp3 14-8.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 15-7.mp3 15-8.mp3 16-1.mp3 16-2.mp3 16-3.mp3 16-4.mp3 16-5.mp3 16-6.mp3 16-7.mp3 16-8.mp3 17-1.mp3 17-2.mp3 17-3.mp3 17-4.mp3 17-5.mp3 17-6.mp3 17-7.mp3 17-8.mp3 18-1.mp3 18-2.mp3 18-3.mp3 18-4.mp3 18-5.mp3 18-6.mp3 18-7.mp3 18-8.mp3 19-1.mp3 19-2.mp3 19-3.mp3 19-4.mp3 19-5.mp3 19-6.mp3 19-7.mp3 19-8.mp3 20-1.mp3 20-2.mp3 20-3.mp3 20-4.mp3 20-5.mp3 20-6.mp3 20-7.mp3 20-8.mp3 xīn jiàocheng xià",
+    "targets": [
+      {
+        "format": "mp3",
+        "url": "hsk-4/index.html#material-new-hsk-course-4b-textbook-audio"
       }
     ]
   }

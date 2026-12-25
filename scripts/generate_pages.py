@@ -453,9 +453,10 @@ def render_material(item, depth, num):
     """Строка файла: номер, название и описание, метка, «открыть» и «скачать»."""
     if item.get("tracks"):
         tracks = render_materials(item["tracks"], depth)
+        desc = esc(item.get("desc", ""))
         return (f'<li class="row mat" id="{attr(item["anchor"])}"><span class="row__num">{num:02d}</span>'
-                f'<details class="row__body"><summary>{esc(item["label"])} · {len(item["tracks"])} MP3</summary>'
-                f'<ul class="rows">{tracks}</ul></details></li>')
+                f'<details class="row__body" data-playlist><summary>{esc(item["label"])} · {len(item["tracks"])} MP3</summary>'
+                f'<span class="row__text">{desc}</span><ul class="rows">{tracks}</ul></details></li>')
     path = item["file"]
     label = esc(item["label"])
     new_tab = ' target="_blank" rel="noopener"'
@@ -475,6 +476,10 @@ def render_material(item, depth, num):
             if item.get("desc") else "")
     ext = os.path.splitext(item["file"])[1].lstrip(".").upper()
     anchor = f' id="{attr(item["anchor"])}"' if item.get("anchor") else ""
+    action = "открыть"
+    if ext == "MP3" and path not in private_materials():
+        opening += " data-play-track"
+        action = "слушать"
     badge = item.get("type") or ext
     tag = f'<span class="tag">{esc(badge)}</span>' if badge else ""
     if item.get("preview"):
@@ -487,7 +492,7 @@ def render_material(item, depth, num):
             <span class="row__body">{title}{desc}</span>
             <span class="row__tags">{tag}</span>
             <span class="mat__actions">
-              <a class="btn btn--sm"{opening}>открыть</a>
+              <a class="btn btn--sm"{opening}>{action}</a>
               <a class="btn btn--sm btn--outline"{download}>скачать</a>
             </span>
           </li>'''

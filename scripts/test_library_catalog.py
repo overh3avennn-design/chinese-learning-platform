@@ -36,10 +36,20 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         with patch.object(pages, "private_materials", return_value={"library/1.mp3":"set/1","library/2.mp3":"set/2"}):
             html = pages.render_materials(rows, 2)
+        self.assertNotIn("data-play-track", html)
         self.assertNotIn(".mp3", html)
         self.assertLess(html.index("set/2"), html.index("set/1"))
         self.assertEqual(pages.search_index([record])[0]["targets"],
                          [dict(format="mp3", url="hsk-1/index.html#material-set")])
+
+        with patch.object(pages, "private_materials", return_value={}), patch.object(
+                pages, "disk_links", return_value={f["path"]: "https://storage.yandexcloud.net/chineasy-public/" + f["path"]
+                                                  for f in record["files"]}):
+            public = pages.render_materials(rows, 2)
+        self.assertEqual(public.count("data-playlist"), 1)
+        self.assertEqual(public.count("data-play-track"), 2)
+        self.assertEqual(public.count("response-content-disposition"), 2)
+        self.assertLess(public.index("2.mp3"), public.index("1.mp3"))
 
     def test_search_only_exposes_published_metadata_and_private_reference(self):
         material = dict(id="fixture", title="如果……就", category="grammar", subcategory="grammar",

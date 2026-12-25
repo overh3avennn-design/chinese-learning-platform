@@ -475,6 +475,35 @@
   }
   document.addEventListener("click", openPrivateFile);
   document.addEventListener("keydown", openPrivateFile);
+  // Один плеер на страницу. До выбора трека аудио не загружается.
+  var player;
+  document.querySelectorAll("details[data-playlist]").forEach(function (playlist) {
+    var tracks = Array.from(playlist.querySelectorAll("[data-play-track]"));
+    if (location.hash === "#" + playlist.parentElement.id) playlist.open = true;
+    function playTrack(index) {
+      var link = tracks[index];
+      if (!link) return;
+      var row = link.closest(".mat");
+      var body = row.querySelector(".row__body");
+      if (!player) {
+        player = document.createElement("audio");
+        player.controls = true;
+      }
+      row.appendChild(player);
+      player.setAttribute("aria-label", body.querySelector(".row__title").textContent);
+      player.src = link.href;
+      player.onended = function () { playTrack(index + 1); };
+      player.play().catch(function () { /* Остаются доступны штатные кнопки плеера. */ });
+    }
+    playlist.addEventListener("click", function (event) {
+      var link = event.target.closest("[data-play-track], a.row__title");
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      var index = tracks.indexOf(link.closest(".mat").querySelector("[data-play-track]"));
+      if (index < 0) return;
+      event.preventDefault();
+      playTrack(index);
+    });
+  });
   initFilms();
   initBackLink();
   initPhonePlaceholders();
