@@ -1017,6 +1017,15 @@ def csca_groups(subject, sections):
             yield key, label, entries
 
 
+def csca_credit(sections, subject=None):
+    prefix = f"csca/{subject}#" if subject else "csca/"
+    authors = sorted({record["author"] for section, entries in sections.items()
+                      if section.startswith(prefix) for _, record in entries if record.get("author")})
+    if not authors:
+        return ""
+    return f'<p class="section-intro">Учебные материалы предоставлены: {esc(", ".join(authors))}</p>'
+
+
 def csca_page(content, path, subject, sections):
     name, zh, pinyin = catalog.CSCA["subjects"][subject]
     title = "CSCA " + name
@@ -1032,6 +1041,7 @@ def csca_page(content, path, subject, sections):
       <ul class="list rows">{body}
       </ul>
     </section>'''
+    main += csca_credit(sections, subject)
     main += '<nav class="nav-next"><a class="btn btn--outline" href="../index.html#csca">← CSCA</a></nav>'
     return page(content, path, title, main)
 
@@ -1060,7 +1070,7 @@ def csca_panel(prefix, sections):
             </div>
             <div class="panel__side">{"".join(rows)}
             </div>
-          </div>
+          </div>{csca_credit(sections)}
         </section>
         <!-- /csca -->'''
 

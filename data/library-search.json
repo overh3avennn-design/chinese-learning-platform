@@ -4517,5 +4517,665 @@
         "url": "https://storage.yandexcloud.net/chineasy-public/catalog/e0d69e20d0476b6ad43951a772fcfb2f7254676259b9ff2b777c851938b0224c.pdf"
       }
     ]
+  },
+  {
+    "title": "Математика CSCA · Апрель 2026",
+    "description": "48 задач с ключом. В первом задании нужно сравнить два множества нечётных чисел.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Апрель 2026 CSCA — Математика — Апрель 2026 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-3b93ce23f5ac/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Декабрь 2025",
+    "description": "48 вопросов с ответами. Вариант открывается задачей о включении множеств.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Декабрь 2025 CSCA Math — December 2025 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-9f6e36fd9f77/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Обратная функция",
+    "description": "Как поменять местами аргумент и значение функции и проверить полученную формулу.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Обратная функция Inverse Function Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-42d9660163b5/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Январь 2026",
+    "description": "48 заданий и ключ. Первый вопрос проверяет понимание пустого множества.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Январь 2026 CSCA — Математика — Январь 2026 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-0c29ae740ca5/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Июнь 2026",
+    "description": "48 вопросов и ключ. В начале нужно записать множество корней квадратного уравнения.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Июнь 2026 CSCA — Математика — Июнь 2026 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-af941f7710a3/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Март 2026",
+    "description": "48 заданий с ключом. Первое задание посвящено границам числового промежутка.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Март 2026 CSCA — Математика — Март 2026 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-b75b7c1c6990/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 10 по имени файла",
+    "description": "48 заданий. Тест начинается с выбора верного математического утверждения.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 10 по имени файла CSCA Math Mock Test Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-7ed66eac56a2/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 11 по имени файла",
+    "description": "48 заданий с выбором ответа. Первый вопрос предлагает сравнить математические записи.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 11 по имени файла CSCA Math Mock Test Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-0b95b2d13d4a/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Ноябрьский пробный вариант",
+    "description": "48 вопросов, ключ и пояснения к решениям. Год на титульном листе не указан.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Ноябрьский пробный вариант CSCA Math Practice Test NOV Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-ed3199fd770e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 3 с множествами X и Y",
+    "description": "48 заданий на двух языках. Во внутреннем заголовке указан номер 3, в имени файла — 2.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 3 с множествами X и Y CSCA Math Mock Test 3 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-8e29f8058bda/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 2",
+    "description": "48 вопросов. Начальные задания проверяют знание обозначений числовых множеств.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 2 CSCA Math Mock Test 2 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-ec50d480ea28/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Чётность функций. Практика",
+    "description": "Задачи по уровням сложности на проверку симметрии функции при замене аргумента на противоположный.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Чётность функций. Практика Even and Odd Functions Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-e0a8ed2d5ffc/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Чётные и нечётные функции",
+    "description": "Определения чётности, проверка области определения и симметрии графика.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Чётные и нечётные функции Even and Odd Functions Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-1a0ca008b4cb/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Монотонность функций. Практика",
+    "description": "Упражнения на определение характера монотонности и промежутков возрастания и убывания.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Монотонность функций. Практика Monotonicity of Functions Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-28abc4cff55e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Монотонность функций",
+    "description": "Как сравнивать значения функции в двух точках и находить промежутки монотонности.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Монотонность функций Monotonicity of Functions Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-e6f417d159e4/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Свойства прямых. Практика",
+    "description": "34 задачи по семи подтемам о наклоне и взаимном расположении прямых.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Свойства прямых. Практика Properties of Lines Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-25c4ef4733e9/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Свойства прямых",
+    "description": "Связь углового коэффициента с тангенсом угла наклона и уравнением прямой.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Свойства прямых Properties of Lines Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-b2ea5c43795e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Конические сечения",
+    "description": "Как распознавать кривые по уравнениям и определять их геометрические параметры.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Конические сечения Conic Sections Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-6fe056d0109f/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 1. Разбор 13 задач",
+    "description": "Пошаговые решения выбранных трудных вопросов первого пробного теста.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Ответы и решения Пробный вариант 1. Разбор 13 задач Hard Problems Breakdown Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-2d9e9b4902cd/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 1",
+    "description": "48 вопросов с ключом. Вариант начинается со сравнения множеств чётных чисел.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 1 CSCA Math Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-7f365249e0d9/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант 3 с простыми числами",
+    "description": "48 вопросов. Первое задание использует множество простых чисел и его подмножество.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант 3 с простыми числами CSCA Math Mock Test 3 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-7b687146cef7/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Комплексные числа с нуля",
+    "description": "Одностраничное введение в мнимую единицу и запись комплексного числа.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Комплексные числа с нуля From Scratch · Foundations Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-ee12e2cb02c9/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Комплексные числа. Методы вычислений",
+    "description": "Сопряжение, деление и переход к тригонометрической форме комплексного числа.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Комплексные числа. Методы вычислений Complex Numbers Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-c27b64fbd79e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Логарифмы. 50 заданий",
+    "description": "Вычисление выражений с разными основаниями логарифмов. В конце дан ключ.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Логарифмы. 50 заданий Logarithms CSCA Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-b1e18ae0f386/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Векторы. Четыре приёма",
+    "description": "Как складывать и вычитать векторы и преобразовывать цепочки перед решением задач.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Векторы. Четыре приёма Векторы: 4 приёма Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-46d9eb6a7b55/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Векторы. Разбор пяти задач",
+    "description": "Пять решений с пояснениями, начиная с покоординатного вычитания векторов.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Ответы и решения Векторы. Разбор пяти задач Векторы: задачи CSCA Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-81cc8011730a/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Уравнение окружности",
+    "description": "Как связаны центр, радиус и коэффициенты уравнения окружности.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Уравнение окружности Equation of a Circle Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-a0e502ef625c/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Окружность. 29 заданий",
+    "description": "Задачи на поиск центра и радиуса и составление уравнения окружности.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Окружность. 29 заданий Circle Equation Practice Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-9e5c7148f7d0/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Декабрь 2026",
+    "description": "48 вопросов на английском с четырьмя вариантами ответа и итоговым ключом.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Декабрь 2026 CSCA Mathematics (English) December 2026 Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-d208e4c3f82c/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Конические сечения. Практика",
+    "description": "Тренировка работы с уравнениями кривых, начиная с построения окружности по центру и радиусу.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Конические сечения. Практика Conic Sections Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-bf8278e0f5a1/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Наклон и уравнение прямой. Практика",
+    "description": "Вычисление наклона по двум точкам и задачи на взаимное расположение прямых.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Наклон и уравнение прямой. Практика Slope and the Equation of a Line Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-236b52664555/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Угловой коэффициент и уравнение прямой",
+    "description": "Угол наклона, переход к уравнению прямой и условия перпендикулярности.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Угловой коэффициент и уравнение прямой Slope and the Equation of a Line Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-5eaa547b18cb/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Векторы. Теория и 50 упражнений",
+    "description": "Краткое объяснение координат вектора и упражнения на основные операции.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Векторы. Теория и 50 упражнений Full Guide · Theory + 50 Practice Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-394bca110f8c/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Комплексные числа. 50 базовых заданий",
+    "description": "Устная тренировка арифметических действий с действительной и мнимой частями.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Комплексные числа. 50 базовых заданий Warm-up · 50 Basics Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-344311319bb2/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Комплексные числа. 15 сложных заданий",
+    "description": "Отработка приёмов преобразования выражений, включая повторное возведение в квадрат.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Комплексные числа. 15 сложных заданий Practice · 15 Tasks Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-5c3c90c8a229/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Множества и неравенства",
+    "description": "30 вопросов с ключом о числовых промежутках и отношениях между множествами.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Множества и неравенства CSCA — Множества и неравенства — практика Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-ad4088c11f3a/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Область определения и множество значений",
+    "description": "Как учитывать ограничения на знаменатель и находить допустимые аргументы и значения.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Область определения и множество значений Domain and Range of a Function Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-1409850ab309/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Область определения и множество значений. Практика",
+    "description": "Задачи на поиск ограничений и диапазона значений, начиная с дробно-рациональных функций.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Область определения и множество значений. Практика Domain and Range of a Function Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-b2d47b4a8a58/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Сложные задачи на векторы",
+    "description": "Отработка действий с координатами и вычитания векторов в формате коротких задач.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Сложные задачи на векторы Практика сложных заданий CSCA Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-8292c982eca7/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Словарь математических терминов",
+    "description": "Тематические таблицы терминов на трёх языках, включая тригонометрию.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Предметная терминология Словарь математических терминов Словарь терминов Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-6df49598097e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Пробный вариант с выбором верного утверждения",
+    "description": "48 двуязычных вопросов. Номер варианта в заголовке не указан.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Пробные варианты Пробный вариант с выбором верного утверждения CSCA Math Mock Test Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-76d6db37cf4e/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Девять сложных заданий пробного теста",
+    "description": "Разбор девяти выбранных вопросов с пояснениями к вычислениям.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Ответы и решения Девять сложных заданий пробного теста CSCA Math Solutions · 9 Hardest Tasks Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-87acb6989174/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Логарифмы. Памятка",
+    "description": "Определение, ограничения, свойства, монотонность и знак логарифма с примерами на одной странице.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Формулы и теория Логарифмы. Памятка Логарифмы для CSCA Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-58bbe389da52/main.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Математика CSCA · Векторы. 20 тренировочных заданий",
+    "description": "Отработка четырёх приёмов, начиная со сборки цепочки векторов.",
+    "author": "@csca_x",
+    "levels": [],
+    "standards": [],
+    "category": "csca",
+    "terms": "math CSCA математика Учебные пособия Векторы. 20 тренировочных заданий Practice · 20 навыков для трудных задач Математика 数学 shùxué main.pdf",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/materials/csca-math-2f06530165e4/main.pdf"
+      }
+    ]
   }
 ]

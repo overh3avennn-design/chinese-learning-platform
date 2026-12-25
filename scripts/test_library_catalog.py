@@ -134,7 +134,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_csca_links_groups_and_search_follow_publication(self):
         material = dict(id="fixture", title="Материал", description="", category="csca",
-                        subcategory="math", levels=[], standards=[], author=None, source=None,
+                        subcategory="math", levels=[], standards=[], author="Автор & Co", source=None,
                         tags=[], cover=None, added="2020-01-01", updated="2020-01-01", access="private",
                         placements=[dict(section="csca/math#terms", order=0)],
                         files=[dict(id="sample", format="pdf", path="library/materials/fixture/sample.pdf",
@@ -155,6 +155,8 @@ class CatalogTests(unittest.TestCase):
                 panel = pages.csca_panel(prefix, sections)
                 self.assertEqual(f'href="{prefix}csca/math.html"' in panel, active)
                 self.assertEqual(panel.count("Скоро"), 4 if active else 5)
+                for page in (html, panel):
+                    self.assertEqual(page.count("Учебные материалы предоставлены: Автор &amp; Co"), int(active))
             self.assertEqual('data-library-file="fixture/sample"' in html, active)
             self.assertEqual("Предметная терминология" in html, active)
             self.assertNotIn("Формулы и теория", html)
