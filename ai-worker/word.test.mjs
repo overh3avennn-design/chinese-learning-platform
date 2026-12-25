@@ -65,7 +65,7 @@ test('one upstream POST, early WSS snapshot, no raw JSON, one reservation and se
     assert.equal(payload.model,'qwen/qwen3.8-flash');
     assert.equal(payload.stream,true);
     assert.equal(payload.response_format.type,'json_object');
-    assert.equal(payload.reasoning.enabled,false);
+    assert.deepEqual(payload.reasoning,{effort:"none"});
     return new Response(new ReadableStream({start(c){controller=c}}),{headers:{'content-type':'text/event-stream'}});
   };
   const origin='https://site.test';
@@ -100,4 +100,30 @@ test('a provider returning one complete response is not replayed as multiple fra
   parser.push(modelText,value=>frames.push(value));
   parser.finish('stop',value=>frames.push(value));
   assert.deepEqual(frames,[{...data,...answer}]);
+});
+
+test('only word explanations use effort none, including non-streaming requests',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original});
+  const origin='https://site.test';
+  const env={AI_SERVICE_KEY:'s'.repeat(32),QWEN_API_KEY:'fake',QWEN_BASE_URL:'https://provider.test',
+    BUDGET_API:'https://budget.test',YC_CONTAINER:'true',YC_SOCKET:'true',ALLOWED_ORIGINS:origin,
+    QWEN_REASONING:'none',QWEN_VISION_REASONING:'none'};
+  for(const [name,input,expected] of [
+    ['explain-word',data,{effort:'none'}],
+    ['chat',{messages:[{role:'user',content:'你好'}]},{enabled:false}],
+    ['check-cards',{words:[{hanzi:'好'}]},{enabled:false}],
+    ['notebook-cards',{image:'data:image/jpeg;base64,'+Buffer.from('ffd8ffc0000b080100020001011100ffd9','hex').toString('base64')},{enabled:false}]
+  ]){
+    const sent=[];
+    globalThis.fetch=async (url,options)=>{
+      if(new URL(url).hostname==='budget.test')
+        return Response.json({model:TASKS[name].model==='vision'?'qwen/qwen3.8-omni-flash':'qwen/qwen3.8-flash'});
+      sent.push(JSON.parse(options.body).reasoning);
+      return new Response(null,{status:503});
+    };
+    await worker.fetch(new Request(origin,{method:'POST',headers:{origin},
+      body:JSON.stringify({task:name,data:input})}),env);
+    assert.deepEqual(sent,[expected],name);
+  }
 });
