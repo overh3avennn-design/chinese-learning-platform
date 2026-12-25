@@ -22,7 +22,7 @@ function listEditor(form, label, rows, columns) {
   function add(row) {
     const line = element("div");
     for (const [key,label,options] of columns) {
-      const input = options ? choice(options.map(v => [v,v]),row[key] ?? options[0]) : element("input");
+      const input = options ? choice(options.map(v => [v,key === "section" && v.startsWith("csca/") ? sectionName(v) : v]),row[key] ?? options[0]) : element("input");
       if (!options) input.value = row[key] ?? "";
       input.dataset.key = key;
       if (key === "order") { input.type = "number"; input.min = "0"; }
@@ -62,10 +62,23 @@ async function editMaterial(id) {
     const item = await adminApi("GET",url);
     if (generation !== view) return;
     let revision = item.draft?.revision ?? 0;
+    registerCscaLabels(item.csca);
     const values = { ...item.fields,...item.draft?.patch };
     const form = element("form");
     const readers = {};
     for (const [key,value] of Object.entries(values)) {
+      if (values.category === "csca" && item.csca && key === "subcategory") {
+        const input = choice(Object.keys(item.csca.subjects).map(v => [v,labelFor(v)]),value);
+        field(form,"Предмет",input);
+        input.onchange = () => {
+          for (const select of form.querySelectorAll('select[data-key="section"]')) {
+            if (select.value.startsWith("csca/"))
+              select.value = "csca/" + input.value + "#" + select.value.split("#")[1];
+          }
+        };
+        readers.subcategory = () => input.value;
+        continue;
+      }
       if (key === "words") {
         readers.words = listEditor(form,"Карточки",value,[["hanzi","Иероглифы"],["pinyin","Пиньинь"],["translation","Перевод"]]);
         continue;

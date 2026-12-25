@@ -279,41 +279,6 @@
   outline-offset: -3px;
 }
 
-/* ---------------------------------------------------------- культура */
-
-.hm-feature {
-  flex: 1 1 440px;
-  min-width: 0;
-  position: relative;
-  overflow: hidden;
-  min-height: 248px;
-  padding: 40px;
-  border-right: 1px solid var(--line);
-}
-
-/* Ячейка невысокая (в блоке две строки), иероглифы в ней мельче общих. */
-.hm-feature .big-hanzi {
-  bottom: -24px;
-  font-size: 104px;
-}
-
-.hm-feature__text {
-  margin: 16px 0 0;
-  max-width: 360px;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--text-2);
-}
-
-.hm-row {
-  flex: 1 1 auto;
-  padding: 22px 28px;
-}
-
-.hm-row .row__title {
-  font-size: 18px;
-}
-
 /* ----------------------------------------------------------- занятия */
 
 .hm-lessons {

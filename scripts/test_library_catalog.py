@@ -104,6 +104,38 @@ class CatalogTests(unittest.TestCase):
             self.assertIn('data-library-file="fixture/sample"', html)
             self.assertNotIn("verified/", html)
 
+    def test_csca_links_groups_and_search_follow_publication(self):
+        material = dict(id="fixture", title="Материал", description="", category="csca",
+                        subcategory="math", levels=[], standards=[], author=None, source=None,
+                        tags=[], cover=None, added="2020-01-01", updated="2020-01-01", access="private",
+                        placements=[dict(section="csca/math#terms", order=0)],
+                        files=[dict(id="sample", format="pdf", path="library/materials/fixture/sample.pdf",
+                                    size=3, managed=True, checksum=dict(algorithm="sha256", value="a"*64))])
+        self.addCleanup(pages.private_materials.cache_clear)
+        self.addCleanup(pages.disk_links.cache_clear)
+        for status in ("draft", "published", "archived"):
+            rows = [dict(material, status=status)]
+            catalog.validate(dict(version=1, materials=rows))
+            sections = catalog.placements(rows)
+            with patch.object(pages, "records", return_value=rows):
+                pages.private_materials.cache_clear()
+                pages.disk_links.cache_clear()
+                content = pages.load_content()
+                html = pages.build_all(content)["library/csca/math.html"]
+            active = status == "published"
+            for prefix in ("", "library/"):
+                panel = pages.csca_panel(prefix, sections)
+                self.assertEqual(f'href="{prefix}csca/math.html"' in panel, active)
+                self.assertEqual(panel.count("Скоро"), 4 if active else 5)
+            self.assertEqual('data-library-file="fixture/sample"' in html, active)
+            self.assertEqual("Предметная терминология" in html, active)
+            self.assertNotIn("Формулы и теория", html)
+            results = pages.search_index(rows)
+            self.assertEqual(bool(results), active)
+            if active:
+                for term in ("Математика", "数学", "shùxué", "Предметная терминология"):
+                    self.assertIn(term, results[0]["terms"])
+
     def test_textbook_pages_and_cards_use_catalog(self):
         specs = pages.textbook_pages()
         slug = "gorelov-grammar"

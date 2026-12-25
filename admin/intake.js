@@ -1,6 +1,7 @@
 "use strict";
 
 const intakeLabels = {
+  csca:"CSCA",
   additional:"Дополнительные материалы", books:"Книги", culture:"Культура", grammar:"Грамматика", hsk:"HSK",
   characters:"Иероглифы", vocabulary:"Лексика", materials:"Материалы к занятиям", journals:"Журналы",
   textbooks:"Учебники", presentations:"Презентации", practice:"Практика", speaking:"Говорение",
@@ -27,6 +28,16 @@ function intakePanel() {
   return panel("Выберите файлы, проверьте карточки и подготовьте выпуск.", "library/intake", intakeQueue);
 }
 
+function registerCscaLabels(csca) {
+  if (csca) {
+    for (const [key,[title]] of Object.entries(csca.subjects)) {
+      intakeLabels[key] = title;
+      for (const [group,label] of Object.entries(csca.groups))
+        intakeLabels["csca/" + key + "#" + group] = "CSCA → " + title + " → " + label;
+    }
+  }
+}
+
 function intakeQueue(settings) {
   const account = Account.user()?.id;
   const owner = adminRole === "owner";
@@ -49,6 +60,7 @@ function intakeQueue(settings) {
   const notice = element("p","Вложение по умолчанию закрыто. Название, описание и обложка опубликованной карточки видны в библиотеке.");
   const actions = element("div");
   actions.className = "quick-actions";
+  registerCscaLabels(settings.csca);
   const categoryChoices = Object.keys(settings.categories).map(key => [key,labelFor(key)]);
   const selected = () => items.filter(item => item.state === "ready" && item.selected.checked);
   const markAll = button("Выбрать готовые",() => {
@@ -149,6 +161,13 @@ function intakeQueue(settings) {
 
   function setLocations(item, subcategory, placement) {
     const inputs = item.inputs;
+    const csca = inputs.category.value === "csca";
+    for (const [input,label] of [[inputs.category,csca ? "Раздел" : "Категория"],
+      [inputs.subcategory,csca ? "Предмет" : "Подкатегория"],
+      [inputs.placement,csca ? "Категория" : "Раздел библиотеки"]]) {
+      input.parentElement.firstChild.textContent = label + " ";
+      input.setAttribute("aria-label",label);
+    }
     const subs = settings.categories[inputs.category.value].filter(sub => sub !== "films" || item.format === "mp4");
     replaceChoices(inputs.subcategory,subs.map(v => [v,labelFor(v)]),subs.includes(subcategory) ? subcategory : subs[0]);
     setPlacements(item,placement);
@@ -161,7 +180,8 @@ function intakeQueue(settings) {
     const standards = [...inputs.standards.selectedOptions].map(o => o.value);
     const matched = sections.find(path => levels.some(level => path.startsWith(level + "/")) &&
       standards.some(standard => path.includes("/" + standard + "/")));
-    replaceChoices(inputs.placement,sections.map(path => [path,sectionName(path)]),
+    replaceChoices(inputs.placement,sections.map(path => [path,inputs.category.value === "csca"
+      ? settings.csca.groups[path.split("#")[1]] : sectionName(path)]),
       sections.includes(placement) ? placement : matched || sections[0]);
   }
 
@@ -248,7 +268,7 @@ function intakeQueue(settings) {
         setLocations(item,"");
       }
       if (key === "subcategory") setPlacements(item);
-      if (["levels","standards"].includes(key) && !item.edited.has("placement")) setPlacements(item);
+      if (inputs.category.value !== "csca" && ["levels","standards"].includes(key) && !item.edited.has("placement")) setPlacements(item);
       preview(item);
     };
   }
@@ -528,6 +548,7 @@ function intakeQueue(settings) {
 }
 
 function sectionName(section) {
+  if (intakeLabels[section] && section.startsWith("csca/")) return intakeLabels[section];
   if (section === "films") return "Культура → Фильмы";
   return section.replace(/^library\//,"").replace(/\/index\.html|\.html/,"")
     .replace("#","/раздел ").split("/").map(labelFor).join(" → ");
@@ -536,7 +557,7 @@ function sectionName(section) {
 function materialLink(item) {
   const section = item.section;
   const path = section === "films" ? "library/culture/films.html" :
-    section.startsWith("library/") ? section.split("#")[0] : "library/" + section + ".html";
+    section.startsWith("library/") ? section.split("#")[0] : "library/" + section.split("#")[0] + ".html";
   const link = element("a",item.title + " · " + sectionName(section));
   link.href = "../" + path + "#material-" + encodeURIComponent(item.id);
   link.target = "_blank";

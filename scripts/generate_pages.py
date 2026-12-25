@@ -983,6 +983,61 @@ def textbook_card(slug, spec, library):
             </a>'''
 
 
+def csca_groups(subject, sections):
+    for key, label in catalog.CSCA["groups"].items():
+        entries = catalog.items(sections.get(f"csca/{subject}#{key}", []))
+        if entries:
+            yield key, label, entries
+
+
+def csca_page(content, path, subject, sections):
+    name, zh, pinyin = catalog.CSCA["subjects"][subject]
+    title = "CSCA " + name
+    groups = list(csca_groups(subject, sections))
+    main = crumbs([("главная", "../../index.html"), ("библиотека", "../index.html#csca"), (title, None)])
+    main += hero(title, "Подготовка к CSCA" if groups else "Скоро", (zh, pinyin))
+    for key, label, entries in groups:
+        files, links = split_items(entries)
+        body = render_materials(files, 2) + render_items(links, 2, len(files) + 1)
+        main += f'''
+    <section class="section" id="{key}">
+      <h2 class="section-label">{label}</h2>
+      <ul class="list rows">{body}
+      </ul>
+    </section>'''
+    main += '<nav class="nav-next"><a class="btn btn--outline" href="../index.html#csca">← CSCA</a></nav>'
+    return page(content, path, title, main)
+
+
+def csca_panel(prefix, sections):
+    rows = []
+    for i, (slug, (name, zh, pinyin)) in enumerate(catalog.CSCA["subjects"].items(), 1):
+        active = any(csca_groups(slug, sections))
+        tag = "a" if active else "div"
+        link = f' href="{prefix}csca/{slug}.html"' if active else ' aria-disabled="true"'
+        status = '' if active else ' · Скоро'
+        rows.append(f'''
+              <{tag} class="row row--plain hm-row"{link}>
+                <span class="row__num">{i:02}</span>
+                <span class="row__body"><span class="row__title">CSCA {name}</span><span class="row__text"><span lang="zh-CN">{zh}</span> · <span lang="zh-Latn">{pinyin}</span>{status}</span></span>
+                {ARROW}
+              </{tag}>''')
+    return f'''<!-- csca -->
+        <section class="section" id="csca" aria-labelledby="csca-title">
+          <p class="section-label">CSCA</p>
+          <div class="panel csca-panel">
+            <div class="hm-feature">
+              <h2 class="section-title" id="csca-title">Подготовка к CSCA</h2>
+              <p class="hm-feature__text">Материалы для подготовки к вступительному экзамену в китайские университеты. Программы экзамена, учебные пособия, терминология и пробные варианты.</p>
+              <span class="big-hanzi" aria-hidden="true">CSCA</span>
+            </div>
+            <div class="panel__side">{"".join(rows)}
+            </div>
+          </div>
+        </section>
+        <!-- /csca -->'''
+
+
 def build_all(content):
     """Все генерируемые страницы: {путь от корня: html}."""
     resources = load_resources()
@@ -1000,6 +1055,9 @@ def build_all(content):
             pages[path] = text
 
     sections = catalog.placements(records())
+    for subject in catalog.CSCA["subjects"]:
+        path = f"library/csca/{subject}.html"
+        pages[path] = csca_page(content, path, subject, sections)
     for slug, spec in textbook_pages().items():
         path = textbook_path(slug)
         pages[path] = textbook_detail(content, path, spec, sections)
@@ -1117,6 +1175,8 @@ def parent_page(content, rel_path):
     У страницы раздела внутри стандарта (library/hsk-1/2.0/phonetics.html)
     своего index.html в папке нет — её родитель это обзор уровня.
     """
+    if rel_path.startswith("library/csca/"):
+        return "library/index.html"
     parts = rel_path.split("/")
     std_dirs = {std["dir"] for std in content["standards"]}
     if len(parts) == 4 and parts[2] in std_dirs:
@@ -1269,6 +1329,9 @@ def check(content, pages):
     print("\nСгенерированные страницы: есть ли ссылка с родительской страницы")
     orphans = []
     for rel_path in pages:
+        if rel_path.startswith("library/csca/") and not any(csca_groups(
+                os.path.basename(rel_path)[:-5], catalog.placements(records()))):
+            continue
         parent = parent_page(content, rel_path)
         if not os.path.exists(os.path.join(BASE, parent)):
             continue
@@ -1326,7 +1389,7 @@ def manual_blocks(content):
             for i in range(1, len(spec["groups"]) + 1)}
     pages = {}
     for path in MANUAL_PAGES:
-        if not path.startswith("library/"):
+        if path != "index.html" and not path.startswith("library/"):
             continue
         def block(match):
             section = path + "#" + match[1]
@@ -1342,6 +1405,10 @@ def manual_blocks(content):
             return f"<!-- catalog:{match[1]} -->{markup}\n<!-- /catalog -->"
         actual = read(path)
         updated = re.sub(r"<!-- catalog:(\d+) -->.*?<!-- /catalog -->", block, actual, flags=re.S)
+        if path in ("index.html", "library/index.html"):
+            prefix = "library/" if path == "index.html" else ""
+            updated, count = re.subn(r"<!-- csca -->.*?<!-- /csca -->", csca_panel(prefix, sections), updated, flags=re.S)
+            catalog.require(count == 1, f"{path}: отсутствует блок CSCA")
         if path in ("library/index.html", "library/textbooks/index.html"):
             def book_cards(match):
                 slot = match[1]

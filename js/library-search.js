@@ -25,7 +25,7 @@
   const more = document.getElementById("search-more");
   const categories = {
     hsk: "HSK", grammar: "Грамматика", textbooks: "Учебники", journals: "Журналы",
-    practice: "Практика", culture: "Культура", additional: "Дополнительно"
+    csca: "CSCA", practice: "Практика", culture: "Культура", additional: "Дополнительно"
   };
   const labels = {
     levels: value => value.toUpperCase().replace("-", " ").replace("-", "–"),

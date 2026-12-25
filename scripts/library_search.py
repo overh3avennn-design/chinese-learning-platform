@@ -4,7 +4,7 @@ import re
 from pathlib import PurePosixPath
 from urllib.parse import quote
 
-from library_catalog import ROOT, public_url, published
+from library_catalog import CSCA, ROOT, public_url, published
 
 
 def readings():
@@ -51,6 +51,9 @@ def search_index(records):
                ("title", "description", "author", "levels", "standards", "category")}
         terms = [material["subcategory"], *material["tags"]]
         for placement in material["placements"]:
+            if material["category"] == "csca":
+                terms.extend(CSCA["subjects"][material["subcategory"]])
+                terms.append(CSCA["groups"][placement["section"].split("#")[1]])
             for key in ("title", "description"):
                 if placement.get(key) and placement[key] != row[key]:
                     terms.append(placement[key])
