@@ -237,7 +237,9 @@ async function readBody(request, limit) {
 // Рассуждения модели (QWEN_REASONING, QWEN_VISION_REASONING): none — выключить,
 // low / medium / high — уровень. Выключаем явным enabled: false: effort "none"
 // Polza отдаёт провайдеру как есть, а модель без такого уровня может его не понять.
-function reasoningParams(value) {
+function reasoningParams(value, task) {
+  // CanopyWave учитывает токены рассуждений даже с enabled: false для объяснений.
+  if (value === "none" && task === TASKS["explain-word"]) return { effort: "none" };
   return value === "none" ? { enabled: false } : { effort: value };
 }
 
@@ -263,7 +265,7 @@ async function askQwen(env, task, messages, log, model, stream) {
   }
   if (task.json) payload.response_format = { type: "json_object" };
   const reasoning = vision ? env.QWEN_VISION_REASONING : env.QWEN_REASONING;
-  if (reasoning) payload.reasoning = reasoningParams(reasoning);
+  if (reasoning) payload.reasoning = reasoningParams(reasoning, task);
   if (env.YC_SOCKET === "true") priceGuard(payload);
 
   const url = String(env.QWEN_BASE_URL).replace(/\/+$/, "") + "/chat/completions";
