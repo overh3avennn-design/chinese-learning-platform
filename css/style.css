@@ -253,6 +253,24 @@ a.side-row:hover {
   grid-template-columns: 48px minmax(0, 1fr) auto auto;
 }
 
+/* Комплект аудио занимает всю ширину после номера. */
+.mat > details[data-playlist] {
+  grid-column: 2 / -1;
+}
+
+details[data-playlist] > summary {
+  cursor: pointer;
+}
+
+details[data-playlist] .mat {
+  padding-inline: 0;
+}
+
+details[data-playlist] audio {
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
 .mat .row__title {
   color: var(--text);
   text-decoration: none;
