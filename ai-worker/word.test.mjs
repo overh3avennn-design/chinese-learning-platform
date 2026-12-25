@@ -102,7 +102,7 @@ test('a provider returning one complete response is not replayed as multiple fra
   assert.deepEqual(frames,[{...data,...answer}]);
 });
 
-test('only word explanations use effort none, including non-streaming requests',async t=>{
+test('text learning tasks use effort none while notebook vision keeps its existing parameters',async t=>{
   const original=globalThis.fetch;
   t.after(()=>{globalThis.fetch=original});
   const origin='https://site.test';
@@ -111,8 +111,8 @@ test('only word explanations use effort none, including non-streaming requests',
     QWEN_REASONING:'none',QWEN_VISION_REASONING:'none'};
   for(const [name,input,expected] of [
     ['explain-word',data,{effort:'none'}],
-    ['chat',{messages:[{role:'user',content:'你好'}]},{enabled:false}],
-    ['check-cards',{words:[{hanzi:'好'}]},{enabled:false}],
+    ['chat',{messages:[{role:'user',content:'你好'}]},{effort:'none'}],
+    ['check-cards',{words:[{hanzi:'好'}]},{effort:'none'}],
     ['notebook-cards',{image:'data:image/jpeg;base64,'+Buffer.from('ffd8ffc0000b080100020001011100ffd9','hex').toString('base64')},{enabled:false}]
   ]){
     const sent=[];

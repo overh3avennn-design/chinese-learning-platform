@@ -36,24 +36,31 @@
     return err;
   }
 
-  var cachedTicket;
+  var cachedTicket, pendingTicket;
   function identity() {
     var user = window.Account && Account.user();
-    if (!user) { cachedTicket = null; return Promise.resolve({}); }
+    if (!user) { pendingTicket = cachedTicket = null; return Promise.resolve({}); }
     if (cachedTicket && cachedTicket.user === user && cachedTicket.until > Date.now())
       return Promise.resolve(cachedTicket);
+    // Parallel strips of one photo can share the same in-flight ticket request.
+    if (pendingTicket && pendingTicket.user === user) return pendingTicket.promise;
     var until = Date.now() + 60000;
-    return Account.api("POST", "/ai/ticket", {}).then(function (session) {
-      if (!session.token || Account.user() !== user) throw fail("session", "Аккаунт изменился.");
+    var pending = {user:user};
+    pending.promise = Account.api("POST", "/ai/ticket", {}).then(function (session) {
+      if (!session.token || Account.user() !== user || pendingTicket !== pending) throw fail("session", "Аккаунт изменился.");
       return cachedTicket = { user: user, token: session.token, until: until };
+    }).finally(function () {
+      if (pendingTicket === pending) pendingTicket = null;
     });
+    pendingTicket = pending;
+    return pending.promise;
   }
 
   // Same frames as the HTTP stream, with no second POST on a socket failure.
-  function socketResponse(body, signal, metrics, start, word) {
+  function socketResponse(sessionReady, makeBody, signal, metrics, start, word) {
     var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
     var encoder = new TextEncoder();
-    var dispose, submitted = false, closed = false;
+    var dispose, submitted = false, closed = false, channel, session;
     var stream = new ReadableStream({
       start: function (controller) {
         function close() {
@@ -67,6 +74,38 @@
           close();
           controller.error(fail("incomplete", "Соединение прервано."));
         }
+        function reject(err) {
+          if (closed) return;
+          close();
+          controller.error(err);
+        }
+        // Only the handshake overlaps authentication. Keep the ticket, prompt and
+        // history local until both prerequisites and the final consent check pass.
+        function submit() {
+          if (!session || !channel || closed || submitted) return;
+          var body;
+          try { body = makeBody(session); } catch (err) { return reject(err); }
+          submitted = true;
+          fetch(ENDPOINT, {method:"POST", body:body, signal:signal, redirect:"error",
+            credentials:"omit", referrerPolicy:"no-referrer",
+            headers:{"Content-Type":"application/json","X-Chineasy-Socket":channel}
+          }).then(async function (res) {
+            if (closed || res.status === 204) return;
+            var reply = await res.json();
+            if (closed) return;
+            // Old gateways can still answer the original POST with a complete object.
+            if (word && res.ok && reply.ok && reply.result) {
+              controller.enqueue(encoder.encode(JSON.stringify({explanation:reply.result})+"\n"+JSON.stringify({done:true})+"\n"));
+              close();
+              controller.close();
+              return;
+            }
+            var error = reply.error;
+            close();
+            controller.error(fail(error?.code || "network", error?.message || "Ошибка сервера ИИ."));
+          }).catch(interrupt);
+        }
+        sessionReady.then(function (value) { session = value; submit(); }).catch(reject);
         dispose = close;
         ws.onerror = ws.onclose = interrupt;
         ws.onopen = function () { ws.send("open"); };
@@ -76,26 +115,10 @@
             if (!submitted) {
               if (typeof frame.channel !== "string" || !frame.channel || signal?.aborted ||
                   !window.ChineasyPermissions?.granted("ai")) return interrupt();
-              submitted = true;
+              if (channel) return interrupt();
+              channel = frame.channel;
               metrics.channelMs = Date.now()-start;
-              fetch(ENDPOINT, {method:"POST", body:body, signal:signal, redirect:"error",
-                credentials:"omit", referrerPolicy:"no-referrer",
-                headers:{"Content-Type":"application/json","X-Chineasy-Socket":frame.channel}
-              }).then(async function (res) {
-                if (closed || res.status === 204) return;
-                var reply = await res.json();
-                if (closed) return;
-                // Old gateways can still answer the original POST with a complete object.
-                if (word && res.ok && reply.ok && reply.result) {
-                  controller.enqueue(encoder.encode(JSON.stringify({explanation:reply.result})+"\n"+JSON.stringify({done:true})+"\n"));
-                  close();
-                  controller.close();
-                  return;
-                }
-                var error = reply.error;
-                close();
-                controller.error(fail(error?.code || "network", error?.message || "Ошибка сервера ИИ."));
-              }).catch(interrupt);
+              submit();
               return;
             }
             if (frame.status) metrics.gatewayMs ??= Date.now()-start;
@@ -186,21 +209,35 @@
     var word = task === "explain-word";
     var stream = (task === "chat" || word) && opts.onDelta && window.ReadableStream && window.TextDecoder &&
       (!word || !YANDEX_SOCKET || typeof WebSocket === "function");
-    return identity().then(function (session) {
-      metrics.authMs = Date.now()-start;
+    var initialUser = window.Account && Account.user() || undefined;
+    function makeBody(session) {
       if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
       if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
       if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
-      var payload = JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId || window.crypto?.randomUUID?.() });
-      if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET)
-        return socketResponse(payload, ctrl && ctrl.signal, metrics, start, word);
-      return fetch(ENDPOINT, {
-        redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
-        method: "POST",
-        headers: trial ? {"Content-Type":"application/json","X-Chineasy-Trial":window.ChineasyPermissions.trialAccess()} :
-          { "Content-Type": "application/json" },
-        body: payload,
-        signal: ctrl ? ctrl.signal : undefined
+      return JSON.stringify({ task: task, data: data || {}, ticket: session.token, stream: stream ? true : undefined, requestId: opts.requestId || window.crypto?.randomUUID?.() });
+    }
+    return Promise.resolve().then(function () {
+      if (ctrl && ctrl.signal.aborted) throw fail("aborted","Запрос отменён.");
+      if (!window.ChineasyPermissions?.granted("ai")) throw fail("permission","Согласие отозвано.");
+      if (initialUser !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
+      var sessionReady = identity().then(function (session) {
+        metrics.authMs = Date.now()-start;
+        return session;
+      });
+      if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET) {
+        try { return socketResponse(sessionReady, makeBody, ctrl && ctrl.signal, metrics, start, word); }
+        catch (err) { sessionReady.catch(function () {}); throw err; }
+      }
+      return sessionReady.then(function (session) {
+        var payload = makeBody(session);
+        return fetch(ENDPOINT, {
+          redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
+          method: "POST",
+          headers: trial ? {"Content-Type":"application/json","X-Chineasy-Trial":window.ChineasyPermissions.trialAccess()} :
+            { "Content-Type": "application/json" },
+          body: payload,
+          signal: ctrl ? ctrl.signal : undefined
+        });
       });
     }).then(function (res) {
       if (stream && res.ok && (res.headers.get("content-type") || "").includes("application/x-ndjson"))
