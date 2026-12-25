@@ -5,10 +5,11 @@ const { HttpError, badRequest } = require("./errors");
 const policy = require("./upload-policy");
 const PART = 6 * 1024 * 1024;
 const BLOCK = 384 * 1024;
-const formats = new Set(["pdf","mp4","docx","pptx","jpg","jpeg","png"]);
+const formats = new Set(["pdf","mp3","mp4","docx","pptx","jpg","jpeg","png"]);
 const day = 86400000;
 function signature(bytes, format) {
   if (format === "pdf") return bytes.subarray(0,5).toString() === "%PDF-";
+  if (format === "mp3") return bytes.subarray(0,6).toString("hex") === "494433030000";
   if (format === "mp4") return bytes.subarray(4,8).toString() === "ftyp";
   if (format === "png") return bytes.subarray(0,8).toString("hex") === "89504e470d0a1a0a";
   if (format === "jpg" || format === "jpeg") return bytes.subarray(0,3).toString("hex") === "ffd8ff";

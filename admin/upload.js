@@ -1,7 +1,7 @@
 "use strict";
 
 const uploadEndpoint = "/admin/v1/uploads/";
-const acceptedUploadTypes = ".pdf,.mp4,.jpg,.jpeg,.png,.docx,.pptx";
+const acceptedUploadTypes = ".pdf,.mp3,.mp4,.jpg,.jpeg,.png,.docx,.pptx";
 const pauseUpload = ms => new Promise(resolve => setTimeout(resolve,ms));
 
 function uploadCache(account,file) {

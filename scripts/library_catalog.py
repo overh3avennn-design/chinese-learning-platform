@@ -120,14 +120,60 @@ def material_cover(record, prefix=""):
     return prefix + record["cover"] if record.get("cover") else None
 
 
+# Admin intake assigns 999999 until an editor changes the placement order.
+HSK_KINDS = ("textbook", "workbook", "answers", "words", "recognition", "grammar",
+             "exercises", "tests", "other", "requirements", "teacher")
+HSK_RULES = [
+    ("teacher", r"преподавател|для учител|teacher|教师|老师用书"),
+    ("requirements", r"требован|формат экзамена|программа экзамена|syllabus|考试大纲"),
+    ("other", r"аудио|audio|录音(?!文本及答案)"),
+    ("tests", r"пробн|вариант экзамена|mock|模拟|мини-тест"),
+    ("other", r"课本答案|ответы к учебнику|textbook answers"),
+    ("answers", r"ответ|答案|answer key|solutions"),
+    ("workbook", r"рабоч\w* тетрад|workbook|练习册|学练手册"),
+    ("textbook", r"учебник|textbook|课本|教程"),
+    ("recognition", r"узнаван|иероглифы для чтения|认读"),
+    ("words", r"список (?:новых )?слов|таблица слов|накопительный словарь|word list|词汇"),
+    ("exercises", r"упражнен|задани|прописи|для письма|写字|exercises"),
+    ("grammar", r"грамматик|грамматическ|grammar|语法"),
+]
+
+
+def hsk_kind(title, section):
+    for kind, pattern in HSK_RULES:
+        if re.search(pattern, title, re.I):
+            return kind
+    return {"grammar": "grammar", "vocabulary": "words",
+            "characters": "recognition"}.get(section, "other")
+
+
+def hsk_key(title, section, order=999999, kind=None):
+    kind = kind or hsk_kind(title, section)
+    natural = tuple(int(t) if i % 2 else t for i, t in
+                    enumerate(re.split(r"(\d+)", title.casefold())))
+    return HSK_KINDS.index(kind), order, natural
+
+
+def placement_key(pair):
+    p, r = pair
+    if not p["section"].startswith("hsk-"):
+        return (p["order"],)
+    return hsk_key(p.get("title", r["title"]), p["section"].split("/")[-1],
+                   p["order"], p.get("kind"))
+
+
 def placements(records):
     sections = defaultdict(list)
     for r in published(records):
         for p in r["placements"]:
             sections[p["section"]].append((p, r))
     for group in sections.values():
-        group.sort(key=lambda pair: pair[0]["order"])
+        group.sort(key=placement_key)
     return sections
+
+
+def audio_set(record):
+    return len(record["files"]) > 1 and all(f["format"] == "mp3" for f in record["files"])
 
 
 def items(entries):
@@ -135,10 +181,17 @@ def items(entries):
     for p, r in entries:
         base = dict(label=p.get("title", r["title"]), desc=p.get("description", r["description"]),
                     type=p.get("badge", r.get("badge", "")))
+        if p["section"].startswith("hsk-"):
+            base["hskKey"] = placement_key((p, r))
         if material_cover(r):
             base["preview"] = material_cover(r)
         if r.get("url"):
             rows.append(dict(base, url=r["url"]))
+        if "hskKey" in base and audio_set(r):
+            rows.append(dict(base, file=r["files"][0]["path"], tracks=[
+                dict(file=f["path"], label=f.get("label") or f"Трек {i}", type="MP3")
+                for i, f in enumerate(r["files"], 1)], anchor="material-" + r["id"]))
+            continue
         for f in r["files"]:
             row = dict(base, file=f["path"])
             if f.get("managed") and f == r["files"][0]:

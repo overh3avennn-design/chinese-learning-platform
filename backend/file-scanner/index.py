@@ -317,6 +317,53 @@ def check_video(container, first_bytes, total):
         raise ValueError("mp4_video")
 
 
+def check_mp3(stream, size):
+    """Accept ID3v2.3 followed by a complete MPEG-1 Layer III stream."""
+    header = stream.read(10)
+    if len(header) != 10 or header[:6] != b"ID3\x03\x00\x00" or max(header[6:]) > 127:
+        raise ValueError("mp3_header")
+    length = sum(n << (7 * i) for i, n in enumerate(reversed(header[6:])))
+    if length > min(2 * 1024**2, size - 10):
+        raise ValueError("mp3_tag_size")
+    tag = stream.read(length)
+    pos = 0
+    seen = set()
+    while pos < length and tag[pos]:
+        key = tag[pos:pos+4]
+        count = int.from_bytes(tag[pos+4:pos+8], "big")
+        if key in seen or tag[pos+8:pos+10] != b"\0\0" or not 0 < count <= length-pos-10:
+            raise ValueError("mp3_tag")
+        seen.add(key)
+        pos += 10
+        value = tag[pos:pos+count]
+        pos += count
+        if key == b"APIC" and value.startswith(b"\0image/jpeg\0\x03\0"):
+            check_image(io.BytesIO(value[14:]), "jpg")
+        elif key == b"PRIV" and value.startswith(b"XMP\0") and count <= 65536:
+            ElementTree.fromstring(value[4:].rstrip(b"\0"))
+        elif key not in {b"TALB", b"TIT2", b"TPE1", b"TCON", b"TYER", b"TDAT", b"TIME"} or count > 4096:
+            raise ValueError("mp3_metadata")
+    if any(tag[pos:]):
+        raise ValueError("mp3_padding")
+    rates = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0)
+    frames = 0
+    while stream.tell() < size:
+        frame = stream.read(4)
+        if size - stream.tell() == 124 and frame.startswith(b"TAG"):
+            stream.seek(124, 1)  # fixed-length ID3v1 footer
+            break
+        if len(frame) != 4 or frame[:2] not in (b"\xff\xfa", b"\xff\xfb"):
+            raise ValueError("mp3_frame")
+        bitrate = rates[frame[2] >> 4]
+        hz = (44100, 48000, 32000, 0)[(frame[2] >> 2) & 3]
+        if not bitrate or not hz or (frame[3] & 3) == 2:
+            raise ValueError("mp3_rate")
+        stream.seek(144000 * bitrate // hz + ((frame[2] >> 1) & 1) - 4, 1)
+        frames += 1
+    if stream.tell() != size or frames < 3:
+        raise ValueError("mp3_length")
+
+
 def scan(response, size, fmt, expected_parts, evidence=None, owner=False):
     sha = hashlib.sha256()
     legacy = hashlib.md5(usedforsecurity=False) if evidence is not None else None
@@ -381,6 +428,8 @@ def scan(response, size, fmt, expected_parts, evidence=None, owner=False):
             pdf = None
             if fmt in {"docx","pptx"}:
                 check_office(temp,fmt)
+            elif fmt=="mp3":
+                check_mp3(temp, size)
             elif fmt=="pdf":
                 pdf = check_pdf(temp, owner)
             elif fmt in {"jpg","jpeg","png"}:
