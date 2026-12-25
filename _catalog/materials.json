@@ -12566,6 +12566,2074 @@
         }
       ],
       "badge": "PDF"
+    },
+    {
+      "id": "csca-math-3b93ce23f5ac",
+      "title": "Математика CSCA · Апрель 2026",
+      "originalTitle": "CSCA — Математика — Апрель 2026",
+      "description": "48 задач с ключом. В первом задании нужно сравнить два множества нечётных чисел.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Апрель 2026",
+        "CSCA — Математика — Апрель 2026"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 299247,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "3b93ce23f5ac2562a2aea62dc6b2ab5d9596db15571ad9f048b2aa7efc781cd1"
+          },
+          "path": "library/materials/csca-math-3b93ce23f5ac/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-3b93ce23f5ac/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-9f6e36fd9f77",
+      "title": "Математика CSCA · Декабрь 2025",
+      "originalTitle": "CSCA Math — December 2025",
+      "description": "48 вопросов с ответами. Вариант открывается задачей о включении множеств.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Декабрь 2025",
+        "CSCA Math — December 2025"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 295183,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "9f6e36fd9f77c165ea7e9fc606fd8fffc1eb5f459251809b84aae72cd45dda08"
+          },
+          "path": "library/materials/csca-math-9f6e36fd9f77/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-9f6e36fd9f77/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-42d9660163b5",
+      "title": "Математика CSCA · Обратная функция",
+      "originalTitle": "Inverse Function",
+      "description": "Как поменять местами аргумент и значение функции и проверить полученную формулу.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Обратная функция",
+        "Inverse Function"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 83928,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "42d9660163b5801f294736fc1f8bf9733b5d6bbb49a1578a3d2a367a25699e73"
+          },
+          "path": "library/materials/csca-math-42d9660163b5/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-42d9660163b5/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-0c29ae740ca5",
+      "title": "Математика CSCA · Январь 2026",
+      "originalTitle": "CSCA — Математика — Январь 2026",
+      "description": "48 заданий и ключ. Первый вопрос проверяет понимание пустого множества.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Январь 2026",
+        "CSCA — Математика — Январь 2026"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 307310,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "0c29ae740ca52f74ae1df50f4fa1b3594297f1f33bd45d03af1da0f6b596191c"
+          },
+          "path": "library/materials/csca-math-0c29ae740ca5/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-0c29ae740ca5/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-af941f7710a3",
+      "title": "Математика CSCA · Июнь 2026",
+      "originalTitle": "CSCA — Математика — Июнь 2026",
+      "description": "48 вопросов и ключ. В начале нужно записать множество корней квадратного уравнения.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Июнь 2026",
+        "CSCA — Математика — Июнь 2026"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 293550,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "af941f7710a33b605c9e352156bb2e28177e3ef941a7e76dada81db0ad4dfc05"
+          },
+          "path": "library/materials/csca-math-af941f7710a3/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-af941f7710a3/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-b75b7c1c6990",
+      "title": "Математика CSCA · Март 2026",
+      "originalTitle": "CSCA — Математика — Март 2026",
+      "description": "48 заданий с ключом. Первое задание посвящено границам числового промежутка.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Март 2026",
+        "CSCA — Математика — Март 2026"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 294172,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "b75b7c1c69906e50185e0e868675f7dfe095750ccef9211c4f03a892ed254306"
+          },
+          "path": "library/materials/csca-math-b75b7c1c6990/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-b75b7c1c6990/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-7ed66eac56a2",
+      "title": "Математика CSCA · Пробный вариант 10 по имени файла",
+      "originalTitle": "CSCA Math Mock Test",
+      "description": "48 заданий. Тест начинается с выбора верного математического утверждения.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 10 по имени файла",
+        "CSCA Math Mock Test"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 111133,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "7ed66eac56a2d1c540c5981b23ff52167f36535c08ef1431a264aaadac4dc21c"
+          },
+          "path": "library/materials/csca-math-7ed66eac56a2/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-7ed66eac56a2/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-0b95b2d13d4a",
+      "title": "Математика CSCA · Пробный вариант 11 по имени файла",
+      "originalTitle": "CSCA Math Mock Test",
+      "description": "48 заданий с выбором ответа. Первый вопрос предлагает сравнить математические записи.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 11 по имени файла",
+        "CSCA Math Mock Test"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 116719,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "0b95b2d13d4a1e07a0e130ab3ed01f20bf103b99dd5f546e4d49d380958f838b"
+          },
+          "path": "library/materials/csca-math-0b95b2d13d4a/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-0b95b2d13d4a/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-ed3199fd770e",
+      "title": "Математика CSCA · Ноябрьский пробный вариант",
+      "originalTitle": "CSCA Math Practice Test NOV",
+      "description": "48 вопросов, ключ и пояснения к решениям. Год на титульном листе не указан.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Ноябрьский пробный вариант",
+        "CSCA Math Practice Test NOV"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 155487,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "ed3199fd770ea3874c98bcdd0e2f16c8a90887a645e2867982158b83b23ae3be"
+          },
+          "path": "library/materials/csca-math-ed3199fd770e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-ed3199fd770e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-8e29f8058bda",
+      "title": "Математика CSCA · Пробный вариант 3 с множествами X и Y",
+      "originalTitle": "CSCA Math Mock Test 3",
+      "description": "48 заданий на двух языках. Во внутреннем заголовке указан номер 3, в имени файла — 2.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 3 с множествами X и Y",
+        "CSCA Math Mock Test 3"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 111210,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "8e29f8058bdab56e9137743cbf349539c70b72eb82728dc016de6ebebbc79104"
+          },
+          "path": "library/materials/csca-math-8e29f8058bda/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-8e29f8058bda/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-ec50d480ea28",
+      "title": "Математика CSCA · Пробный вариант 2",
+      "originalTitle": "CSCA Math Mock Test 2",
+      "description": "48 вопросов. Начальные задания проверяют знание обозначений числовых множеств.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 2",
+        "CSCA Math Mock Test 2"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 111528,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "ec50d480ea2884d3d908defe6255298a22b2c87f7e523bdd89c4e660c0b74d3a"
+          },
+          "path": "library/materials/csca-math-ec50d480ea28/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-ec50d480ea28/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-e0a8ed2d5ffc",
+      "title": "Математика CSCA · Чётность функций. Практика",
+      "originalTitle": "Even and Odd Functions",
+      "description": "Задачи по уровням сложности на проверку симметрии функции при замене аргумента на противоположный.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Чётность функций. Практика",
+        "Even and Odd Functions"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 110536,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "e0a8ed2d5ffc3a035c3a6d04ddbbfbb352d09d916f36c5ade0b48360c1e426f0"
+          },
+          "path": "library/materials/csca-math-e0a8ed2d5ffc/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-e0a8ed2d5ffc/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-1a0ca008b4cb",
+      "title": "Математика CSCA · Чётные и нечётные функции",
+      "originalTitle": "Even and Odd Functions",
+      "description": "Определения чётности, проверка области определения и симметрии графика.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Чётные и нечётные функции",
+        "Even and Odd Functions"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 94082,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "1a0ca008b4cbd1eb57a784ad718f246d3fdb9ab1aa1c1dc43b6693cab068ff47"
+          },
+          "path": "library/materials/csca-math-1a0ca008b4cb/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-1a0ca008b4cb/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-28abc4cff55e",
+      "title": "Математика CSCA · Монотонность функций. Практика",
+      "originalTitle": "Monotonicity of Functions",
+      "description": "Упражнения на определение характера монотонности и промежутков возрастания и убывания.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Монотонность функций. Практика",
+        "Monotonicity of Functions"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 108779,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "28abc4cff55e3f46080238515f54624c0153d9926f440b33e49672c0e720becb"
+          },
+          "path": "library/materials/csca-math-28abc4cff55e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-28abc4cff55e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-e6f417d159e4",
+      "title": "Математика CSCA · Монотонность функций",
+      "originalTitle": "Monotonicity of Functions",
+      "description": "Как сравнивать значения функции в двух точках и находить промежутки монотонности.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Монотонность функций",
+        "Monotonicity of Functions"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 105399,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "e6f417d159e4bed74b850947f95bdc4f573012dee58863ba80ddaa17eabba02a"
+          },
+          "path": "library/materials/csca-math-e6f417d159e4/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-e6f417d159e4/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-25c4ef4733e9",
+      "title": "Математика CSCA · Свойства прямых. Практика",
+      "originalTitle": "Properties of Lines",
+      "description": "34 задачи по семи подтемам о наклоне и взаимном расположении прямых.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Свойства прямых. Практика",
+        "Properties of Lines"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 111626,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "25c4ef4733e995e38064565a042a650dbe9f0d731e37bc2b8b45e6b418105707"
+          },
+          "path": "library/materials/csca-math-25c4ef4733e9/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-25c4ef4733e9/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-b2ea5c43795e",
+      "title": "Математика CSCA · Свойства прямых",
+      "originalTitle": "Properties of Lines",
+      "description": "Связь углового коэффициента с тангенсом угла наклона и уравнением прямой.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Свойства прямых",
+        "Properties of Lines"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 94993,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "b2ea5c43795e71ea14ef80ab5869957fbeb6f9c2c258ee127e54d20458032c85"
+          },
+          "path": "library/materials/csca-math-b2ea5c43795e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-b2ea5c43795e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-6fe056d0109f",
+      "title": "Математика CSCA · Конические сечения",
+      "originalTitle": "Conic Sections",
+      "description": "Как распознавать кривые по уравнениям и определять их геометрические параметры.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Конические сечения",
+        "Conic Sections"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 110285,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "6fe056d0109f62c0f815bebb26570eaef3e1916c4fa8ad66d537fc0454d0a12d"
+          },
+          "path": "library/materials/csca-math-6fe056d0109f/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-6fe056d0109f/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-2d9e9b4902cd",
+      "title": "Математика CSCA · Пробный вариант 1. Разбор 13 задач",
+      "originalTitle": "Hard Problems Breakdown",
+      "description": "Пошаговые решения выбранных трудных вопросов первого пробного теста.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Ответы и решения",
+        "Пробный вариант 1. Разбор 13 задач",
+        "Hard Problems Breakdown"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 107529,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "2d9e9b4902cda4c7c17a4586d8058737e5b4c696c1122a4c9fea68acc0fce1fc"
+          },
+          "path": "library/materials/csca-math-2d9e9b4902cd/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-2d9e9b4902cd/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#answers",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-7f365249e0d9",
+      "title": "Математика CSCA · Пробный вариант 1",
+      "originalTitle": "CSCA Math",
+      "description": "48 вопросов с ключом. Вариант начинается со сравнения множеств чётных чисел.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 1",
+        "CSCA Math"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 431679,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "7f365249e0d93bf249fd0f1f6c7298cde8d4e7d9156707be6d617cbe1bda1e7f"
+          },
+          "path": "library/materials/csca-math-7f365249e0d9/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-7f365249e0d9/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-7b687146cef7",
+      "title": "Математика CSCA · Пробный вариант 3 с простыми числами",
+      "originalTitle": "CSCA Math Mock Test 3",
+      "description": "48 вопросов. Первое задание использует множество простых чисел и его подмножество.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант 3 с простыми числами",
+        "CSCA Math Mock Test 3"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 116174,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "7b687146cef7290e507006c136c85d158cca5da57a5abbf75f200a40e9e5ac31"
+          },
+          "path": "library/materials/csca-math-7b687146cef7/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-7b687146cef7/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-ee12e2cb02c9",
+      "title": "Математика CSCA · Комплексные числа с нуля",
+      "originalTitle": "From Scratch · Foundations",
+      "description": "Одностраничное введение в мнимую единицу и запись комплексного числа.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Комплексные числа с нуля",
+        "From Scratch · Foundations"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 68504,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "ee12e2cb02c9ed9d9dcbe06a472c552e4f70965b95e396f85dfd98b9dd6d36f0"
+          },
+          "path": "library/materials/csca-math-ee12e2cb02c9/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-ee12e2cb02c9/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-c27b64fbd79e",
+      "title": "Математика CSCA · Комплексные числа. Методы вычислений",
+      "originalTitle": "Complex Numbers",
+      "description": "Сопряжение, деление и переход к тригонометрической форме комплексного числа.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Комплексные числа. Методы вычислений",
+        "Complex Numbers"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 91841,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "c27b64fbd79e43f1d219f5266ee4fa3997ac1b080779b70b8d93c37320e8433b"
+          },
+          "path": "library/materials/csca-math-c27b64fbd79e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-c27b64fbd79e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-b1e18ae0f386",
+      "title": "Математика CSCA · Логарифмы. 50 заданий",
+      "originalTitle": "Logarithms CSCA",
+      "description": "Вычисление выражений с разными основаниями логарифмов. В конце дан ключ.",
+      "language": "en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Логарифмы. 50 заданий",
+        "Logarithms CSCA"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 51484,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "b1e18ae0f38637489d2352b7bfce559cfc18cc05e20839e8fbb7079291f98a01"
+          },
+          "path": "library/materials/csca-math-b1e18ae0f386/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-b1e18ae0f386/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-46d9eb6a7b55",
+      "title": "Математика CSCA · Векторы. Четыре приёма",
+      "originalTitle": "Векторы: 4 приёма",
+      "description": "Как складывать и вычитать векторы и преобразовывать цепочки перед решением задач.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Векторы. Четыре приёма",
+        "Векторы: 4 приёма"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 103743,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "46d9eb6a7b556f6cd8a0c6166e409ec72a565b21099453b977fc718a3fae0d38"
+          },
+          "path": "library/materials/csca-math-46d9eb6a7b55/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-46d9eb6a7b55/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-81cc8011730a",
+      "title": "Математика CSCA · Векторы. Разбор пяти задач",
+      "originalTitle": "Векторы: задачи CSCA",
+      "description": "Пять решений с пояснениями, начиная с покоординатного вычитания векторов.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Ответы и решения",
+        "Векторы. Разбор пяти задач",
+        "Векторы: задачи CSCA"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 85948,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "81cc8011730a1e8c86b99aa4a8f59fca81cc19ee12bc87a17ea291df9df0932c"
+          },
+          "path": "library/materials/csca-math-81cc8011730a/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-81cc8011730a/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#answers",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-a0e502ef625c",
+      "title": "Математика CSCA · Уравнение окружности",
+      "originalTitle": "Equation of a Circle",
+      "description": "Как связаны центр, радиус и коэффициенты уравнения окружности.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Уравнение окружности",
+        "Equation of a Circle"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 96720,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "a0e502ef625cde7eed210b46cbd00bd0880aa6a2faf26586f58be9774884f24e"
+          },
+          "path": "library/materials/csca-math-a0e502ef625c/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-a0e502ef625c/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-9e5c7148f7d0",
+      "title": "Математика CSCA · Окружность. 29 заданий",
+      "originalTitle": "Circle Equation Practice",
+      "description": "Задачи на поиск центра и радиуса и составление уравнения окружности.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Окружность. 29 заданий",
+        "Circle Equation Practice"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 103176,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "9e5c7148f7d095dc96cca8e4b5d6a8c10cbc5417d1e6f19fd7d16e46d906e10a"
+          },
+          "path": "library/materials/csca-math-9e5c7148f7d0/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-9e5c7148f7d0/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-d208e4c3f82c",
+      "title": "Математика CSCA · Декабрь 2026",
+      "originalTitle": "CSCA Mathematics (English) December 2026",
+      "description": "48 вопросов на английском с четырьмя вариантами ответа и итоговым ключом.",
+      "language": "en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Декабрь 2026",
+        "CSCA Mathematics (English) December 2026"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 134544,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "d208e4c3f82c8ead77acb636d023389d8b8fb0b21a420997ff6617e7e21c5e99"
+          },
+          "path": "library/materials/csca-math-d208e4c3f82c/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-d208e4c3f82c/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-bf8278e0f5a1",
+      "title": "Математика CSCA · Конические сечения. Практика",
+      "originalTitle": "Conic Sections",
+      "description": "Тренировка работы с уравнениями кривых, начиная с построения окружности по центру и радиусу.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Конические сечения. Практика",
+        "Conic Sections"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 118885,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "bf8278e0f5a1124048b811456f10ed571c674d3a3ff748d09383299fb1bbd60b"
+          },
+          "path": "library/materials/csca-math-bf8278e0f5a1/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-bf8278e0f5a1/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-236b52664555",
+      "title": "Математика CSCA · Наклон и уравнение прямой. Практика",
+      "originalTitle": "Slope and the Equation of a Line",
+      "description": "Вычисление наклона по двум точкам и задачи на взаимное расположение прямых.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Наклон и уравнение прямой. Практика",
+        "Slope and the Equation of a Line"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 140429,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "236b52664555c02db27397744021f73ee5e2ff6b6afd416cd5150a817cf6fb80"
+          },
+          "path": "library/materials/csca-math-236b52664555/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-236b52664555/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-5eaa547b18cb",
+      "title": "Математика CSCA · Угловой коэффициент и уравнение прямой",
+      "originalTitle": "Slope and the Equation of a Line",
+      "description": "Угол наклона, переход к уравнению прямой и условия перпендикулярности.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Угловой коэффициент и уравнение прямой",
+        "Slope and the Equation of a Line"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 118153,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "5eaa547b18cb0d6cba44de482ea0a01cbdf6b11ded0209f407a0aede7463af11"
+          },
+          "path": "library/materials/csca-math-5eaa547b18cb/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-5eaa547b18cb/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-394bca110f8c",
+      "title": "Математика CSCA · Векторы. Теория и 50 упражнений",
+      "originalTitle": "Full Guide · Theory + 50 Practice",
+      "description": "Краткое объяснение координат вектора и упражнения на основные операции.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Векторы. Теория и 50 упражнений",
+        "Full Guide · Theory + 50 Practice"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 109648,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "394bca110f8ca2032e83f28f2aca3313516de3124ece9d3c8fe7f784d5b94717"
+          },
+          "path": "library/materials/csca-math-394bca110f8c/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-394bca110f8c/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-344311319bb2",
+      "title": "Математика CSCA · Комплексные числа. 50 базовых заданий",
+      "originalTitle": "Warm-up · 50 Basics",
+      "description": "Устная тренировка арифметических действий с действительной и мнимой частями.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Комплексные числа. 50 базовых заданий",
+        "Warm-up · 50 Basics"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 58732,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "344311319bb263dbdc83d6c2ac10d26ac16506958ee0b35034cb88433ea81bd9"
+          },
+          "path": "library/materials/csca-math-344311319bb2/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-344311319bb2/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-5c3c90c8a229",
+      "title": "Математика CSCA · Комплексные числа. 15 сложных заданий",
+      "originalTitle": "Practice · 15 Tasks",
+      "description": "Отработка приёмов преобразования выражений, включая повторное возведение в квадрат.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Комплексные числа. 15 сложных заданий",
+        "Practice · 15 Tasks"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 63543,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "5c3c90c8a229f176c5e0656c0647d3d5557c48bfa6edaead19ad3d446dddcc94"
+          },
+          "path": "library/materials/csca-math-5c3c90c8a229/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-5c3c90c8a229/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-ad4088c11f3a",
+      "title": "Математика CSCA · Множества и неравенства",
+      "originalTitle": "CSCA — Множества и неравенства — практика",
+      "description": "30 вопросов с ключом о числовых промежутках и отношениях между множествами.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": null,
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Множества и неравенства",
+        "CSCA — Множества и неравенства — практика"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 273369,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "ad4088c11f3a64592c4c78a1bb2b934685a5c8df07bebf06971372ea3629683a"
+          },
+          "path": "library/materials/csca-math-ad4088c11f3a/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-ad4088c11f3a/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-1409850ab309",
+      "title": "Математика CSCA · Область определения и множество значений",
+      "originalTitle": "Domain and Range of a Function",
+      "description": "Как учитывать ограничения на знаменатель и находить допустимые аргументы и значения.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Область определения и множество значений",
+        "Domain and Range of a Function"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 123187,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "1409850ab30995f3738a01fa9fbba3ae751a6d0a3879e34bc46a0657c08fdd47"
+          },
+          "path": "library/materials/csca-math-1409850ab309/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-1409850ab309/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-b2d47b4a8a58",
+      "title": "Математика CSCA · Область определения и множество значений. Практика",
+      "originalTitle": "Domain and Range of a Function",
+      "description": "Задачи на поиск ограничений и диапазона значений, начиная с дробно-рациональных функций.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Область определения и множество значений. Практика",
+        "Domain and Range of a Function"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 129262,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "b2d47b4a8a587b55d851a7735d4d92fdad8f18c535894a5acc3122239791ab2e"
+          },
+          "path": "library/materials/csca-math-b2d47b4a8a58/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-b2d47b4a8a58/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-8292c982eca7",
+      "title": "Математика CSCA · Сложные задачи на векторы",
+      "originalTitle": "Практика сложных заданий CSCA",
+      "description": "Отработка действий с координатами и вычитания векторов в формате коротких задач.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Сложные задачи на векторы",
+        "Практика сложных заданий CSCA"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 56923,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "8292c982eca7e26d7ca1526ecd979b4f660e077d4c11eda2eafcf3d705658d26"
+          },
+          "path": "library/materials/csca-math-8292c982eca7/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-8292c982eca7/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-6df49598097e",
+      "title": "Математика CSCA · Словарь математических терминов",
+      "originalTitle": "Словарь терминов",
+      "description": "Тематические таблицы терминов на трёх языках, включая тригонометрию.",
+      "language": "ru, en, zh",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Предметная терминология",
+        "Словарь математических терминов",
+        "Словарь терминов"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 108890,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "6df49598097e576d49e6f1c9862a5bd075b65db7c0caed551afaabcf25b8021a"
+          },
+          "path": "library/materials/csca-math-6df49598097e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-6df49598097e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#terms",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-76d6db37cf4e",
+      "title": "Математика CSCA · Пробный вариант с выбором верного утверждения",
+      "originalTitle": "CSCA Math Mock Test",
+      "description": "48 двуязычных вопросов. Номер варианта в заголовке не указан.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Пробные варианты",
+        "Пробный вариант с выбором верного утверждения",
+        "CSCA Math Mock Test"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 112964,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "76d6db37cf4ea9fcdf9b707704f6026ebd898e6aed5d8e16ff7084f39cc679ef"
+          },
+          "path": "library/materials/csca-math-76d6db37cf4e/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-76d6db37cf4e/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#practice",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-87acb6989174",
+      "title": "Математика CSCA · Девять сложных заданий пробного теста",
+      "originalTitle": "CSCA Math Solutions · 9 Hardest Tasks",
+      "description": "Разбор девяти выбранных вопросов с пояснениями к вычислениям.",
+      "language": "ru, en",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Ответы и решения",
+        "Девять сложных заданий пробного теста",
+        "CSCA Math Solutions · 9 Hardest Tasks"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 91836,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "87acb69891748fe3d8c0694d36596ba459760dbafdcf1593094ea18f535a83b3"
+          },
+          "path": "library/materials/csca-math-87acb6989174/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-87acb6989174/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#answers",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-58bbe389da52",
+      "title": "Математика CSCA · Логарифмы. Памятка",
+      "originalTitle": "Логарифмы для CSCA",
+      "description": "Определение, ограничения, свойства, монотонность и знак логарифма с примерами на одной странице.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Формулы и теория",
+        "Логарифмы. Памятка",
+        "Логарифмы для CSCA"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 385165,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "58bbe389da529beb6a42a58ba702b6591eec62be458a99731bf21cfbf9de384d"
+          },
+          "path": "library/materials/csca-math-58bbe389da52/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-58bbe389da52/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#theory",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
+    },
+    {
+      "id": "csca-math-2f06530165e4",
+      "title": "Математика CSCA · Векторы. 20 тренировочных заданий",
+      "originalTitle": "Practice · 20 навыков для трудных задач",
+      "description": "Отработка четырёх приёмов, начиная со сборки цепочки векторов.",
+      "language": "ru",
+      "author": "@csca_x",
+      "source": "Telegram @csca_x",
+      "tags": [
+        "CSCA",
+        "математика",
+        "Учебные пособия",
+        "Векторы. 20 тренировочных заданий",
+        "Practice · 20 навыков для трудных задач"
+      ],
+      "category": "csca",
+      "subcategory": "math",
+      "levels": [],
+      "standards": [],
+      "files": [
+        {
+          "id": "main",
+          "format": "pdf",
+          "size": 76013,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "2f06530165e4bdf0d959f3f3e94deab29f0be9031d62931caa82493bfed4aba8"
+          },
+          "path": "library/materials/csca-math-2f06530165e4/main.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "materials/csca-math-2f06530165e4/main.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "csca/math#books",
+          "order": 999999
+        }
+      ],
+      "cover": null,
+      "added": "2026-12-26",
+      "updated": "2026-12-26",
+      "access": "public",
+      "status": "published"
     }
   ],
   "textbookPages": {
