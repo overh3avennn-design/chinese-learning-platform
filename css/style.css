@@ -6842,3 +6842,39 @@ button.hz-ai-word:hover {
 .fc-camera-shots li { display: grid; gap: 4px; flex: 0 0 105px; }
 .fc-camera-shots img { display: block; width: 105px; height: 75px; object-fit: cover; }
 .fc-camera [hidden] { display: none; }
+
+.dict-parse [hidden] {
+  display: none;
+}
+
+.dict-parse__head,
+.dict-parse details {
+  overflow-wrap: anywhere;
+}
+
+.dict-parse__translation:not(:empty) {
+  margin: 12px 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.dict-parse details {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.dict-parse summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.dict-parse details p {
+  margin: 12px 0 0;
+  line-height: 1.55;
+}
+
+.dict-parse__foot [role=status] {
+  font-size: 14px;
+  color: var(--text-2);
+}

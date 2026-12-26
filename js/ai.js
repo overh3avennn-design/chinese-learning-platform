@@ -57,7 +57,7 @@
   }
 
   // Same frames as the HTTP stream, with no second POST on a socket failure.
-  function socketResponse(sessionReady, makeBody, signal, metrics, start, word) {
+  function socketResponse(sessionReady, makeBody, signal, metrics, start, structured) {
     var ws = new WebSocket(ENDPOINT.replace(/^https:/, "wss:") + "socket");
     var encoder = new TextEncoder();
     var dispose, submitted = false, closed = false, channel, session;
@@ -94,7 +94,7 @@
             var reply = await res.json();
             if (closed) return;
             // Old gateways can still answer the original POST with a complete object.
-            if (word && res.ok && reply.ok && reply.result) {
+            if (structured && res.ok && reply.ok && reply.result) {
               controller.enqueue(encoder.encode(JSON.stringify({explanation:reply.result})+"\n"+JSON.stringify({done:true})+"\n"));
               close();
               controller.close();
@@ -138,7 +138,7 @@
     return new Response(stream, {headers:{"Content-Type":"application/x-ndjson"}});
   }
 
-  async function consume(res, onDelta, metrics, start, word) {
+  async function consume(res, onDelta, metrics, start, structured, task) {
     var reader = res.body.getReader();
     var decoder = new TextDecoder("utf-8", {fatal:true});
     var buffer = "", text = "", complete = false, explanation;
@@ -151,14 +151,14 @@
         buffer = lines.pop();
         for (var line of lines) {
           var frame = JSON.parse(line);
-          if (word) {
+          if (structured) {
             if (frame.done && !frame.truncated && explanation) {
               if (frame.timing) metrics.server = frame.timing;
               complete = true;
               return explanation;
             }
-            if (!frame.explanation || typeof frame.explanation.meaning !== "string" ||
-                !frame.explanation.meaning.trim()) throw fail("incomplete", "Объяснение прервано.");
+            var first = task === "translate-sentence" ? frame.explanation?.translation : frame.explanation?.meaning;
+            if (typeof first !== "string" || !first.trim()) throw fail("incomplete", "Ответ прерван.");
             explanation = frame.explanation;
             metrics.firstSectionMs ??= Date.now()-start;
             var renderStart = Date.now();
@@ -206,9 +206,9 @@
     }
 
     var start = Date.now(), metrics = {};
-    var word = task === "explain-word";
-    var stream = (task === "chat" || word) && opts.onDelta && window.ReadableStream && window.TextDecoder &&
-      (!word || !YANDEX_SOCKET || typeof WebSocket === "function");
+    var structured = task === "explain-word" || task === "translate-sentence";
+    var stream = (task === "chat" || structured) && opts.onDelta && window.ReadableStream && window.TextDecoder &&
+      (!structured || !YANDEX_SOCKET || typeof WebSocket === "function");
     var initialUser = window.Account && Account.user() || undefined;
     function makeBody(session) {
       if (session.user !== (window.Account && Account.user() || undefined)) throw fail("session", "Аккаунт изменился.");
@@ -225,7 +225,7 @@
         return session;
       });
       if (stream && !trial && YANDEX_ENDPOINT && YANDEX_SOCKET) {
-        try { return socketResponse(sessionReady, makeBody, ctrl && ctrl.signal, metrics, start, word); }
+        try { return socketResponse(sessionReady, makeBody, ctrl && ctrl.signal, metrics, start, structured); }
         catch (err) { sessionReady.catch(function () {}); throw err; }
       }
       return sessionReady.then(function (session) {
@@ -241,7 +241,7 @@
       });
     }).then(function (res) {
       if (stream && res.ok && (res.headers.get("content-type") || "").includes("application/x-ndjson"))
-        return consume(res, opts.onDelta, metrics, start, word);
+        return consume(res, opts.onDelta, metrics, start, structured, task);
       return res.text().then(function (text) {
         var body = null;
         try {
@@ -253,7 +253,8 @@
       });
     }).then(function (result) {
       cleanup();
-      if (word) window.AI.lastWordTiming = Object.assign(metrics,{totalMs:Date.now()-start});
+      if (task === "translate-sentence") window.AI.lastSentenceTiming = Object.assign(metrics,{totalMs:Date.now()-start});
+      else if (structured) window.AI.lastWordTiming = Object.assign(metrics,{totalMs:Date.now()-start});
       else if (stream) window.AI.lastTiming = Object.assign(metrics,{totalMs:Date.now()-start});
       window.ChineasyAnalytics?.record("ai");
       return result;

@@ -3,7 +3,7 @@
 const { createHash, timingSafeEqual, createHmac } = require("node:crypto");
 const { HttpError, badRequest } = require("./errors");
 const { signToken, verifyToken } = require("./jwt");
-const tasks = new Set(["chat","explain-word","notebook-cards","check-cards","material-metadata"]);
+const tasks = new Set(["chat","translate-sentence","explain-word","notebook-cards","check-cards","material-metadata"]);
 const trialModels = {model:"qwen/qwen3.8-flash",visionModel:"qwen/qwen3.8-omni-flash"};
 const trialLedger = "trial-pr17";
 const defaults = { model: "", visionModel: "", prompt: "", monthly: 0, perUser: 0, maxCharge: 0 };

@@ -25,6 +25,10 @@ export function normalizeExplanation(o, data) {
 // Parse at field boundaries only. Never pass a model token or a repaired string
 // to the renderer. The original, complete document is validated again at EOF.
 export function explanationStream(task, data) {
+  return fieldStream(task, data, o => str(o.meaning) && normalizeExplanation(o, data), true);
+}
+
+export function fieldStream(task, data, partial, listItems = false) {
   let source = "", offset = 0, start = -1, quoted = false, escaped = false;
   let previous = "", updates = 0, valueString = false, last = "";
   const stack = [];
@@ -35,11 +39,14 @@ export function explanationStream(task, data) {
       emit(result);
     }
   }
+  function publish(candidate, emit) {
+    const value = partial(JSON.parse(candidate));
+    if (value) snapshot(value, emit);
+  }
   return {
     push(delta, emit) {
       source += delta;
       let candidate;
-      // The schema contains four scalar fields and at most six list entries.
       // Bound the work on a malformed response containing many extra fields.
       for (; offset < source.length && updates < 24; offset++) {
         const ch = source[offset];
@@ -62,19 +69,21 @@ export function explanationStream(task, data) {
           stack.push(ch === "{" ? "}" : "]");
         } else if (ch === "}" || ch === "]") {
           if (stack.pop() !== ch) throw Error("invalid_structure");
-          if (ch === "}" && stack.length === 2 && stack[1] === "]") suffix = "]}";
+          if (!listItems && ch === "]" && stack.length === 1) suffix = "}";
+          if (listItems && ch === "}" && stack.length === 2 && stack[1] === "]") suffix = "]}";
         }
         if (!quoted && !/\s/.test(ch)) last = ch;
         if (suffix) {
           updates++;
           candidate = source.slice(start, offset + 1) + suffix;
+          if (!listItems) {
+            publish(candidate, emit);
+            candidate = null;
+          }
         }
       }
       // If the provider delivered several sections together, publish them together.
-      if (candidate) {
-        const value = JSON.parse(candidate);
-        if (str(value.meaning)) snapshot(normalizeExplanation(value, data), emit);
-      }
+      if (candidate) publish(candidate, emit);
     },
     finish(reason, emit) {
       if (reason !== "stop") throw Error("incomplete_explanation");

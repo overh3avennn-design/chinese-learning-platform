@@ -127,7 +127,7 @@ export default {
 
       const data = input.data && typeof input.data === "object" ? input.data : {};
       const messages = task.messages(data);
-      const streaming = (name === "chat" || name === "explain-word") && input.stream === true;
+      const streaming = (name === "chat" || task.stream || name === "explain-word") && input.stream === true;
       const requestId = internal || ((streaming || env.YC_SOCKET==="true") && typeof input.requestId === "string" && /^[a-f0-9-]{36}$/.test(input.requestId))
         ? input.requestId : crypto.randomUUID();
       const beforeReserve = Date.now();
@@ -143,7 +143,7 @@ export default {
       if (permit.prompt && !internal) messages.unshift({ role: "system", content: permit.prompt });
       if (streaming) {
         return streamChat({request, ctx, cors, log, started,
-          explanation: name === "explain-word" ? explanationStream(task, data) : null,
+          explanation: name === "explain-word" ? explanationStream(task, data) : task.stream?.(data),
           generate: (signal, delta, usage) => askQwen(env, task, messages, log, permit.model, {signal,delta,usage}),
           track: env.YC_CONTAINER === "true" ?
             generationId => budget(env,"track",{requestId,generationId}) : undefined,
@@ -237,7 +237,7 @@ async function readBody(request, limit) {
 // CanopyWave всё ещё списывает токены рассуждений при enabled:false.
 // Для vision и служебных задач сохраняем настройки их провайдеров.
 function reasoningParams(value, task) {
-  if (value === "none" && [TASKS.chat, TASKS["explain-word"], TASKS["check-cards"]].includes(task))
+  if (value === "none" && [TASKS.chat, TASKS["translate-sentence"], TASKS["explain-word"], TASKS["check-cards"]].includes(task))
     return { effort: "none" };
   return value === "none" ? { enabled: false } : { effort: value };
 }

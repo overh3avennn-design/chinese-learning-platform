@@ -46,7 +46,12 @@ test('partial fields, truncation and invalid JSON are never accepted as a final 
   assert.throws(()=>parser.finish('stop',()=>assert.fail()));
 });
 
-test('one upstream POST, early WSS snapshot, no raw JSON, one reservation and settlement',async t=>{
+for (const [name,input,modelText,firstField,expected] of [
+  ['explain-word',data,JSON.stringify(answer),'meaning',{...data,...answer}],
+  ['translate-sentence',{text:'你好！',words:[{id:0,text:'你好'}]},
+    JSON.stringify({translation:'Привет!',pinyin:'Nǐ hǎo!',words:[['你好','nǐ hǎo','привет']],grammar:[]}),
+    'translation',{translation:'Привет!',pinyin:'Nǐ hǎo!',words:[{id:0,text:'你好',pinyin:'nǐ hǎo',meaning:'привет'}],grammar:[]}]
+]) test(name+': one upstream POST, early WSS snapshot, no raw JSON, one reservation and settlement',async t=>{
   const original=globalThis.fetch;
   t.after(()=>{globalThis.fetch=original});
   const actions=[], frames=[];
@@ -72,15 +77,16 @@ test('one upstream POST, early WSS snapshot, no raw JSON, one reservation and se
   const env={AI_SERVICE_KEY:'s'.repeat(32),QWEN_API_KEY:'fake',QWEN_BASE_URL:'https://provider.test',
     BUDGET_API:'https://budget.test',YC_CONTAINER:'true',YC_SOCKET:'true',ALLOWED_ORIGINS:origin,QWEN_REASONING:'none'};
   const r=await worker.fetch(new Request(origin,{method:'POST',headers:{origin},
-    body:JSON.stringify({task:'explain-word',data,stream:true})}),env);
+    body:JSON.stringify({task:name,data:input,stream:true})}),env);
   assert.equal(r.status,200);
   const done=relay(r.body,async f=>{frames.push(f);first()},new AbortController());
   await new Promise(resolve=>setImmediate(resolve));
   const split=modelText.indexOf(',"pinyin"');
   delta(modelText.slice(0,split));
   await observed;
-  assert.equal(frames[0].explanation.meaning,answer.meaning);
-  assert.equal(frames[0].explanation.examples.length,0);
+  assert.equal(frames[0].explanation[firstField],expected[firstField]);
+  if (name === "explain-word") assert.equal(frames[0].explanation.examples.length,0);
+  else assert.deepEqual(frames[0].explanation,{translation:expected.translation});
   for(const char of modelText.slice(split))delta(char);
   write('data: {"choices":[{"finish_reason":"stop"}],"usage":{"cost_rub":"0.015"}}\n\ndata: [DONE]\n\n');
   controller.close();
@@ -88,7 +94,7 @@ test('one upstream POST, early WSS snapshot, no raw JSON, one reservation and se
   assert.equal(posts,1);
   assert.deepEqual(actions,[['reserve',undefined],['track',undefined],['settle',2]]);
   assert.ok(frames.every(f=>!('delta' in f)));
-  assert.deepEqual(frames.at(-2).explanation,{...data,...answer});
+  assert.deepEqual(frames.at(-2).explanation,expected);
   assert.equal(frames.at(-1).done,true);
   assert.deepEqual(Object.keys(frames.at(-1).timing).sort(),
     ['firstSectionMs','generationMs','providerHeadersMs','reserveMs','settleMs','ttftMs']);
@@ -111,6 +117,7 @@ test('text learning tasks use effort none while notebook vision keeps its existi
     QWEN_REASONING:'none',QWEN_VISION_REASONING:'none'};
   for(const [name,input,expected] of [
     ['explain-word',data,{effort:'none'}],
+    ['translate-sentence',{text:'你好。',words:[{id:0,text:'你好'}]},{effort:'none'}],
     ['chat',{messages:[{role:'user',content:'你好'}]},{effort:'none'}],
     ['check-cards',{words:[{hanzi:'好'}]},{effort:'none'}],
     ['notebook-cards',{image:'data:image/jpeg;base64,'+Buffer.from('ffd8ffc0000b080100020001011100ffd9','hex').toString('base64')},{enabled:false}]

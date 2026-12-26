@@ -592,15 +592,8 @@
     });
   }
 
-  // Разбивка и статьи её слов (у слова с несколькими статьями — самая
-  // важная). В консоль — сама разбивка: «我 | 今天 | 去 | …».
   function parseSentence(text) {
     return segment(text).then(function (parts) {
-      if (window.console) {
-        console.log("Разбор по словам: " + parts.map(function (p) {
-          return p.ids && !p.ids.length ? p.text + " (нет в словаре)" : p.text.trim();
-        }).filter(Boolean).join(" | "));
-      }
       return Promise.all(parts.map(function (p) {
         return p.entry || (p.ids && p.ids.length ? entry(p.ids[0]) : null);
       })).then(function (entries) {
@@ -824,55 +817,207 @@
     return g;
   }
 
-  // Разбор предложения: исходный текст, ряд плашек (пиньинь, слово,
-  // короткий перевод) и место под статью. Нажатие на плашку раскрывает
-  // под рядом полную статью слова — ту же карточку, что у точного
-  // совпадения. Кнопка перевода пока выключена: позже к ней подключится
-  // нейросеть.
-  function showParse(parse) {
+  var sentenceCache = new Map();
+  var cacheUser;
+  var cancelTranslation;
+
+  function showParse(parse, host) {
     var section = document.createElement("section");
     section.className = "dict-parse";
     section.setAttribute("aria-label", "Разбор предложения по словам");
     section.innerHTML =
       '<div class="dict-parse__head">' +
         '<p class="dict-parse__source" lang="zh-CN">' + esc(parse.text) + "</p>" +
-        '<p class="dict-parse__note">Разбор по словам (автоматический, может ошибаться)</p>' +
+        '<p class="dict-parse__note" lang="zh-Latn" hidden></p>' +
+        '<div class="dict-parse__translation" aria-live="polite"></div>' +
+        '<button type="button" class="btn btn--sm btn--outline" hidden>копировать перевод</button>' +
+        '<p class="dict-parse__note" data-note>Разбор по словам (автоматический, может ошибаться)</p>' +
       "</div>" +
       '<div class="dict-parse__tiles"></div>' +
       '<div class="dict-parse__entry" hidden></div>' +
+      '<details hidden><summary>Грамматика</summary><div></div></details>' +
       '<div class="dict-parse__foot">' +
-        '<button class="btn btn--outline" type="button" disabled>перевести предложение целиком</button>' +
-        '<span class="tag">скоро</span>' +
+        '<button class="btn btn--outline" type="button" data-translate>перевести предложение целиком</button>' +
+        '<button class="btn btn--outline" type="button" data-cancel hidden>отменить</button>' +
+        '<span role="status"></span>' +
       "</div>";
-    var tiles = section.querySelector(".dict-parse__tiles");
-    parse.parts.forEach(function (p) {
-      var tile;
-      if (!p.ids) {
-        // Знаки препинания, цифры, латиница — как есть; пробелы не нужны.
-        if (!p.text.trim()) return;
-        tile = document.createElement("span");
-        tile.className = "dict-parse__plain";
-        tile.textContent = p.text.trim();
-      } else if (!p.entry) {
-        tile = document.createElement("div");
-        tile.className = "dict-tile is-unknown";
-        tile.innerHTML = '<span class="dict-tile__py">&nbsp;</span>' +
-          '<span class="dict-tile__zh" lang="zh-CN">' + esc(p.text) + "</span>" +
-          '<span class="dict-tile__ru">нет в словаре</span>';
-      } else {
-        tile = document.createElement("button");
-        tile.type = "button";
+    var find = section.querySelector.bind(section);
+    var tiles = find(".dict-parse__tiles"), slot = find(".dict-parse__entry");
+    var translate = find("[data-translate]"), cancel = find("[data-cancel]");
+    var message = find("[role=status]"), foot = find(".dict-parse__foot");
+    var translation = find(".dict-parse__translation"), copy = find(".dict-parse__head button");
+    var pinyin = find("[lang=zh-Latn]"), note = find("[data-note]");
+    var grammar = find("details");
+    var words = parse.parts.filter(p => p.ids).map((p,id) => ({id, text:p.text}));
+    var controller, displayedWords, displayedGrammar;
+
+    function draw(parts) {
+      slot.hidden = true;
+      slot.textContent = "";
+      tiles.textContent = "";
+      parts.forEach(function (p) {
+        if (!p.ids) {
+          if (!p.text.trim()) return;
+          var plain = document.createElement("span");
+          plain.className = "dict-parse__plain";
+          plain.textContent = p.text.trim();
+          tiles.appendChild(plain);
+          return;
+        }
+        var tile = document.createElement(p.entry ? "button" : "div");
         tile.className = "dict-tile";
-        tile.setAttribute("aria-expanded", "false");
-        tile.dictEntry = p.entry;
-        tile.innerHTML = '<span class="dict-tile__py" lang="zh-Latn">' + (esc(firstPinyin(p.entry[1])) || "&nbsp;") + "</span>" +
-          '<span class="dict-tile__zh" lang="zh-CN">' + esc(p.text) + "</span>" +
-          '<span class="dict-tile__ru">' + (esc(tileGloss(p.entry)) || "—") + "</span>";
+        if (p.entry) {
+          tile.type = "button";
+          tile.setAttribute("aria-expanded", "false");
+          tile.dictEntry = p.entry;
+        } else tile.classList.add("is-unknown");
+        tile.innerHTML = '<span class="dict-tile__py" lang="zh-Latn"></span>' +
+          '<span class="dict-tile__zh" lang="zh-CN"></span><span class="dict-tile__ru"></span>';
+        tile.children[0].textContent = p.pinyin || (p.entry && firstPinyin(p.entry[1])) || " ";
+        tile.children[1].textContent = p.text;
+        tile.children[2].textContent = p.meaning || (p.entry ? tileGloss(p.entry) || "—" : "нет в словаре");
+        if (!p.entry && p.meaning) p.tile = tile;
+        tiles.appendChild(tile);
+      });
+    }
+
+    function updateWords(rows) {
+      // Preserve exact separators and reject even a single missing or moved character.
+      var parts = [], pos = 0;
+      rows.forEach(function (row, id) {
+        var gap = parse.text.slice(pos).match(/^[^\p{Script=Han}]*/u)[0];
+        if (gap) parts.push({text:gap});
+        pos += gap.length;
+        if (row.id !== id || !/^\p{Script=Han}+$/u.test(row.text) ||
+            !parse.text.startsWith(row.text, pos) || !row.meaning || !row.pinyin) throw Error();
+        var local = parse.parts.find(p => p.text === row.text && p.entry);
+        parts.push({ids:[], text:row.text, entry:local?.entry, pinyin:row.pinyin, meaning:row.meaning});
+        pos += row.text.length;
+      });
+      var tail = parse.text.slice(pos);
+      if (CJK.test(tail)) throw Error();
+      if (tail) parts.push({text:tail});
+      draw(parts);
+      // A corrected boundary can introduce a word absent from the initial lookup.
+      parts.forEach(function (part) {
+        if (!part.ids || part.entry) return;
+        var tile = part.tile;
+        lookupWord(part.text).catch(() => null).then(function (entry) {
+          if (!tile.isConnected) return;
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "dict-tile";
+          button.setAttribute("aria-expanded", "false");
+          button.dictEntry = entry || [part.text, part.pinyin, part.meaning];
+          button.append(...tile.childNodes);
+          tile.replaceWith(button);
+        });
+      });
+    }
+
+    function render(result) {
+      if (!result?.translation) throw Error();
+      if (translation.textContent !== result.translation) {
+        translation.textContent = result.translation;
+        copy.textContent = "копировать перевод";
       }
-      tiles.appendChild(tile);
-    });
-    resultsEl.appendChild(section);
+      copy.hidden = false;
+      if (result.pinyin && result.pinyin !== pinyin.textContent) {
+        pinyin.textContent = result.pinyin;
+        pinyin.hidden = false;
+      }
+      if (result.words && displayedWords !== JSON.stringify(result.words)) {
+        updateWords(result.words);
+        displayedWords = JSON.stringify(result.words);
+      }
+      if (result.words) {
+        note.textContent = result.note || "";
+        note.hidden = !result.note;
+      }
+      if (result.grammar && displayedGrammar !== JSON.stringify(result.grammar)) {
+        displayedGrammar = JSON.stringify(result.grammar);
+        grammar.hidden = !result.grammar.length;
+        find("details div").textContent = "";
+        result.grammar.forEach(function (item) {
+          var line = document.createElement("p"), pattern = document.createElement("strong");
+          pattern.textContent = item.pattern;
+          line.append(pattern, " — ", item.explanation);
+          find("details div").appendChild(line);
+        });
+      }
+    }
+
+    function stop(status) {
+      controller?.abort();
+      controller = null;
+      translate.disabled = false;
+      cancel.hidden = true;
+      translate.textContent = "повторить";
+      message.textContent = status;
+    }
+    cancel.onclick = () => stop("Перевод остановлен.");
+    cancelTranslation = () => { if (controller) stop(""); };
+    copy.onclick = async function () {
+      try {
+        await navigator.clipboard.writeText(translation.textContent);
+        copy.textContent = "скопировано";
+      } catch {
+        copy.textContent = "выделите перевод и скопируйте вручную";
+      }
+    };
+    translate.onclick = async function () {
+      if (controller || foot.hidden || translate.hidden || input.value.trim() !== parse.text) return;
+      var user = window.Account?.user();
+      if (cacheUser !== user) sentenceCache.clear();
+      cacheUser = user;
+      var saved = sentenceCache.get(parse.text);
+      if (saved && window.ChineasyPermissions?.granted("ai")) {
+        render(saved);
+        foot.hidden = true;
+        return;
+      }
+      if (!window.AI || !navigator.onLine) {
+        stop(!navigator.onLine ? "Нет подключения к интернету." : "Перевод временно недоступен.");
+        return;
+      }
+      var current = controller = new AbortController();
+      translate.disabled = true;
+      cancel.hidden = false;
+      message.textContent = "Переводим…";
+      function active() {
+        return controller === current && section.isConnected && user === window.Account?.user() &&
+          window.ChineasyPermissions?.granted("ai");
+      }
+      try {
+        var result = await AI.ask("translate-sentence", {text:parse.text, words}, {
+          signal:current.signal,
+          onDelta(value) {
+            if (!active()) return;
+            render(value);
+            message.textContent = "Уточняем разбор…";
+          }
+        });
+        if (!active()) throw Error();
+        render(result);
+        if (!result.pinyin || !result.words?.length || !Array.isArray(result.grammar)) throw Error();
+        if (sentenceCache.size >= 30) sentenceCache.delete(sentenceCache.keys().next().value);
+        sentenceCache.set(parse.text, result);
+        controller = null;
+        foot.hidden = true;
+      } catch (err) {
+        if (controller !== current) return;
+        stop(translation.textContent ? "Перевод сохранён. Не удалось завершить разбор." :
+          err.code && err.message || "Не удалось получить перевод. Попробуйте ещё раз.");
+      }
+    };
+    if (Array.from(parse.text).length > 500) {
+      translate.hidden = true;
+      message.textContent = "Для перевода сократите текст до 500 символов.";
+    }
+    draw(parse.parts);
+    (host || resultsEl).appendChild(section);
     parseShown = true;
+    return translate;
   }
 
   // Нажатие на плашку: статья слова под рядом плашек; повторное — убрать.
@@ -901,7 +1046,7 @@
   // совпадения». Над выдачей — подпись «результаты · запрос».
   function group(n) {
     if (!groups[n]) {
-      if (!resultsEl.querySelector(".dict-results-label")) {
+      if (!parseShown && !resultsEl.querySelector(".dict-results-label")) {
         var label = document.createElement("div");
         label.className = "section-label dict-results-label";
         label.innerHTML = '<h2>результаты · <span class="dict-results-label__q">' + esc(shownQuery || "") + "</span></h2>" +
@@ -954,6 +1099,20 @@
           // Первое точное совпадение — крупно, с блоком «написание».
           var card = renderEntry(e, true);
           target.main.appendChild(card);
+          // A whole idiom may already have an exact dictionary article.
+          if (e[0] === shownQuery && hanziCount(shownQuery) >= 4 && /^\p{Script=Han}+$/u.test(shownQuery)) {
+            var action = document.createElement("button");
+            action.className = "btn btn--outline";
+            action.type = "button";
+            action.textContent = "перевести предложение целиком";
+            action.onclick = function () {
+              if (!action.isConnected || input.value.trim() !== e[0]) return;
+              resultsEl.querySelector(".dict-results-label")?.remove();
+              target.main.textContent = "";
+              showParse({text:e[0],parts:[{text:e[0], ids:[], entry:e}]}, target.main).click();
+            };
+            target.main.appendChild(action);
+          }
           fillWriting(card, e);
         } else {
           target.list.appendChild(renderEntry(e, false));
@@ -970,9 +1129,12 @@
   }
 
   function start(q, fresh) {
-    q = q.trim().replace(/\s+/g, " ");
+    q = q.trim();
+    if (!CJK.test(q)) q = q.replace(/\s+/g, " ");
     clearTimeout(typeTimer);
     if (q === shownQuery && !fresh) return;
+    cancelTranslation?.();
+    cancelTranslation = null;
     shownQuery = q;
     var token = ++run;
     queue = [];
@@ -980,8 +1142,10 @@
     parseShown = false;
     resultsEl.innerHTML = "";
     moreBtn.hidden = true;
-    var url = q ? "?q=" + encodeURIComponent(q) : location.pathname;
-    if (url !== location.search) history.replaceState(null, "", url);
+    // Keep sentences out of HTTP request URLs and referrers, including on reload.
+    var prefix = hanziCount(q) >= 2 ? "#q=" : "?q=";
+    var url = location.pathname + (q ? prefix + encodeURIComponent(q) : "");
+    if (url !== location.pathname + location.search + location.hash) history.replaceState(null, "", url);
     if (!q) {
       setStatus("");
       return;
@@ -995,6 +1159,8 @@
         if (token !== run) return;
         window.ChineasyAnalytics?.record("dictionary");
         queue = list;
+        if (!list.parse && prefix === "#q=" && hanziCount(q) < 4)
+          history.replaceState(null, "", "?q=" + encodeURIComponent(q));
         if (list.parse) {
           showParse(list.parse);
           setStatus("");
@@ -1036,6 +1202,14 @@
   input.addEventListener("input", function () {
     clearTimeout(typeTimer);
     var q = input.value.trim();
+    if (q !== shownQuery && cancelTranslation) {
+      cancelTranslation();
+      resultsEl.textContent = "";
+      moreBtn.hidden = true;
+      cancelTranslation = null;
+      shownQuery = null;
+      run++;
+    }
     // Одна латинская или русская буква — скорее всего, набор ещё идёт.
     if (q.length < 2 && !CJK.test(q)) return;
     typeTimer = setTimeout(function () { start(input.value); }, TYPE_DELAY);
@@ -1114,15 +1288,19 @@
       });
   }
 
+  function queryFromLocation() {
+    return new URLSearchParams(location.hash.slice(1)).get("q") || new URLSearchParams(location.search).get("q");
+  }
+
   window.addEventListener("popstate", function () {
-    var q = new URLSearchParams(location.search).get("q") || "";
+    var q = queryFromLocation() || "";
     input.value = q;
     start(q);
   });
 
   // meta.json грузится сразу, пока человек набирает запрос.
   loadMeta().catch(function () {});
-  var initial = new URLSearchParams(location.search).get("q");
+  var initial = queryFromLocation();
   if (initial) {
     input.value = initial;
     start(initial);

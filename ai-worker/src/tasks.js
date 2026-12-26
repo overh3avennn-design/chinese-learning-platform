@@ -23,6 +23,7 @@
    Ошибку в данных сообщайте через throw badRequest("понятный текст") — он
    дойдёт до сайта как есть. Вызов с сайта: AI.ask("my-task", { … }) из
    js/ai.js. */
+import { sentenceTask } from "./sentence.js";
 import { normalizeExplanation } from "./explanation.js";
 import { badRequest, badAnswer, str, list, CJK, parseJsonAnswer, salvageObjects } from "./util.js";
 
@@ -86,6 +87,7 @@ const CHECK_PROMPT = `Ты проверяешь карточки со слова
 Пиньинь — со знаками тонов, иероглифы — упрощённые. Не добавляй и не убирай слова. Если всё верно — "suggest": {}, "note": "".`;
 
 export const TASKS = {
+  "translate-sentence": sentenceTask,
   // ИИ-помощник (assistant/index.html). data.messages — диалог:
   // [{ role: "user" | "assistant", content: "…" }], последним — вопрос.
   chat: {
