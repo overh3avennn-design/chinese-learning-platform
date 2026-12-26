@@ -51,3 +51,46 @@ test("a broken tail or length limit cannot retract or cache a valid translation"
   assert.equal(seen[0].translation,"Перевод");
   assert.equal(seen.at(-1).words,undefined);
 });
+
+test("register is optional, allowlisted and independent of the translation", () => {
+  const d = input("牛逼！", ["牛逼"]);
+  const value = {translation:"Охуенно!",pinyin:"Niúbī!",words:[["牛逼","niúbī","охуенно"]],
+    register:"грубое, сленг, <b>текст</b>",grammar:[]};
+  const seen = [], stream = task.stream(d);
+  for (const c of JSON.stringify(value)) stream.push(c,r=>seen.push(r));
+  stream.finish("stop",r=>seen.push(r));
+  assert.ok(seen.every(r=>r.translation === value.translation));
+  assert.equal(seen.at(-1).register,"сленг, нецензурное");
+  assert.equal(seen.at(-1).words[0].meaning,"охуенно");
+  assert.equal(parse({...answer,register:"<b>грубое</b>"}).register,undefined);
+  assert.equal(parse({...answer,register:"Разговорное"}).register,"разговорное");
+  assert.equal(parse({...answer,register:["unknown"]}).register,undefined);
+  assert.throws(()=>parse({...value,words:[["牛","niú","бык"]]},d),{status:502});
+});
+
+test("shared characters and Russian substrings do not imply profanity", () => {
+  for (const [text,parts,translation] of [
+    ["他逼我走。",["他","逼","我","走"],"Он заставил меня уйти."],
+    ["我操作电脑。",["我","操作","电脑"],"Я работаю за компьютером."],
+    ["牛逼近了。",["牛","逼近","了"],"Бык приблизился."],
+    ["他妈妈来了。",["他妈妈","来","了"],"Его мама пришла."],
+    ["船在海上。",["船","在","海上"],"Паруса корабля видны в море."]
+  ]) {
+    const d = input(text,parts);
+    const messages = task.messages(d);
+    assert.equal(messages.length,2);
+    assert.doesNotMatch(messages[0].content,/долбоёб|блядь|охуенно|卧槽/);
+    const result = parse({translation,pinyin:"pīn",words:parts.map(w=>[w,"pīn","слово"]),grammar:[]},d);
+    assert.equal(result.register,undefined);
+  }
+});
+
+test("lexical cues respect the submitted boundaries and stay out of ordinary requests", () => {
+  const system = (text,words)=>task.messages(input(text,words))[0].content;
+  const ordinary = system("他的手机",["他","的","手机"]);
+  assert.equal(ordinary,system("我昨天去了学校。",["我","昨天","去","了","学校"]));
+  assert.match(system("他妈的手机",["他妈","的","手机"]),/принадлежность/);
+  assert.match(system("你他妈在干什么？",["你","他妈","在","干什么"]),/усилитель/);
+  assert.match(system("放屁",["放屁"]),/оба значения/);
+  assert.match(system("他在放屁。",["他","在","放屁"]),/буквальное/);
+});

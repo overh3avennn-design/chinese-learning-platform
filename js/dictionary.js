@@ -575,13 +575,34 @@
           parts.push({ text: chars.slice(from, pos).join(""), ids: null });
         } else if (found[pos]) {
           var w = found[pos], len = w.len, ids = w.ids;
-          var next = len > 1 ? found[pos + len - 1] : null;
+          // У возгласа и обычного словосочетания может совпасть начало.
+          // Не склеиваем 我 с началом 操作, 操场, 靠窗 и подобных слов.
+          var head = chars.slice(pos, pos + len).join("");
+          var following = chars[pos + len] || "";
+          if (len === 2 && w.all[1] && (
+            (head === "牛逼" && /[近迫退人]/.test(following)) ||
+            (/^我[操草]$/.test(head) && found[pos + 1]?.len > 1) ||
+            (head === "我靠" && CJK_START.test(following) && !/[哇啊呀哦]/.test(following))
+          )) {
+            len = 1;
+            ids = w.all[1];
+          }
+          // В роли определения 他妈 + 的 может означать «его мамы».
+          if (head === "他妈的" && w.all[2] && CJK_START.test(following) &&
+              (pos === 0 || !han[pos - 1]) && !/[真太别滚又还给快怎为]/.test(following)) {
+            len = 2;
+            ids = w.all[2];
+          }
+          var next = len === w.len && len > 1 ? found[pos + len - 1] : null;
           if (next && next.len > 1 && next.ids[0] < ids[0] && w.all[len - 1]) {
             len--;
             ids = w.all[len];
           }
           var text = chars.slice(pos, pos + len).join("");
-          parts.push({ text: text, ids: ids, entry: extraByWord(text) });
+          var part = { text: text, ids: ids, entry: extraByWord(text) };
+          if (text === "他妈" && chars[pos + len] !== "的")
+            part.meaning = "его мама / грубый усилитель";
+          parts.push(part);
           pos += len;
         } else {
           parts.push({ text: chars[pos], ids: [] });
@@ -608,12 +629,11 @@
   }
 
   function search(q) {
-    // Иероглифы: целиком есть в словаре — обычная статья. Нет, а знаков
-    // больше одного — разбор предложения по словам (list.parse); слова,
-    // которые начинаются с запроса, остаются ниже «частичными».
+    // Точное совпадение открывает статью, иначе показываем разбор.
+    // Слова, которые начинаются с запроса, остаются ниже «частичными».
     if (CJK.test(q)) {
       return searchHanzi(q).then(function (list) {
-        if ((list.length && list[0].group === 0) || hanziCount(q) < 2) return list;
+        if (list.length && list[0].group === 0) return list;
         return parseSentence(q).then(function (parse) {
           list.parse = parse;
           return list;
@@ -830,6 +850,7 @@
         '<p class="dict-parse__source" lang="zh-CN">' + esc(parse.text) + "</p>" +
         '<p class="dict-parse__note" lang="zh-Latn" hidden></p>' +
         '<div class="dict-parse__translation" aria-live="polite"></div>' +
+        '<p class="dict-parse__note" data-register hidden></p>' +
         '<button type="button" class="btn btn--sm btn--outline" hidden>копировать перевод</button>' +
         '<p class="dict-parse__note" data-note>Разбор по словам (автоматический, может ошибаться)</p>' +
       "</div>" +
@@ -847,7 +868,7 @@
     var message = find("[role=status]"), foot = find(".dict-parse__foot");
     var translation = find(".dict-parse__translation"), copy = find(".dict-parse__head button");
     var pinyin = find("[lang=zh-Latn]"), note = find("[data-note]");
-    var grammar = find("details");
+    var grammar = find("details"), register = find("[data-register]");
     var words = parse.parts.filter(p => p.ids).map((p,id) => ({id, text:p.text}));
     var controller, displayedWords, displayedGrammar;
 
@@ -922,6 +943,8 @@
         copy.textContent = "копировать перевод";
       }
       copy.hidden = false;
+      register.textContent = result.register || "";
+      register.hidden = !result.register;
       if (result.pinyin && result.pinyin !== pinyin.textContent) {
         pinyin.textContent = result.pinyin;
         pinyin.hidden = false;
@@ -1014,6 +1037,7 @@
       translate.hidden = true;
       message.textContent = "Для перевода сократите текст до 500 символов.";
     }
+    if (hanziCount(parse.text) < (host ? 4 : 2)) translate.textContent = "перевести слово";
     draw(parse.parts);
     (host || resultsEl).appendChild(section);
     parseShown = true;
@@ -1099,12 +1123,12 @@
           // Первое точное совпадение — крупно, с блоком «написание».
           var card = renderEntry(e, true);
           target.main.appendChild(card);
-          // A whole idiom may already have an exact dictionary article.
-          if (e[0] === shownQuery && hanziCount(shownQuery) >= 4 && /^\p{Script=Han}+$/u.test(shownQuery)) {
+          // Короткое слово и чэнъюй тоже могут иметь точную статью.
+          if (e[0] === shownQuery && /^\p{Script=Han}+$/u.test(shownQuery)) {
             var action = document.createElement("button");
             action.className = "btn btn--outline";
             action.type = "button";
-            action.textContent = "перевести предложение целиком";
+            action.textContent = hanziCount(shownQuery) < 4 ? "перевести слово" : "перевести предложение целиком";
             action.onclick = function () {
               if (!action.isConnected || input.value.trim() !== e[0]) return;
               resultsEl.querySelector(".dict-results-label")?.remove();
