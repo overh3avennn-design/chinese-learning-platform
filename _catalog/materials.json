@@ -908,7 +908,7 @@
     },
     {
       "id": "f3547043-0d98-57d9-ae28-c0907dca683a",
-      "title": "HSK标准教程 1 · 课本答案",
+      "title": "HSK Standard Course 1 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника по всем 15 урокам.",
       "category": "hsk",
       "subcategory": "materials",
@@ -923,7 +923,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -949,11 +949,12 @@
           "kind": "other"
         }
       ],
-      "badge": "6 стр. · PDF"
+      "badge": "6 стр. · PDF",
+      "originalTitle": "HSK标准教程 1 · 课本答案"
     },
     {
       "id": "cbe2e8be-e830-5e31-8592-9c759ce6e161",
-      "title": "HSK标准教程 1 · 课本",
+      "title": "HSK Standard Course 1 · Учебник",
       "description": "Учебник первого уровня серии: 15 уроков и 150 слов экзамена HSK 1. В конце — сводные таблицы слов, иероглифов и ключей, а также таблица сочетаний инициалей и финалей.",
       "category": "hsk",
       "subcategory": "materials",
@@ -968,7 +969,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -994,11 +995,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "150 стр. · PDF"
+      "badge": "150 стр. · PDF",
+      "originalTitle": "HSK标准教程 1 · 课本"
     },
     {
       "id": "d2ad9ccb-8789-5a2d-afc5-69f5e7fdf854",
-      "title": "HSK标准教程 1 · 练习册答案",
+      "title": "HSK Standard Course 1 · Ответы к рабочей тетради",
       "description": "Ответы ко всем заданиям рабочей тетради.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1013,7 +1015,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1039,11 +1041,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "21 стр. · PDF"
+      "badge": "21 стр. · PDF",
+      "originalTitle": "HSK标准教程 1 · 练习册答案"
     },
     {
       "id": "b38559c7-84fa-523c-b89a-ab2cc8b311f3",
-      "title": "HSK标准教程 1 · 练习册",
+      "title": "HSK Standard Course 1 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к учебнику: задания к 15 урокам, а в приложении — пробный вариант и описание экзамена HSK 1.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1058,7 +1061,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1084,11 +1087,12 @@
           "kind": "workbook"
         }
       ],
-      "badge": "139 стр. · PDF"
+      "badge": "139 стр. · PDF",
+      "originalTitle": "HSK标准教程 1 · 练习册"
     },
     {
       "id": "3196b1df-08c8-5022-bf83-9c216c021d41",
-      "title": "HSK 1 · 写字",
+      "title": "HSK Standard Course 1 · Прописи",
       "description": "Прописи к «HSK标准教程 1»: новые иероглифы уроков 1–15 в клетке, по пять повторов на знак.",
       "category": "hsk",
       "subcategory": "characters",
@@ -1103,7 +1107,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1129,7 +1133,8 @@
           "kind": "exercises"
         }
       ],
-      "badge": "33 стр. · PDF"
+      "badge": "33 стр. · PDF",
+      "originalTitle": "HSK 1 · 写字"
     },
     {
       "id": "ba894f71-a524-5261-9899-e254c29bd47b",
@@ -1358,7 +1363,7 @@
     },
     {
       "id": "6552631b-a5da-5bf2-b3fc-1d586d06314f",
-      "title": "HSK标准教程 2 · 课本答案",
+      "title": "HSK Standard Course 2 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника по всем 15 урокам.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1373,7 +1378,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1399,11 +1404,12 @@
           "kind": "other"
         }
       ],
-      "badge": "10 стр. · PDF"
+      "badge": "10 стр. · PDF",
+      "originalTitle": "HSK标准教程 2 · 课本答案"
     },
     {
       "id": "291b4c78-7a7a-53bb-bff4-e8c90b55baa7",
-      "title": "HSK标准教程 2 · 课本",
+      "title": "HSK Standard Course 2 · Учебник",
       "description": "Учебник второго уровня: 15 уроков и 300 слов экзамена HSK 2.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1418,7 +1424,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1444,11 +1450,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "148 стр. · PDF"
+      "badge": "148 стр. · PDF",
+      "originalTitle": "HSK标准教程 2 · 课本"
     },
     {
       "id": "95e8e6e0-3672-5f25-8da9-ef3b7391ef14",
-      "title": "HSK标准教程 2 · 练习册答案",
+      "title": "HSK Standard Course 2 · Ответы к рабочей тетради",
       "description": "Ответы ко всем заданиям рабочей тетради.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1463,7 +1470,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1489,11 +1496,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "27 стр. · PDF"
+      "badge": "27 стр. · PDF",
+      "originalTitle": "HSK标准教程 2 · 练习册答案"
     },
     {
       "id": "965ab656-9c7a-512e-9297-87dfd7935a29",
-      "title": "HSK标准教程 2 · 练习册",
+      "title": "HSK Standard Course 2 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к учебнику: задания к 15 урокам, в приложении — пробный вариант и описание экзамена HSK 2.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1508,7 +1516,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1534,11 +1542,12 @@
           "kind": "workbook"
         }
       ],
-      "badge": "169 стр. · PDF"
+      "badge": "169 стр. · PDF",
+      "originalTitle": "HSK标准教程 2 · 练习册"
     },
     {
       "id": "a447419f-ec0d-51f1-9091-9d00169d007d",
-      "title": "HSK 2 · 写字",
+      "title": "HSK Standard Course 2 · Прописи",
       "description": "Прописи к «HSK标准教程 2»: новые иероглифы уроков 1–15 в клетке, по пять повторов на знак.",
       "category": "hsk",
       "subcategory": "characters",
@@ -1553,7 +1562,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1579,7 +1588,8 @@
           "kind": "exercises"
         }
       ],
-      "badge": "35 стр. · PDF"
+      "badge": "35 стр. · PDF",
+      "originalTitle": "HSK 2 · 写字"
     },
     {
       "id": "c5f1d10d-6ab8-5842-b83b-db7199acdd84",
@@ -1808,7 +1818,7 @@
     },
     {
       "id": "f012daa8-c3d7-5bc2-8f6e-90abd679ff46",
-      "title": "HSK标准教程 3 · 老师用书",
+      "title": "HSK Standard Course 3 · Пособие для преподавателя",
       "description": "Книга для преподавателя: разбор каждого из 20 уроков и методические указания к занятиям.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1823,7 +1833,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1849,11 +1859,12 @@
           "kind": "teacher"
         }
       ],
-      "badge": "139 стр. · PDF"
+      "badge": "139 стр. · PDF",
+      "originalTitle": "HSK标准教程 3 · 老师用书"
     },
     {
       "id": "8edfa101-c537-5d42-a986-daaca9c6e55c",
-      "title": "HSK标准教程 3 · 课本答案",
+      "title": "HSK Standard Course 3 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника по всем 20 урокам.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1868,7 +1879,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1894,11 +1905,12 @@
           "kind": "other"
         }
       ],
-      "badge": "31 стр. · PDF"
+      "badge": "31 стр. · PDF",
+      "originalTitle": "HSK标准教程 3 · 课本答案"
     },
     {
       "id": "b094e1f7-227d-5742-a166-2ba331b3d2f1",
-      "title": "HSK标准教程 3 · 课本",
+      "title": "HSK Standard Course 3 · Учебник",
       "description": "Учебник третьего уровня: 20 уроков и 600 слов экзамена HSK 3, в конце — сводная таблица лексики.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1913,7 +1925,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1939,11 +1951,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "209 стр. · PDF"
+      "badge": "209 стр. · PDF",
+      "originalTitle": "HSK标准教程 3 · 课本"
     },
     {
       "id": "662dc3ec-942f-5b5d-899c-1022358f5187",
-      "title": "HSK标准教程 3 · 练习册答案",
+      "title": "HSK Standard Course 3 · Ответы к рабочей тетради",
       "description": "Ответы ко всем заданиям рабочей тетради.",
       "category": "hsk",
       "subcategory": "materials",
@@ -1958,7 +1971,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -1984,11 +1997,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "65 стр. · PDF"
+      "badge": "65 стр. · PDF",
+      "originalTitle": "HSK标准教程 3 · 练习册答案"
     },
     {
       "id": "6329e5bb-4783-5831-8013-77201d00638a",
-      "title": "HSK标准教程 3 · 练习册",
+      "title": "HSK Standard Course 3 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к учебнику: задания к 20 урокам и приложение с дополнительным текстом.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2003,7 +2017,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2029,7 +2043,8 @@
           "kind": "workbook"
         }
       ],
-      "badge": "167 стр. · PDF"
+      "badge": "167 стр. · PDF",
+      "originalTitle": "HSK标准教程 3 · 练习册"
     },
     {
       "id": "fd667556-7cb9-5246-ba6a-ced4524d7758",
@@ -2258,7 +2273,7 @@
     },
     {
       "id": "d0148a6d-7f51-5643-a953-45afb6954f27",
-      "title": "HSK标准教程 4（上）· 课本答案",
+      "title": "HSK Standard Course 4 · Часть 1 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 1–10.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2273,7 +2288,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2299,11 +2314,12 @@
           "kind": "other"
         }
       ],
-      "badge": "11 стр. · PDF"
+      "badge": "11 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（上）· 课本答案"
     },
     {
       "id": "01fccd0a-6e87-592c-bf53-a79fe131077f",
-      "title": "HSK标准教程 4（上）· 课本",
+      "title": "HSK Standard Course 4 · Часть 1 · Учебник",
       "description": "Учебник четвёртого уровня, первая часть: уроки 1–10 и сводная таблица лексики.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2318,7 +2334,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2344,11 +2360,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "153 стр. · PDF"
+      "badge": "153 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（上）· 课本"
     },
     {
       "id": "ab0222ec-08c1-5662-a48b-8fc358db2c45",
-      "title": "HSK标准教程 4（上）· 练习册答案",
+      "title": "HSK Standard Course 4 · Часть 1 · Ответы к рабочей тетради",
       "description": "Ответы ко всем заданиям рабочей тетради, уроки 1–10.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2363,7 +2380,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2389,11 +2406,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "40 стр. · PDF"
+      "badge": "40 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（上）· 练习册答案"
     },
     {
       "id": "ac827b75-2936-5561-974c-3717ba9e08ca",
-      "title": "HSK标准教程 4（上）· 练习册",
+      "title": "HSK Standard Course 4 · Часть 1 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 1–10, в приложении — описание экзамена HSK 4.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2408,7 +2426,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2434,11 +2452,12 @@
           "kind": "workbook"
         }
       ],
-      "badge": "112 стр. · PDF"
+      "badge": "112 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（上）· 练习册"
     },
     {
       "id": "f9cd6606-aee8-55a8-a63d-9bf6b1b53458",
-      "title": "HSK标准教程 4（下）· 教师用书",
+      "title": "HSK Standard Course 4 · Часть 2 · Пособие для преподавателя",
       "description": "Книга для преподавателя ко второй части: разбор уроков 11–20 и методические указания.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2453,7 +2472,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2479,11 +2498,12 @@
           "kind": "teacher"
         }
       ],
-      "badge": "142 стр. · PDF"
+      "badge": "142 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（下）· 教师用书"
     },
     {
       "id": "991d1f3f-e1f2-523e-9166-aa693befd00d",
-      "title": "HSK标准教程 4（下）· 课本答案",
+      "title": "HSK Standard Course 4 · Часть 2 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 11–20.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2498,7 +2518,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2524,11 +2544,12 @@
           "kind": "other"
         }
       ],
-      "badge": "11 стр. · PDF"
+      "badge": "11 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（下）· 课本答案"
     },
     {
       "id": "208b2f47-9bb0-59ca-b3b4-04da1f373b43",
-      "title": "HSK标准教程 4（下）· 课本",
+      "title": "HSK Standard Course 4 · Часть 2 · Учебник",
       "description": "Учебник четвёртого уровня, вторая часть: уроки 11–20.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2543,7 +2564,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2569,11 +2590,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "167 стр. · PDF"
+      "badge": "167 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（下）· 课本"
     },
     {
       "id": "4c7e3824-5def-598c-b30e-e503e1eb3c97",
-      "title": "HSK标准教程 4（下）· 练习册答案",
+      "title": "HSK Standard Course 4 · Часть 2 · Ответы к рабочей тетради",
       "description": "Ответы ко всем заданиям рабочей тетради, уроки 11–20.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2588,7 +2610,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2614,11 +2636,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "47 стр. · PDF"
+      "badge": "47 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（下）· 练习册答案"
     },
     {
       "id": "cd95b09c-5bca-5d2e-9eff-b160d33167db",
-      "title": "HSK标准教程 4（下）· 练习册",
+      "title": "HSK Standard Course 4 · Часть 2 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 11–20 с приложением.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2633,7 +2656,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2659,7 +2682,8 @@
           "kind": "workbook"
         }
       ],
-      "badge": "124 стр. · PDF"
+      "badge": "124 стр. · PDF",
+      "originalTitle": "HSK标准教程 4（下）· 练习册"
     },
     {
       "id": "df01311a-e4c8-5066-a461-950fe2937c76",
@@ -2933,7 +2957,7 @@
     },
     {
       "id": "993f3776-2b93-586e-8830-683bc16c8e2e",
-      "title": "HSK标准教程 5（上）· 课本答案",
+      "title": "HSK Standard Course 5 · Часть 1 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 1–18.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2948,7 +2972,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -2974,11 +2998,12 @@
           "kind": "other"
         }
       ],
-      "badge": "19 стр. · PDF"
+      "badge": "19 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（上）· 课本答案"
     },
     {
       "id": "a99d2184-c184-5212-9473-9959d7f23ece",
-      "title": "HSK标准教程 5（上）· 课本",
+      "title": "HSK Standard Course 5 · Часть 1 · Учебник",
       "description": "Учебник пятого уровня, первая часть: уроки 1–18, собранные в шесть тематических блоков.",
       "category": "hsk",
       "subcategory": "materials",
@@ -2993,7 +3018,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3019,11 +3044,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "198 стр. · PDF"
+      "badge": "198 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（上）· 课本"
     },
     {
       "id": "7b6714ef-6dc5-5718-961e-65d947c8949b",
-      "title": "HSK标准教程 5（上）· 练习册录音文本及答案",
+      "title": "HSK Standard Course 5 · Часть 1 · Тексты аудирования и ответы к рабочей тетради",
       "description": "Тексты аудирования и ответы к рабочей тетради, уроки 1–18.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3038,7 +3064,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3064,11 +3090,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "73 стр. · PDF"
+      "badge": "73 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（上）· 练习册录音文本及答案"
     },
     {
       "id": "06d997ee-2aba-5678-96a1-b293acc21f0d",
-      "title": "HSK标准教程 5（上）· 练习册",
+      "title": "HSK Standard Course 5 · Часть 1 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 1–18 — с текстами аудирования и ответами; в приложении описание экзамена HSK 5.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3083,7 +3110,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3109,11 +3136,12 @@
           "kind": "workbook"
         }
       ],
-      "badge": "142 стр. · PDF"
+      "badge": "142 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（上）· 练习册"
     },
     {
       "id": "17e99e6b-0fae-5a84-b23e-eac7ee8a4554",
-      "title": "HSK标准教程 5（下）· 课本答案",
+      "title": "HSK Standard Course 5 · Часть 2 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 19–36.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3128,7 +3156,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3154,11 +3182,12 @@
           "kind": "other"
         }
       ],
-      "badge": "19 стр. · PDF"
+      "badge": "19 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（下）· 课本答案"
     },
     {
       "id": "188fc1fe-8a9e-5b37-b573-3636390f8a1f",
-      "title": "HSK标准教程 5（下）· 课本",
+      "title": "HSK Standard Course 5 · Часть 2 · Учебник",
       "description": "Учебник пятого уровня, вторая часть: уроки 19–36, блоки с седьмого по двенадцатый.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3173,7 +3202,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3199,11 +3228,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "188 стр. · PDF"
+      "badge": "188 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（下）· 课本"
     },
     {
       "id": "de438358-d358-5888-b7db-0741f9079401",
-      "title": "HSK标准教程 5（下）· 练习册录音文本及答案",
+      "title": "HSK Standard Course 5 · Часть 2 · Тексты аудирования и ответы к рабочей тетради",
       "description": "Тексты аудирования и ответы к рабочей тетради, уроки 19–36.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3218,7 +3248,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3244,11 +3274,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "81 стр. · PDF"
+      "badge": "81 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（下）· 练习册录音文本及答案"
     },
     {
       "id": "6017046b-e12b-52f1-9d4e-dea3f5803640",
-      "title": "HSK标准教程 5（下）· 练习册",
+      "title": "HSK Standard Course 5 · Часть 2 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 19–36 — с текстами аудирования и ответами; в приложении пробный вариант экзамена HSK 5.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3263,7 +3294,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3289,7 +3320,8 @@
           "kind": "workbook"
         }
       ],
-      "badge": "158 стр. · PDF"
+      "badge": "158 стр. · PDF",
+      "originalTitle": "HSK标准教程 5（下）· 练习册"
     },
     {
       "id": "2633e4cc-c85c-532e-9f5a-2d62ff84e792",
@@ -3563,7 +3595,7 @@
     },
     {
       "id": "a1dcd0b5-7513-59af-8ee3-292da45d4beb",
-      "title": "HSK标准教程 6（上）· 课本答案",
+      "title": "HSK Standard Course 6 · Часть 1 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 1–20.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3578,7 +3610,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3604,11 +3636,12 @@
           "kind": "other"
         }
       ],
-      "badge": "32 стр. · PDF"
+      "badge": "32 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（上）· 课本答案"
     },
     {
       "id": "c45d5411-173a-551f-b3ab-471d09d6d528",
-      "title": "HSK标准教程 6（上）· 课本",
+      "title": "HSK Standard Course 6 · Часть 1 · Учебник",
       "description": "Учебник шестого уровня, первая часть: уроки 1–20 в пяти тематических блоках и сводная таблица лексики.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3623,7 +3656,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3649,11 +3682,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "246 стр. · PDF"
+      "badge": "246 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（上）· 课本"
     },
     {
       "id": "20b3c77f-5ecb-5012-9d11-a6f1176edc64",
-      "title": "HSK标准教程 6（上）· 练习册录音文本及答案",
+      "title": "HSK Standard Course 6 · Часть 1 · Тексты аудирования и ответы к рабочей тетради",
       "description": "Тексты аудирования и ответы к рабочей тетради, уроки 1–20.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3668,7 +3702,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3694,11 +3728,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "89 стр. · PDF"
+      "badge": "89 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（上）· 练习册录音文本及答案"
     },
     {
       "id": "e1387505-bbc2-58df-a419-1495d0eb3b7e",
-      "title": "HSK标准教程 6（上）· 练习册",
+      "title": "HSK Standard Course 6 · Часть 1 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 1–20, в приложении — описание экзамена HSK 6.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3713,7 +3748,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3739,11 +3774,12 @@
           "kind": "workbook"
         }
       ],
-      "badge": "181 стр. · PDF"
+      "badge": "181 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（上）· 练习册"
     },
     {
       "id": "14ff9ca0-b7f8-50ed-830e-66a467f0e791",
-      "title": "HSK标准教程 6（下）· 课本答案",
+      "title": "HSK Standard Course 6 · Часть 2 · Ответы к учебнику",
       "description": "Ответы к упражнениям учебника, уроки 21–40.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3758,7 +3794,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3784,11 +3820,12 @@
           "kind": "other"
         }
       ],
-      "badge": "40 стр. · PDF"
+      "badge": "40 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（下）· 课本答案"
     },
     {
       "id": "0e7fadb7-cbd5-5dd7-9c28-daf5a9b10a34",
-      "title": "HSK标准教程 6（下）· 课本",
+      "title": "HSK Standard Course 6 · Часть 2 · Учебник",
       "description": "Учебник шестого уровня, вторая часть: уроки 21–40 в блоках с шестого по десятый и сводная таблица лексики.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3803,7 +3840,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3829,11 +3866,12 @@
           "kind": "textbook"
         }
       ],
-      "badge": "256 стр. · PDF"
+      "badge": "256 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（下）· 课本"
     },
     {
       "id": "bfa20e3d-cffc-528b-a084-736722c4b37d",
-      "title": "HSK标准教程 6（下）· 练习册录音文本及答案",
+      "title": "HSK Standard Course 6 · Часть 2 · Тексты аудирования и ответы к рабочей тетради",
       "description": "Тексты аудирования и ответы к рабочей тетради, уроки 21–40.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3848,7 +3886,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3874,11 +3912,12 @@
           "kind": "answers"
         }
       ],
-      "badge": "101 стр. · PDF"
+      "badge": "101 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（下）· 练习册录音文本及答案"
     },
     {
       "id": "43b6558b-5025-5961-819b-005f6a5c2933",
-      "title": "HSK标准教程 6（下）· 练习册",
+      "title": "HSK Standard Course 6 · Часть 2 · Рабочая тетрадь",
       "description": "Рабочая тетрадь к урокам 21–40: пробный вариант экзамена HSK 6, тексты аудирования и ответы в приложении.",
       "category": "hsk",
       "subcategory": "materials",
@@ -3893,7 +3932,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-26",
       "access": "public",
       "status": "published",
       "files": [
@@ -3919,7 +3958,8 @@
           "kind": "workbook"
         }
       ],
-      "badge": "198 стр. · PDF"
+      "badge": "198 стр. · PDF",
+      "originalTitle": "HSK标准教程 6（下）· 练习册"
     },
     {
       "id": "43e2bd0a-99a1-5500-aea7-12c704381699",
@@ -14634,187 +14674,6 @@
       "updated": "2026-12-26",
       "access": "public",
       "status": "published"
-    },
-    {
-      "id": "new-hsk-course-1-textbook-fltrp",
-      "title": "New HSK Course 1 · Учебник",
-      "originalTitle": "新HSK教程1",
-      "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-      "language": "zh, en",
-      "author": "郭凤岚 (главный редактор)",
-      "source": "外语教学与研究出版社 (FLTRP)",
-      "tags": [
-        "HSK 3.0",
-        "New HSK Course 1",
-        "新HSK教程1",
-        "Учебник",
-        "HSK 1"
-      ],
-      "category": "hsk",
-      "subcategory": "materials",
-      "levels": [
-        "hsk-1"
-      ],
-      "standards": [
-        "3.0"
-      ],
-      "files": [],
-      "placements": [
-        {
-          "section": "hsk-1/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 1 · Учебник · FLTRP"
-        }
-      ],
-      "cover": null,
-      "added": "2026-12-26",
-      "updated": "2026-12-26",
-      "access": "public",
-      "status": "published",
-      "url": "https://www.fltrp.com/c/2026-07-23/542641.shtml",
-      "badge": "Сайт издательства"
-    },
-    {
-      "id": "new-hsk-course-2-textbook-fltrp",
-      "title": "New HSK Course 2 · Учебник",
-      "originalTitle": "新HSK教程2",
-      "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-      "language": "zh, en",
-      "author": "郭凤岚 (главный редактор)",
-      "source": "外语教学与研究出版社 (FLTRP)",
-      "tags": [
-        "HSK 3.0",
-        "New HSK Course 2",
-        "新HSK教程2",
-        "Учебник",
-        "HSK 2"
-      ],
-      "category": "hsk",
-      "subcategory": "materials",
-      "levels": [
-        "hsk-2"
-      ],
-      "standards": [
-        "3.0"
-      ],
-      "files": [],
-      "placements": [
-        {
-          "section": "hsk-2/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 2 · Учебник · FLTRP"
-        }
-      ],
-      "cover": null,
-      "added": "2026-12-26",
-      "updated": "2026-12-26",
-      "access": "public",
-      "status": "published",
-      "url": "https://www.fltrp.com/c/2026-07-23/542640.shtml",
-      "badge": "Сайт издательства"
-    },
-    {
-      "id": "new-hsk-course-3-textbook-fltrp",
-      "title": "New HSK Course 3 · Учебник",
-      "originalTitle": "新HSK教程3",
-      "description": "Уроки 1–18. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-      "language": "zh, en",
-      "author": "郭凤岚 (главный редактор)",
-      "source": "外语教学与研究出版社 (FLTRP)",
-      "tags": [
-        "HSK 3.0",
-        "New HSK Course 3",
-        "新HSK教程3",
-        "Учебник",
-        "HSK 3"
-      ],
-      "category": "hsk",
-      "subcategory": "materials",
-      "levels": [
-        "hsk-3"
-      ],
-      "standards": [
-        "3.0"
-      ],
-      "files": [],
-      "placements": [
-        {
-          "section": "hsk-3/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 3 · Учебник · FLTRP"
-        }
-      ],
-      "cover": null,
-      "added": "2026-12-26",
-      "updated": "2026-12-26",
-      "access": "public",
-      "status": "published",
-      "url": "https://www.fltrp.com/c/2026-07-23/542639.shtml",
-      "badge": "Сайт издательства"
-    },
-    {
-      "id": "new-hsk-course-series-fltrp",
-      "title": "New HSK Course · Учебники и рабочие тетради",
-      "description": "Каталог издательства FLTRP. В серии представлены учебники и рабочие тетради HSK 1–3, а также обе части HSK 4 (4A и 4B).",
-      "source": "外语教学与研究出版社 (FLTRP)",
-      "author": null,
-      "language": "en",
-      "levels": [
-        "hsk-1",
-        "hsk-2",
-        "hsk-3",
-        "hsk-4"
-      ],
-      "standards": [
-        "3.0"
-      ],
-      "category": "hsk",
-      "subcategory": "materials",
-      "files": [],
-      "access": "public",
-      "status": "published",
-      "cover": null,
-      "tags": [
-        "HSK 3.0",
-        "新HSK教程",
-        "FLTRP",
-        "4A",
-        "4B",
-        "рабочая тетрадь"
-      ],
-      "added": "2026-12-26",
-      "updated": "2026-12-26",
-      "badge": "Каталог FLTRP",
-      "url": "https://www.fltrp.com/en/hsk/",
-      "placements": [
-        {
-          "section": "hsk-1/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 1 · Рабочая тетрадь · FLTRP"
-        },
-        {
-          "section": "hsk-2/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 2 · Рабочая тетрадь · FLTRP"
-        },
-        {
-          "section": "hsk-3/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 3 · Рабочая тетрадь · FLTRP"
-        },
-        {
-          "section": "hsk-4/3.0/materials",
-          "order": 999999,
-          "kind": "other",
-          "title": "New HSK Course 4A и 4B · Учебники · FLTRP"
-        }
-      ]
     },
     {
       "id": "new-hsk-course-1-workbook",

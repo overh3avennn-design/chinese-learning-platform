@@ -343,7 +343,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 1 · 课本答案",
+    "title": "HSK Standard Course 1 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника по всем 15 урокам.",
     "author": null,
     "levels": [
@@ -353,7 +353,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-1-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
+    "terms": "materials HSK标准教程 1 · 课本答案 standard-course-1-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -362,7 +362,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 1 · 课本",
+    "title": "HSK Standard Course 1 · Учебник",
     "description": "Учебник первого уровня серии: 15 уроков и 150 слов экзамена HSK 1. В конце — сводные таблицы слов, иероглифов и ключей, а также таблица сочетаний инициалей и финалей.",
     "author": null,
     "levels": [
@@ -372,7 +372,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-1-textbook.pdf biāozhǔnjiàocheng kèběn",
+    "terms": "materials HSK标准教程 1 · 课本 standard-course-1-textbook.pdf biāozhǔnjiàocheng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -381,7 +381,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 1 · 练习册答案",
+    "title": "HSK Standard Course 1 · Ответы к рабочей тетради",
     "description": "Ответы ко всем заданиям рабочей тетради.",
     "author": null,
     "levels": [
@@ -391,7 +391,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-1-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
+    "terms": "materials HSK标准教程 1 · 练习册答案 standard-course-1-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -400,7 +400,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 1 · 练习册",
+    "title": "HSK Standard Course 1 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к учебнику: задания к 15 урокам, а в приложении — пробный вариант и описание экзамена HSK 1.",
     "author": null,
     "levels": [
@@ -410,7 +410,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-1-workbook.pdf biāozhǔnjiàocheng liànxícè",
+    "terms": "materials HSK标准教程 1 · 练习册 standard-course-1-workbook.pdf biāozhǔnjiàocheng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -419,7 +419,7 @@
     ]
   },
   {
-    "title": "HSK 1 · 写字",
+    "title": "HSK Standard Course 1 · Прописи",
     "description": "Прописи к «HSK标准教程 1»: новые иероглифы уроков 1–15 в клетке, по пять повторов на знак.",
     "author": null,
     "levels": [
@@ -429,7 +429,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "characters standard-course-1-writing.pdf xiězì biāozhǔnjiàocheng",
+    "terms": "characters HSK 1 · 写字 standard-course-1-writing.pdf biāozhǔnjiàocheng xiězì",
     "targets": [
       {
         "format": "pdf",
@@ -533,7 +533,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 2 · 课本答案",
+    "title": "HSK Standard Course 2 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника по всем 15 урокам.",
     "author": null,
     "levels": [
@@ -543,7 +543,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-2-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
+    "terms": "materials HSK标准教程 2 · 课本答案 standard-course-2-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -552,7 +552,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 2 · 课本",
+    "title": "HSK Standard Course 2 · Учебник",
     "description": "Учебник второго уровня: 15 уроков и 300 слов экзамена HSK 2.",
     "author": null,
     "levels": [
@@ -562,7 +562,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-2-textbook.pdf biāozhǔnjiàocheng kèběn",
+    "terms": "materials HSK标准教程 2 · 课本 standard-course-2-textbook.pdf biāozhǔnjiàocheng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -571,7 +571,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 2 · 练习册答案",
+    "title": "HSK Standard Course 2 · Ответы к рабочей тетради",
     "description": "Ответы ко всем заданиям рабочей тетради.",
     "author": null,
     "levels": [
@@ -581,7 +581,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-2-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
+    "terms": "materials HSK标准教程 2 · 练习册答案 standard-course-2-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -590,7 +590,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 2 · 练习册",
+    "title": "HSK Standard Course 2 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к учебнику: задания к 15 урокам, в приложении — пробный вариант и описание экзамена HSK 2.",
     "author": null,
     "levels": [
@@ -600,7 +600,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-2-workbook.pdf biāozhǔnjiàocheng liànxícè",
+    "terms": "materials HSK标准教程 2 · 练习册 standard-course-2-workbook.pdf biāozhǔnjiàocheng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -609,7 +609,7 @@
     ]
   },
   {
-    "title": "HSK 2 · 写字",
+    "title": "HSK Standard Course 2 · Прописи",
     "description": "Прописи к «HSK标准教程 2»: новые иероглифы уроков 1–15 в клетке, по пять повторов на знак.",
     "author": null,
     "levels": [
@@ -619,7 +619,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "characters standard-course-2-writing.pdf xiězì biāozhǔnjiàocheng",
+    "terms": "characters HSK 2 · 写字 standard-course-2-writing.pdf biāozhǔnjiàocheng xiězì",
     "targets": [
       {
         "format": "pdf",
@@ -723,7 +723,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 3 · 老师用书",
+    "title": "HSK Standard Course 3 · Пособие для преподавателя",
     "description": "Книга для преподавателя: разбор каждого из 20 уроков и методические указания к занятиям.",
     "author": null,
     "levels": [
@@ -733,7 +733,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-3-teacher.pdf biāozhǔnjiàocheng lǎoshīyòngshū",
+    "terms": "materials HSK标准教程 3 · 老师用书 standard-course-3-teacher.pdf biāozhǔnjiàocheng lǎoshīyòngshū",
     "targets": [
       {
         "format": "pdf",
@@ -742,7 +742,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 3 · 课本答案",
+    "title": "HSK Standard Course 3 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника по всем 20 урокам.",
     "author": null,
     "levels": [
@@ -752,7 +752,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-3-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
+    "terms": "materials HSK标准教程 3 · 课本答案 standard-course-3-textbook-answers.pdf biāozhǔnjiàocheng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -761,7 +761,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 3 · 课本",
+    "title": "HSK Standard Course 3 · Учебник",
     "description": "Учебник третьего уровня: 20 уроков и 600 слов экзамена HSK 3, в конце — сводная таблица лексики.",
     "author": null,
     "levels": [
@@ -771,7 +771,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-3-textbook.pdf biāozhǔnjiàocheng kèběn",
+    "terms": "materials HSK标准教程 3 · 课本 standard-course-3-textbook.pdf biāozhǔnjiàocheng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -780,7 +780,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 3 · 练习册答案",
+    "title": "HSK Standard Course 3 · Ответы к рабочей тетради",
     "description": "Ответы ко всем заданиям рабочей тетради.",
     "author": null,
     "levels": [
@@ -790,7 +790,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-3-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
+    "terms": "materials HSK标准教程 3 · 练习册答案 standard-course-3-workbook-answers.pdf biāozhǔnjiàocheng liànxícèdá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -799,7 +799,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 3 · 练习册",
+    "title": "HSK Standard Course 3 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к учебнику: задания к 20 урокам и приложение с дополнительным текстом.",
     "author": null,
     "levels": [
@@ -809,7 +809,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-3-workbook.pdf biāozhǔnjiàocheng liànxícè",
+    "terms": "materials HSK标准教程 3 · 练习册 standard-course-3-workbook.pdf biāozhǔnjiàocheng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -913,7 +913,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（上）· 课本答案",
+    "title": "HSK Standard Course 4 · Часть 1 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 1–10.",
     "author": null,
     "levels": [
@@ -923,7 +923,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
+    "terms": "materials HSK标准教程 4（上）· 课本答案 standard-course-4-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -932,7 +932,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（上）· 课本",
+    "title": "HSK Standard Course 4 · Часть 1 · Учебник",
     "description": "Учебник четвёртого уровня, первая часть: уроки 1–10 и сводная таблица лексики.",
     "author": null,
     "levels": [
@@ -942,7 +942,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
+    "terms": "materials HSK标准教程 4（上）· 课本 standard-course-4-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -951,7 +951,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（上）· 练习册答案",
+    "title": "HSK Standard Course 4 · Часть 1 · Ответы к рабочей тетради",
     "description": "Ответы ко всем заданиям рабочей тетради, уроки 1–10.",
     "author": null,
     "levels": [
@@ -961,7 +961,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèdá'àn",
+    "terms": "materials HSK标准教程 4（上）· 练习册答案 standard-course-4-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèdá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -970,7 +970,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（上）· 练习册",
+    "title": "HSK Standard Course 4 · Часть 1 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 1–10, в приложении — описание экзамена HSK 4.",
     "author": null,
     "levels": [
@@ -980,7 +980,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
+    "terms": "materials HSK标准教程 4（上）· 练习册 standard-course-4-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -989,7 +989,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（下）· 教师用书",
+    "title": "HSK Standard Course 4 · Часть 2 · Пособие для преподавателя",
     "description": "Книга для преподавателя ко второй части: разбор уроков 11–20 и методические указания.",
     "author": null,
     "levels": [
@@ -999,7 +999,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-xia-teacher.pdf biāozhǔnjiàocheng xià jiàoshīyòngshū",
+    "terms": "materials HSK标准教程 4（下）· 教师用书 standard-course-4-xia-teacher.pdf biāozhǔnjiàocheng xià jiàoshīyòngshū",
     "targets": [
       {
         "format": "pdf",
@@ -1008,7 +1008,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（下）· 课本答案",
+    "title": "HSK Standard Course 4 · Часть 2 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 11–20.",
     "author": null,
     "levels": [
@@ -1018,7 +1018,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
+    "terms": "materials HSK标准教程 4（下）· 课本答案 standard-course-4-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1027,7 +1027,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（下）· 课本",
+    "title": "HSK Standard Course 4 · Часть 2 · Учебник",
     "description": "Учебник четвёртого уровня, вторая часть: уроки 11–20.",
     "author": null,
     "levels": [
@@ -1037,7 +1037,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
+    "terms": "materials HSK标准教程 4（下）· 课本 standard-course-4-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -1046,7 +1046,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（下）· 练习册答案",
+    "title": "HSK Standard Course 4 · Часть 2 · Ответы к рабочей тетради",
     "description": "Ответы ко всем заданиям рабочей тетради, уроки 11–20.",
     "author": null,
     "levels": [
@@ -1056,7 +1056,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèdá'àn",
+    "terms": "materials HSK标准教程 4（下）· 练习册答案 standard-course-4-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèdá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1065,7 +1065,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 4（下）· 练习册",
+    "title": "HSK Standard Course 4 · Часть 2 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 11–20 с приложением.",
     "author": null,
     "levels": [
@@ -1075,7 +1075,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-4-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
+    "terms": "materials HSK标准教程 4（下）· 练习册 standard-course-4-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -1198,7 +1198,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（上）· 课本答案",
+    "title": "HSK Standard Course 5 · Часть 1 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 1–18.",
     "author": null,
     "levels": [
@@ -1208,7 +1208,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
+    "terms": "materials HSK标准教程 5（上）· 课本答案 standard-course-5-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1217,7 +1217,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（上）· 课本",
+    "title": "HSK Standard Course 5 · Часть 1 · Учебник",
     "description": "Учебник пятого уровня, первая часть: уроки 1–18, собранные в шесть тематических блоков.",
     "author": null,
     "levels": [
@@ -1227,7 +1227,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
+    "terms": "materials HSK标准教程 5（上）· 课本 standard-course-5-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -1236,7 +1236,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（上）· 练习册录音文本及答案",
+    "title": "HSK Standard Course 5 · Часть 1 · Тексты аудирования и ответы к рабочей тетради",
     "description": "Тексты аудирования и ответы к рабочей тетради, уроки 1–18.",
     "author": null,
     "levels": [
@@ -1246,7 +1246,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèlùyīnwenběnjidá'àn",
+    "terms": "materials HSK标准教程 5（上）· 练习册录音文本及答案 standard-course-5-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèlùyīnwenběnjidá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1255,7 +1255,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（上）· 练习册",
+    "title": "HSK Standard Course 5 · Часть 1 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 1–18 — с текстами аудирования и ответами; в приложении описание экзамена HSK 5.",
     "author": null,
     "levels": [
@@ -1265,7 +1265,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
+    "terms": "materials HSK标准教程 5（上）· 练习册 standard-course-5-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -1274,7 +1274,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（下）· 课本答案",
+    "title": "HSK Standard Course 5 · Часть 2 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 19–36.",
     "author": null,
     "levels": [
@@ -1284,7 +1284,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
+    "terms": "materials HSK标准教程 5（下）· 课本答案 standard-course-5-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1293,7 +1293,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（下）· 课本",
+    "title": "HSK Standard Course 5 · Часть 2 · Учебник",
     "description": "Учебник пятого уровня, вторая часть: уроки 19–36, блоки с седьмого по двенадцатый.",
     "author": null,
     "levels": [
@@ -1303,7 +1303,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
+    "terms": "materials HSK标准教程 5（下）· 课本 standard-course-5-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -1312,7 +1312,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（下）· 练习册录音文本及答案",
+    "title": "HSK Standard Course 5 · Часть 2 · Тексты аудирования и ответы к рабочей тетради",
     "description": "Тексты аудирования и ответы к рабочей тетради, уроки 19–36.",
     "author": null,
     "levels": [
@@ -1322,7 +1322,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèlùyīnwenběnjidá'àn",
+    "terms": "materials HSK标准教程 5（下）· 练习册录音文本及答案 standard-course-5-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèlùyīnwenběnjidá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1331,7 +1331,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 5（下）· 练习册",
+    "title": "HSK Standard Course 5 · Часть 2 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 19–36 — с текстами аудирования и ответами; в приложении пробный вариант экзамена HSK 5.",
     "author": null,
     "levels": [
@@ -1341,7 +1341,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-5-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
+    "terms": "materials HSK标准教程 5（下）· 练习册 standard-course-5-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -1464,7 +1464,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（上）· 课本答案",
+    "title": "HSK Standard Course 6 · Часть 1 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 1–20.",
     "author": null,
     "levels": [
@@ -1474,7 +1474,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
+    "terms": "materials HSK标准教程 6（上）· 课本答案 standard-course-6-shang-textbook-answers.pdf biāozhǔnjiàocheng shàng kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1483,7 +1483,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（上）· 课本",
+    "title": "HSK Standard Course 6 · Часть 1 · Учебник",
     "description": "Учебник шестого уровня, первая часть: уроки 1–20 в пяти тематических блоках и сводная таблица лексики.",
     "author": null,
     "levels": [
@@ -1493,7 +1493,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
+    "terms": "materials HSK标准教程 6（上）· 课本 standard-course-6-shang-textbook.pdf biāozhǔnjiàocheng shàng kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -1502,7 +1502,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（上）· 练习册录音文本及答案",
+    "title": "HSK Standard Course 6 · Часть 1 · Тексты аудирования и ответы к рабочей тетради",
     "description": "Тексты аудирования и ответы к рабочей тетради, уроки 1–20.",
     "author": null,
     "levels": [
@@ -1512,7 +1512,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèlùyīnwenběnjidá'àn",
+    "terms": "materials HSK标准教程 6（上）· 练习册录音文本及答案 standard-course-6-shang-workbook-answers.pdf biāozhǔnjiàocheng shàng liànxícèlùyīnwenběnjidá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1521,7 +1521,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（上）· 练习册",
+    "title": "HSK Standard Course 6 · Часть 1 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 1–20, в приложении — описание экзамена HSK 6.",
     "author": null,
     "levels": [
@@ -1531,7 +1531,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
+    "terms": "materials HSK标准教程 6（上）· 练习册 standard-course-6-shang-workbook.pdf biāozhǔnjiàocheng shàng liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -1540,7 +1540,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（下）· 课本答案",
+    "title": "HSK Standard Course 6 · Часть 2 · Ответы к учебнику",
     "description": "Ответы к упражнениям учебника, уроки 21–40.",
     "author": null,
     "levels": [
@@ -1550,7 +1550,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
+    "terms": "materials HSK标准教程 6（下）· 课本答案 standard-course-6-xia-textbook-answers.pdf biāozhǔnjiàocheng xià kèběndá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1559,7 +1559,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（下）· 课本",
+    "title": "HSK Standard Course 6 · Часть 2 · Учебник",
     "description": "Учебник шестого уровня, вторая часть: уроки 21–40 в блоках с шестого по десятый и сводная таблица лексики.",
     "author": null,
     "levels": [
@@ -1569,7 +1569,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
+    "terms": "materials HSK标准教程 6（下）· 课本 standard-course-6-xia-textbook.pdf biāozhǔnjiàocheng xià kèběn",
     "targets": [
       {
         "format": "pdf",
@@ -1578,7 +1578,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（下）· 练习册录音文本及答案",
+    "title": "HSK Standard Course 6 · Часть 2 · Тексты аудирования и ответы к рабочей тетради",
     "description": "Тексты аудирования и ответы к рабочей тетради, уроки 21–40.",
     "author": null,
     "levels": [
@@ -1588,7 +1588,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèlùyīnwenběnjidá'àn",
+    "terms": "materials HSK标准教程 6（下）· 练习册录音文本及答案 standard-course-6-xia-workbook-answers.pdf biāozhǔnjiàocheng xià liànxícèlùyīnwenběnjidá'àn",
     "targets": [
       {
         "format": "pdf",
@@ -1597,7 +1597,7 @@
     ]
   },
   {
-    "title": "HSK标准教程 6（下）· 练习册",
+    "title": "HSK Standard Course 6 · Часть 2 · Рабочая тетрадь",
     "description": "Рабочая тетрадь к урокам 21–40: пробный вариант экзамена HSK 6, тексты аудирования и ответы в приложении.",
     "author": null,
     "levels": [
@@ -1607,7 +1607,7 @@
       "2.0"
     ],
     "category": "hsk",
-    "terms": "materials standard-course-6-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
+    "terms": "materials HSK标准教程 6（下）· 练习册 standard-course-6-xia-workbook.pdf biāozhǔnjiàocheng xià liànxícè",
     "targets": [
       {
         "format": "pdf",
@@ -5179,85 +5179,6 @@
     ]
   },
   {
-    "title": "New HSK Course 1 · Учебник",
-    "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-    "author": "郭凤岚 (главный редактор)",
-    "levels": [
-      "hsk-1"
-    ],
-    "standards": [
-      "3.0"
-    ],
-    "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Учебник HSK 1 New HSK Course 1 · Учебник · FLTRP  feng  xīn jiàocheng",
-    "targets": [
-      {
-        "format": "web",
-        "url": "https://www.fltrp.com/c/2026-07-23/542641.shtml"
-      }
-    ]
-  },
-  {
-    "title": "New HSK Course 2 · Учебник",
-    "description": "Уроки 1–15. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-    "author": "郭凤岚 (главный редактор)",
-    "levels": [
-      "hsk-2"
-    ],
-    "standards": [
-      "3.0"
-    ],
-    "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 New HSK Course 2 · Учебник · FLTRP  feng  xīn jiàocheng",
-    "targets": [
-      {
-        "format": "web",
-        "url": "https://www.fltrp.com/c/2026-07-23/542640.shtml"
-      }
-    ]
-  },
-  {
-    "title": "New HSK Course 3 · Учебник",
-    "description": "Уроки 1–18. Тексты, лексика, грамматические пояснения и задания для работы на занятиях. Страница учебника на сайте издательства FLTRP.",
-    "author": "郭凤岚 (главный редактор)",
-    "levels": [
-      "hsk-3"
-    ],
-    "standards": [
-      "3.0"
-    ],
-    "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Учебник HSK 3 New HSK Course 3 · Учебник · FLTRP  feng  xīn jiàocheng",
-    "targets": [
-      {
-        "format": "web",
-        "url": "https://www.fltrp.com/c/2026-07-23/542639.shtml"
-      }
-    ]
-  },
-  {
-    "title": "New HSK Course · Учебники и рабочие тетради",
-    "description": "Каталог издательства FLTRP. В серии представлены учебники и рабочие тетради HSK 1–3, а также обе части HSK 4 (4A и 4B).",
-    "author": null,
-    "levels": [
-      "hsk-1",
-      "hsk-2",
-      "hsk-3",
-      "hsk-4"
-    ],
-    "standards": [
-      "3.0"
-    ],
-    "category": "hsk",
-    "terms": "materials HSK 3.0 新HSK教程 FLTRP 4A 4B рабочая тетрадь New HSK Course 1 · Рабочая тетрадь · FLTRP New HSK Course 2 · Рабочая тетрадь · FLTRP New HSK Course 3 · Рабочая тетрадь · FLTRP New HSK Course 4A и 4B · Учебники · FLTRP xīn jiàocheng",
-    "targets": [
-      {
-        "format": "web",
-        "url": "https://www.fltrp.com/en/hsk/"
-      }
-    ]
-  },
-  {
     "title": "New HSK Course 1 · Рабочая тетрадь",
     "description": "Тренировочные задания к урокам 1–15, аудирование и подготовка к пробному экзамену.",
     "author": "郭凤岚 (главный редактор)",
@@ -5268,7 +5189,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 main.pdf  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 新HSK教程1 学练手册 main.pdf  feng  xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "pdf",
@@ -5287,7 +5208,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 аудио аудирование 01-1.mp3 01-2.mp3 02-1.mp3 02-2.mp3 03-1.mp3 03-2.mp3 04-1.mp3 04-2.mp3 04-3.mp3 05-1.mp3 05-2.mp3 05-3.mp3 06-1.mp3 06-2.mp3 06-3.mp3 07-1.mp3 07-2.mp3 08-1.mp3 08-2.mp3 09-1.mp3 09-2.mp3 10-1.mp3 10-2.mp3 11-1.mp3 11-2.mp3 12-1.mp3 12-2.mp3 13-1.mp3 13-2.mp3 14-1.mp3 14-2.mp3 15-1.mp3 15-2.mp3 mock-test-hsk1.mp3 xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 1 新HSK教程1 Рабочая тетрадь HSK 1 аудио аудирование 新HSK教程1 学练手册 01-1.mp3 01-2.mp3 02-1.mp3 02-2.mp3 03-1.mp3 03-2.mp3 04-1.mp3 04-2.mp3 04-3.mp3 05-1.mp3 05-2.mp3 05-3.mp3 06-1.mp3 06-2.mp3 06-3.mp3 07-1.mp3 07-2.mp3 08-1.mp3 08-2.mp3 09-1.mp3 09-2.mp3 10-1.mp3 10-2.mp3 11-1.mp3 11-2.mp3 12-1.mp3 12-2.mp3 13-1.mp3 13-2.mp3 14-1.mp3 14-2.mp3 15-1.mp3 15-2.mp3 mock-test-hsk1.mp3 xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "mp3",
@@ -5363,7 +5284,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 main.pdf  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 新HSK教程2 学练手册 main.pdf  feng  xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "pdf",
@@ -5382,7 +5303,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 аудио аудирование 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 mock-test-hsk2.mp3 xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Рабочая тетрадь HSK 2 аудио аудирование 新HSK教程2 学练手册 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 mock-test-hsk2.mp3 xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "mp3",
@@ -5439,7 +5360,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 аудио аудирование 1-1.mp3 1-2.mp3 1-3.mp3 1-4.mp3 1-5.mp3 1-6.mp3 1-7.mp3 1-8.mp3 2-1.mp3 2-2.mp3 2-3.mp3 2-4.mp3 2-5.mp3 2-6.mp3 2-7.mp3 2-8.mp3 3-1.mp3 3-2.mp3 3-3.mp3 3-4.mp3 3-5.mp3 3-6.mp3 3-7.mp3 3-8.mp3 4-1.mp3 4-2.mp3 4-3.mp3 4-4.mp3 4-5.mp3 4-6.mp3 4-7.mp3 4-8.mp3 5-1.mp3 5-2.mp3 5-3.mp3 5-4.mp3 5-5.mp3 5-6.mp3 5-7.mp3 5-8.mp3 6-1.mp3 6-2.mp3 6-3.mp3 6-4.mp3 6-5.mp3 6-6.mp3 6-7.mp3 6-8.mp3 7-1.mp3 7-2.mp3 7-3.mp3 7-4.mp3 7-5.mp3 7-6.mp3 7-7.mp3 7-8.mp3 8-1.mp3 8-2.mp3 8-3.mp3 8-4.mp3 8-5.mp3 8-6.mp3 8-7.mp3 8-8.mp3 9-1.mp3 9-2.mp3 9-3.mp3 9-4.mp3 9-5.mp3 9-6.mp3 9-7.mp3 9-8.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 10-7.mp3 10-8.mp3 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 11-7.mp3 11-8.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 12-7.mp3 12-8.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 13-7.mp3 13-8.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 14-7.mp3 14-8.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 15-7.mp3 15-8.mp3 xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 2 新HSK教程2 Учебник HSK 2 аудио аудирование 新HSK教程 2 1-1.mp3 1-2.mp3 1-3.mp3 1-4.mp3 1-5.mp3 1-6.mp3 1-7.mp3 1-8.mp3 2-1.mp3 2-2.mp3 2-3.mp3 2-4.mp3 2-5.mp3 2-6.mp3 2-7.mp3 2-8.mp3 3-1.mp3 3-2.mp3 3-3.mp3 3-4.mp3 3-5.mp3 3-6.mp3 3-7.mp3 3-8.mp3 4-1.mp3 4-2.mp3 4-3.mp3 4-4.mp3 4-5.mp3 4-6.mp3 4-7.mp3 4-8.mp3 5-1.mp3 5-2.mp3 5-3.mp3 5-4.mp3 5-5.mp3 5-6.mp3 5-7.mp3 5-8.mp3 6-1.mp3 6-2.mp3 6-3.mp3 6-4.mp3 6-5.mp3 6-6.mp3 6-7.mp3 6-8.mp3 7-1.mp3 7-2.mp3 7-3.mp3 7-4.mp3 7-5.mp3 7-6.mp3 7-7.mp3 7-8.mp3 8-1.mp3 8-2.mp3 8-3.mp3 8-4.mp3 8-5.mp3 8-6.mp3 8-7.mp3 8-8.mp3 9-1.mp3 9-2.mp3 9-3.mp3 9-4.mp3 9-5.mp3 9-6.mp3 9-7.mp3 9-8.mp3 10-1.mp3 10-2.mp3 10-3.mp3 10-4.mp3 10-5.mp3 10-6.mp3 10-7.mp3 10-8.mp3 11-1.mp3 11-2.mp3 11-3.mp3 11-4.mp3 11-5.mp3 11-6.mp3 11-7.mp3 11-8.mp3 12-1.mp3 12-2.mp3 12-3.mp3 12-4.mp3 12-5.mp3 12-6.mp3 12-7.mp3 12-8.mp3 13-1.mp3 13-2.mp3 13-3.mp3 13-4.mp3 13-5.mp3 13-6.mp3 13-7.mp3 13-8.mp3 14-1.mp3 14-2.mp3 14-3.mp3 14-4.mp3 14-5.mp3 14-6.mp3 14-7.mp3 14-8.mp3 15-1.mp3 15-2.mp3 15-3.mp3 15-4.mp3 15-5.mp3 15-6.mp3 15-7.mp3 15-8.mp3 xīn jiàocheng",
     "targets": [
       {
         "format": "mp3",
@@ -5458,7 +5379,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 main.pdf  feng  xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 新HSK教程3 学练手册 main.pdf  feng  xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "pdf",
@@ -5477,7 +5398,7 @@
       "3.0"
     ],
     "category": "hsk",
-    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 аудио аудирование 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 16-1.mp3 17-1.mp3 18-1.mp3 mock-test-hsk3.mp3 xīn jiàocheng",
+    "terms": "materials HSK 3.0 New HSK Course 3 新HSK教程3 Рабочая тетрадь HSK 3 аудио аудирование 新HSK教程3 学练手册 01-1.mp3 02-1.mp3 03-1.mp3 04-1.mp3 05-1.mp3 06-1.mp3 07-1.mp3 08-1.mp3 09-1.mp3 10-1.mp3 11-1.mp3 12-1.mp3 13-1.mp3 14-1.mp3 15-1.mp3 16-1.mp3 17-1.mp3 18-1.mp3 mock-test-hsk3.mp3 xīn jiàocheng xuéliànshǒucè",
     "targets": [
       {
         "format": "mp3",

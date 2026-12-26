@@ -50,6 +50,9 @@ def search_index(records):
         row = {key: material[key] for key in
                ("title", "description", "author", "levels", "standards", "category")}
         terms = [material["subcategory"], *material["tags"]]
+        original = material.get("originalTitle")
+        if material["category"] == "hsk" and original and original not in terms:
+            terms.append(original)
         for placement in material["placements"]:
             if material["category"] == "csca":
                 terms.extend(CSCA["subjects"][material["subcategory"]])
