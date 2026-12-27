@@ -995,6 +995,26 @@ details[data-playlist] audio {
   }
 }
 
+/* В последнем ряду карточки занимают всю ширину. */
+.additional-tiles {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+}
+.additional-tiles .tile {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .additional-tiles .tile {
+    padding-top: 64px;
+    flex-basis: calc(50% - 1px);
+  }
+  .additional-tiles .tile__more {
+    display: inline-flex;
+  }
+}
+
 /* Фильмы с Яндекс Диска (library/culture/films.html). Список и плеер
    собирает js/main.js — initYandexFilms. Плеер появляется над списком,
    когда фильм выбран; карточка — кнопка с кадром фильма и названием. */

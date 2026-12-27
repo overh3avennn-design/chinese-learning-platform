@@ -2,7 +2,7 @@
 
 const intakeLabels = {
   csca:"CSCA",
-  additional:"Дополнительные материалы", books:"Книги", culture:"Культура", grammar:"Грамматика", hsk:"HSK",
+  additional:"Дополнительные материалы", books:"Книги", "business-chinese":"Бизнес-китайский", culture:"Культура", grammar:"Грамматика", hsk:"HSK",
   characters:"Иероглифы", vocabulary:"Лексика", materials:"Материалы к занятиям", journals:"Журналы",
   textbooks:"Учебники", presentations:"Презентации", practice:"Практика", speaking:"Говорение",
   reading:"Чтение", phonetics:"Фонетика", films:"Фильмы", "gorelov-grammar":"Грамматика Горелова",

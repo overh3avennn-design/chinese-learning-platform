@@ -24330,6 +24330,258 @@
       "status": "published",
       "rights": "confirmed",
       "companionTo": "new-hsk-course-4b-textbook"
+    },
+    {
+      "id": "88070878-3357-58e4-bd5a-b3da9f900c22",
+      "title": "Деловой китайский · Чтение и обсуждение · Часть 1",
+      "originalTitle": "商贸汉语阅读与表达 1",
+      "description": "В 12 уроках о расходах, покупках и путешествиях вы научитесь сравнивать привычки потребителей и обосновывать своё мнение. После года изучения китайского можно работать с текстами самостоятельно и сверять часть упражнений с ответами.",
+      "category": "additional",
+      "subcategory": "business-chinese",
+      "levels": [],
+      "standards": [],
+      "author": "姚京晶",
+      "source": "华语教学出版社 · Sinolingua · 2013 · 第1版 · ISBN 978-7-5138-0364-9",
+      "cover": "images/books/88070878-3357-58e4-bd5a-b3da9f900c22.jpg",
+      "language": "中文",
+      "tags": [
+        "商贸汉语阅读与表达 1",
+        "商贸汉语系列教材",
+        "商贸汉语阅读与表达",
+        "Business Chinese Series",
+        "Reading and Communicating",
+        "shangmao hanyu yuedu yu biaoda",
+        "потребление",
+        "покупки"
+      ],
+      "added": "2026-12-27",
+      "updated": "2026-12-27",
+      "access": "public",
+      "status": "published",
+      "files": [
+        {
+          "id": "file-d29ff207c87ca170a44f",
+          "format": "pdf",
+          "size": 41472790,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "d29ff207c87ca170a44f64307caa78c4fc6052baf3d851a93460bffef29000c2"
+          },
+          "path": "library/materials/88070878-3357-58e4-bd5a-b3da9f900c22/file-d29ff207c87ca170a44f.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "catalog/d29ff207c87ca170a44f64307caa78c4fc6052baf3d851a93460bffef29000c2.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/business-chinese",
+          "order": 10
+        }
+      ],
+      "badge": "227 стр. · PDF"
+    },
+    {
+      "id": "d399e331-119f-5ab8-88e4-5eba033da304",
+      "title": "Деловой китайский · Чтение и обсуждение · Часть 2",
+      "originalTitle": "商贸汉语阅读与表达 2",
+      "description": "Как обменяться визитками, прочитать объявление о работе и вести переговоры о продаже? В 12 уроках для продолжающих вы разберёте деловые ситуации и потренируетесь отвечать устно и письменно. К части упражнений есть ключи.",
+      "category": "additional",
+      "subcategory": "business-chinese",
+      "levels": [],
+      "standards": [],
+      "author": "崔淑燕",
+      "source": "华语教学出版社 · Sinolingua · 2013 · 第1版 · ISBN 978-7-5138-0363-2",
+      "cover": "images/books/d399e331-119f-5ab8-88e4-5eba033da304.jpg",
+      "language": "中文",
+      "tags": [
+        "商贸汉语阅读与表达 2",
+        "商贸汉语系列教材",
+        "商贸汉语阅读与表达",
+        "Business Chinese Series",
+        "Reading and Communicating",
+        "shangmao hanyu yuedu yu biaoda",
+        "этикет",
+        "переговоры",
+        "продажи"
+      ],
+      "added": "2026-12-27",
+      "updated": "2026-12-27",
+      "access": "public",
+      "status": "published",
+      "files": [
+        {
+          "id": "file-152a1cf1537ae2bce6d8",
+          "format": "pdf",
+          "size": 40781125,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "152a1cf1537ae2bce6d8fd08a82aad02c4a7f0f8615de9e0260044a352c69057"
+          },
+          "path": "library/materials/d399e331-119f-5ab8-88e4-5eba033da304/file-152a1cf1537ae2bce6d8.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "catalog/152a1cf1537ae2bce6d8fd08a82aad02c4a7f0f8615de9e0260044a352c69057.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/business-chinese",
+          "order": 20
+        }
+      ],
+      "badge": "229 стр. · PDF"
+    },
+    {
+      "id": "4a2697d7-aabd-57b0-8490-b0065039b0f7",
+      "title": "Деловой китайский · Чтение и обсуждение · Часть 3 (фрагмент)",
+      "originalTitle": "商贸汉语阅读与表达 3",
+      "description": "Тексты о спортивной индустрии, интернете и службах доставки помогут продолжающим обсуждать развитие отраслей. В скане отсутствуют начало книги и уроки 1–3.",
+      "category": "additional",
+      "subcategory": "business-chinese",
+      "levels": [],
+      "standards": [],
+      "author": "周磊",
+      "source": "华语教学出版社 · Sinolingua",
+      "cover": null,
+      "language": "中文",
+      "tags": [
+        "商贸汉语阅读与表达 3",
+        "商贸汉语系列教材",
+        "商贸汉语阅读与表达",
+        "Business Chinese Series",
+        "Reading and Communicating",
+        "shangmao hanyu yuedu yu biaoda",
+        "логистика"
+      ],
+      "added": "2026-12-27",
+      "updated": "2026-12-27",
+      "access": "private",
+      "status": "draft",
+      "files": [
+        {
+          "id": "file-f2ba1e217fda12e15084",
+          "format": "pdf",
+          "size": 13120398,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "f2ba1e217fda12e15084140a68c922f2c867582d2ab32e58277c546f72ea4c32"
+          },
+          "path": "library/materials/4a2697d7-aabd-57b0-8490-b0065039b0f7/file-f2ba1e217fda12e15084.pdf"
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/business-chinese",
+          "order": 30
+        }
+      ],
+      "badge": "131 стр. · PDF"
+    },
+    {
+      "id": "9777dec6-2261-58d4-b3d8-1d1eefb9ed7a",
+      "title": "Деловой китайский · Чтение и обсуждение · Часть 4 (фрагмент)",
+      "originalTitle": "商贸汉语阅读与表达 4",
+      "description": "На примерах рекламных кампаний и решений торговых сетей продолжающие учатся анализировать стратегии компаний на китайском. Скан заканчивается на странице 168, без итогового теста, ответов и словаря.",
+      "category": "additional",
+      "subcategory": "business-chinese",
+      "levels": [],
+      "standards": [],
+      "author": "许晓华",
+      "source": "华语教学出版社 · Sinolingua · 2013 · 第1版 · ISBN 978-7-5138-0362-5",
+      "cover": null,
+      "language": "中文",
+      "tags": [
+        "商贸汉语阅读与表达 4",
+        "商贸汉语系列教材",
+        "商贸汉语阅读与表达",
+        "Business Chinese Series",
+        "Reading and Communicating",
+        "shangmao hanyu yuedu yu biaoda",
+        "реклама"
+      ],
+      "added": "2026-12-27",
+      "updated": "2026-12-27",
+      "access": "private",
+      "status": "draft",
+      "files": [
+        {
+          "id": "file-508f36c82d5635ebc004",
+          "format": "pdf",
+          "size": 27587999,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "508f36c82d5635ebc004434c1daf30bb1edd527bb29dc13b6926bb24472c232e"
+          },
+          "path": "library/materials/9777dec6-2261-58d4-b3d8-1d1eefb9ed7a/file-508f36c82d5635ebc004.pdf"
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/business-chinese",
+          "order": 40
+        }
+      ],
+      "badge": "179 стр. · PDF"
+    },
+    {
+      "id": "58dc66bf-a1f0-570e-b566-adbb9dd0062a",
+      "title": "Экономический китайский · Чтение",
+      "originalTitle": "经贸汉语阅读教程",
+      "description": "В 18 уроках о спросе, инфляции, валютных курсах и международной торговле вы научитесь читать экономические тексты и разбирать термины в контексте. Курс рассчитан на знание базовой грамматики и примерно 500 слов. Есть образцы рукописных текстов.",
+      "category": "additional",
+      "subcategory": "business-chinese",
+      "levels": [],
+      "standards": [],
+      "author": "钱玉莲 (главный редактор), 张小峰, 杨娟",
+      "source": "北京语言大学出版社 · 2012 · 第1版 · ISBN 978-7-5619-3234-6",
+      "cover": "images/books/58dc66bf-a1f0-570e-b566-adbb9dd0062a.jpg",
+      "language": "中文",
+      "tags": [
+        "经贸汉语阅读教程",
+        "经贸汉语系列",
+        "jingmao hanyu yuedu jiaocheng",
+        "международная торговля",
+        "финансы",
+        "макроэкономика",
+        "микроэкономика",
+        "маркетинг",
+        "инфляция"
+      ],
+      "added": "2026-12-27",
+      "updated": "2026-12-27",
+      "access": "public",
+      "status": "published",
+      "files": [
+        {
+          "id": "file-541dcb2e5a4e5d4ace6f",
+          "format": "pdf",
+          "size": 60133429,
+          "managed": true,
+          "checksum": {
+            "algorithm": "sha256",
+            "value": "541dcb2e5a4e5d4ace6f576aec6e62cfd0e5d2689248fd572ea9c95cc1c7ce5c"
+          },
+          "path": "library/materials/58dc66bf-a1f0-570e-b566-adbb9dd0062a/file-541dcb2e5a4e5d4ace6f.pdf",
+          "storage": {
+            "bucket": "chineasy-public",
+            "key": "catalog/541dcb2e5a4e5d4ace6f576aec6e62cfd0e5d2689248fd572ea9c95cc1c7ce5c.pdf"
+          }
+        }
+      ],
+      "placements": [
+        {
+          "section": "additional/business-chinese",
+          "order": 50
+        }
+      ],
+      "badge": "274 стр. · PDF"
     }
   ],
   "textbookPages": {

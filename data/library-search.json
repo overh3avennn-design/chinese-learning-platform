@@ -5519,5 +5519,65 @@
         "url": "hsk-4/index.html#material-new-hsk-course-4b-textbook-audio"
       }
     ]
+  },
+  {
+    "title": "Бизнес-китайский · 商务汉语",
+    "description": "Китайский для бизнеса, экономики, менеджмента и профессионального общения.",
+    "author": null,
+    "category": "additional",
+    "levels": [],
+    "standards": [],
+    "terms": "бизнес-китайский деловой китайский экономический китайский экономика бизнес 商务汉语 经贸汉语 经济汉语 shangwu hanyu jingmao hanyu jingji hanyu",
+    "targets": [
+      {
+        "format": "section",
+        "url": "additional/business-chinese.html"
+      }
+    ]
+  },
+  {
+    "title": "Деловой китайский · Чтение и обсуждение · Часть 1",
+    "description": "В 12 уроках о расходах, покупках и путешествиях вы научитесь сравнивать привычки потребителей и обосновывать своё мнение. После года изучения китайского можно работать с текстами самостоятельно и сверять часть упражнений с ответами.",
+    "author": "姚京晶",
+    "levels": [],
+    "standards": [],
+    "category": "additional",
+    "terms": "business-chinese 商贸汉语阅读与表达 1 商贸汉语系列教材 商贸汉语阅读与表达 Business Chinese Series Reading and Communicating shangmao hanyu yuedu yu biaoda потребление покупки бизнес-китайский деловой китайский экономический китайский экономика бизнес 商务汉语 经贸汉语 经济汉语 shangwu hanyu jingmao hanyu jingji hanyu file-d29ff207c87ca170a44f.pdf  jing    Hànyǔyuèdúyǔbiǎodá   Hànyǔxìlièjiàocái shāngwùHànyǔ   Hànyǔ jīngjìHànyǔ",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/catalog/d29ff207c87ca170a44f64307caa78c4fc6052baf3d851a93460bffef29000c2.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Деловой китайский · Чтение и обсуждение · Часть 2",
+    "description": "Как обменяться визитками, прочитать объявление о работе и вести переговоры о продаже? В 12 уроках для продолжающих вы разберёте деловые ситуации и потренируетесь отвечать устно и письменно. К части упражнений есть ключи.",
+    "author": "崔淑燕",
+    "levels": [],
+    "standards": [],
+    "category": "additional",
+    "terms": "business-chinese 商贸汉语阅读与表达 2 商贸汉语系列教材 商贸汉语阅读与表达 Business Chinese Series Reading and Communicating shangmao hanyu yuedu yu biaoda этикет переговоры продажи бизнес-китайский деловой китайский экономический китайский экономика бизнес 商务汉语 经贸汉语 经济汉语 shangwu hanyu jingmao hanyu jingji hanyu file-152a1cf1537ae2bce6d8.pdf       Hànyǔyuèdúyǔbiǎodá   Hànyǔxìlièjiàocái shāngwùHànyǔ   Hànyǔ jīngjìHànyǔ",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/catalog/152a1cf1537ae2bce6d8fd08a82aad02c4a7f0f8615de9e0260044a352c69057.pdf"
+      }
+    ]
+  },
+  {
+    "title": "Экономический китайский · Чтение",
+    "description": "В 18 уроках о спросе, инфляции, валютных курсах и международной торговле вы научитесь читать экономические тексты и разбирать термины в контексте. Курс рассчитан на знание базовой грамматики и примерно 500 слов. Есть образцы рукописных текстов.",
+    "author": "钱玉莲 (главный редактор), 张小峰, 杨娟",
+    "levels": [],
+    "standards": [],
+    "category": "additional",
+    "terms": "business-chinese 经贸汉语阅读教程 经贸汉语系列 jingmao hanyu yuedu jiaocheng международная торговля финансы макроэкономика микроэкономика маркетинг инфляция бизнес-китайский деловой китайский экономический китайский экономика бизнес 商务汉语 经贸汉语 经济汉语 shangwu hanyu jingmao hanyu jingji hanyu file-541dcb2e5a4e5d4ace6f.pdf qiányù  zhāngxiǎo       Hànyǔyuèdújiàocheng   Hànyǔxìliè shāngwùHànyǔ   Hànyǔ jīngjìHànyǔ",
+    "targets": [
+      {
+        "format": "pdf",
+        "url": "https://storage.yandexcloud.net/chineasy-public/catalog/541dcb2e5a4e5d4ace6f576aec6e62cfd0e5d2689248fd572ea9c95cc1c7ce5c.pdf"
+      }
+    ]
   }
 ]

@@ -811,6 +811,30 @@ def std_anchor(std):
     return "std-" + re.sub(r"[^0-9a-z]+", "-", std["dir"].lower())
 
 
+def visible_entries(content, group):
+    if group != "additional":
+        return content[group]
+    return [entry for entry in content[group] if any(map(has_link, entry["items"]))
+            or (entry.get("resources") and load_resources())]
+
+
+def additional_tiles(content):
+    arrow = icon('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', size=16)
+    tiles = []
+    for i, entry in enumerate(visible_entries(content, "additional"), 1):
+        zh = f'<span lang="zh-CN">{esc(entry["zh"])}</span>' if entry.get("zh") else ""
+        tiles.append(f'''<a class="tile" href="{attr(entry["slug"])}.html">
+            <span class="tile__num">{i:02d}</span>
+            <span class="tile__hanzi" lang="zh-CN" aria-hidden="true">{esc(entry.get("hanzi", "典"))}</span>
+            <span class="tile__body">
+              <span class="tile__title">{esc(lower_first(entry["title"]))}</span>{zh}
+              <span class="tile__text">{esc(entry["desc"])}</span>
+              <span class="tile__more">открыть {arrow}</span>
+            </span>
+          </a>''')
+    return "<!-- additional -->" + "\n          ".join(tiles) + "<!-- /additional -->"
+
+
 def collection_side(content, group, current):
     """Правая ячейка страницы подборки: соседние страницы, текущая отмечена.
 
@@ -821,7 +845,7 @@ def collection_side(content, group, current):
     rows = [(esc(lower_first(e["title"])),
              "" if e["items"] or e.get("resources") else "пока пусто",
              f'{attr(e["slug"])}.html', e["slug"] == current)
-            for e in content[group]]
+            for e in visible_entries(content, group)]
     for pos, slug, title in style.get("manual", []):
         rows.insert(pos, (esc(lower_first(title)), "", f"{slug}.html", slug == current))
     return side_list(lower_first(style["back"]), rows)
@@ -846,7 +870,9 @@ def collection_page(content, group, entry, resources=()):
         ("библиотека", "../index.html"),
         (lower_first(style["crumb"]), "index.html"),
         (title, None),
-    ]) + hero(title, esc(entry["desc"]), meta=lower_first(style["subtitle"]).replace("Все уровни", "все уровни"),
+    ]) + hero(title, esc(" ".join(filter(None, (entry["desc"], entry.get("note"))))),
+              zh=(esc(entry["zh"]), esc(entry["pinyin"])) if entry.get("zh") else None,
+              meta=lower_first(style["subtitle"]).replace("Все уровни", "все уровни"),
               side=side) + body + f'''
 
     <nav class="nav-next">
@@ -1092,7 +1118,7 @@ def build_all(content):
                 path, text = hsk_section_page(content, slug, level, std, index, resources)
                 pages[path] = text
     for group in COLLECTIONS:
-        for entry in content[group]:
+        for entry in visible_entries(content, group):
             path, text = collection_page(content, group, entry, resources)
             pages[path] = text
 
@@ -1254,21 +1280,20 @@ def stale_local_links(rel_path):
 def check_empty_cards(content):
     """Пометка is-empty на ручных страницах-обзорах не разошлась с content.json."""
     found = []
-    for page, group in (("library/additional/index.html", "additional"),
-                        ("library/practice/index.html", "practice")):
-        if not os.path.exists(os.path.join(BASE, page)):
-            continue
-        text = read(page)
-        for entry in content[group]:
-            empty = not entry["items"] and not entry.get("resources")
-            card = re.search(r'<a class="row row--plain( is-empty)?" href="'
-                             + re.escape(entry["slug"]) + r'\.html"', text)
-            if not card:
-                found.append(f'{page}: не нашёл строку {entry["slug"]}.html')
-            elif bool(card.group(1)) != empty:
-                found.append(f'{page}: строка {entry["slug"]} ' + (
-                    "помечена пустой, хотя материалы есть" if card.group(1)
-                    else "без пометки is-empty, хотя материалов нет"))
+    page = "library/practice/index.html"
+    if not os.path.exists(os.path.join(BASE, page)):
+        return found
+    text = read(page)
+    for entry in content["practice"]:
+        empty = not entry["items"] and not entry.get("resources")
+        card = re.search(r'<a class="row row--plain( is-empty)?" href="'
+                         + re.escape(entry["slug"]) + r'\.html"', text)
+        if not card:
+            found.append(f'{page}: не нашёл строку {entry["slug"]}.html')
+        elif bool(card.group(1)) != empty:
+            found.append(f'{page}: строка {entry["slug"]} ' + (
+                "помечена пустой, хотя материалы есть" if card.group(1)
+                else "без пометки is-empty, хотя материалов нет"))
     return found
 
 
@@ -1462,6 +1487,11 @@ def manual_blocks(content):
             updated = re.sub(r"<!-- textbook-cards:(\w+) -->.*?<!-- /textbook-cards -->", book_cards, updated, flags=re.S)
         for group in COLLECTIONS:
             if path != f"library/{group}/index.html":
+                continue
+            if group == "additional":
+                updated, count = re.subn(r"<!-- additional -->.*?<!-- /additional -->",
+                                         lambda _: additional_tiles(content), updated, flags=re.S)
+                catalog.require(count == 1, f"{path}: отсутствует сетка разделов")
                 continue
             for entry in content[group]:
                 empty = not (entry["items"] or entry.get("resources"))

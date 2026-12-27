@@ -31,7 +31,7 @@
     levels: value => value.toUpperCase().replace("-", " ").replace("-", "–"),
     standards: value => "HSK " + value,
     category: value => categories[value] || value,
-    format: value => value === "web" ? "Сайт" : value.toUpperCase()
+    format: value => value === "web" ? "Сайт" : value === "section" ? "Раздел" : value.toUpperCase()
   };
   let index = [];
   let matches = [];

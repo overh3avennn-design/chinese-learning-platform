@@ -13,6 +13,34 @@ import resume
 
 
 class CatalogTests(unittest.TestCase):
+    def test_additional_navigation_and_search_follow_publication(self):
+        material = dict(id="fixture", title="Тест", originalTitle="测试", description="", category="additional",
+                        subcategory="business-chinese", levels=[], standards=[], author=None, tags=[], access="private",
+                        placements=[dict(section="additional/business-chinese", order=1)],
+                        files=[dict(id="sample", format="pdf", path="library/materials/fixture/sample.pdf")])
+        for status in ("draft", "archived", "published"):
+            rows = [dict(material, status=status)]
+            with patch.object(pages, "records", return_value=rows):
+                content = pages.load_content()
+                tiles = pages.additional_tiles(content)
+                side = pages.collection_side(content, "additional", "books")
+            active = status == "published"
+            for html in (tiles, side):
+                self.assertEqual('href="business-chinese.html"' in html, active)
+                self.assertNotIn('href="resources.html"', html)
+                self.assertNotIn('href="pinyin.html"', html)
+                self.assertNotIn("пока пусто", html)
+            results = pages.search_index(rows)
+            self.assertEqual(len(results), 2 if active else 0)
+            if active:
+                self.assertIn('class="tile__num">01', tiles)
+                self.assertIn("商务汉语", tiles)
+                self.assertEqual(results[0]["targets"][0]["url"], "additional/business-chinese.html")
+                self.assertIn(material["originalTitle"], results[1]["terms"])
+                for result in results:
+                    for term in ("商务汉语", "经贸汉语", "经济汉语", "shangwu hanyu", "деловой китайский"):
+                        self.assertIn(term, result["terms"])
+
     def test_hsk_order(self):
         titles = ["Учебник", "Рабочая тетрадь", "Ответы к рабочей тетради", "Список слов",
                   "Словарь для узнавания иероглифов", "Грамматика", "Дополнительные упражнения",
