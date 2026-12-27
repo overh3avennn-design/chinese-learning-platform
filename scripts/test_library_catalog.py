@@ -41,6 +41,29 @@ class CatalogTests(unittest.TestCase):
                     for term in ("商务汉语", "经贸汉语", "经济汉语", "shangwu hanyu", "деловой китайский"):
                         self.assertIn(term, result["terms"])
 
+    def test_book_layout_is_scoped_to_the_course_file(self):
+        placement = dict(section="additional/business-chinese", order=1)
+        record = dict(id="fixture", category="additional", title="Учебник 1", description="Описание",
+                      files=[dict(format="pdf", path="library/course.pdf"),
+                             dict(format="pdf", path="library/answers.pdf", label="Ответы"),
+                             dict(format="mp3", path="library/lesson.mp3")],
+                      cover="images/books/example.jpg")
+        def books(**changes):
+            return [row["file"] for row in catalog.items([(placement, dict(record, **changes))]) if row.get("book")]
+
+        self.assertEqual(books(), ["library/course.pdf"])
+        self.assertEqual(books(title="Рабочая тетрадь 1"), ["library/course.pdf"])
+        self.assertEqual(books(title="Курс 1", bookType="textbook"), ["library/course.pdf"])
+        self.assertEqual(books(title="Курс 1", bookType="workbook", cover=None,
+                               coverAsset=dict(sha256="a"*64, format="jpg")), ["library/course.pdf"])
+        self.assertFalse(books(category="grammar"))
+        self.assertFalse(books(bookType="other"))
+        self.assertFalse(books(cover=None))
+        self.assertFalse(books(cover="images/icons/bamboo.svg"))
+        for title in ("Ответы к учебнику", "Тест к учебнику", "Упражнения к учебнику",
+                      "Пробный экзамен", "Справочник", "Аудио к учебнику", "Прописи"):
+            self.assertFalse(books(title=title), title)
+
     def test_hsk_order(self):
         titles = ["Учебник", "Рабочая тетрадь", "Ответы к рабочей тетради", "Список слов",
                   "Словарь для узнавания иероглифов", "Грамматика", "Дополнительные упражнения",
@@ -217,7 +240,7 @@ class CatalogTests(unittest.TestCase):
                 self.assertIn(specs[slug]["author"], updates[overview])
             school = built[pages.textbook_path("rukodelnikova")]
             self.assertIn('id="time-to-learn-chinese"', school)
-            self.assertEqual(school.count('<li class="row mat">'), 9)
+            self.assertEqual(school.count('<li class="row mat mat--book">'), 9)
 
     def test_verified_private_replacement_archives_old_materials(self):
         import shutil

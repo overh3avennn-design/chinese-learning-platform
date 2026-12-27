@@ -150,3 +150,13 @@ test("CSCA intake covers all subjects before the first release", async () => {
     assert.equal(changes[0].after.access,"private");
   }
 });
+
+test("PDF intake preserves the book layout choice and rejects unsupported types", async () => {
+  const {upload,store,drafts} = fixture();
+  const body = {id:upload.id,placement:"additional/business-chinese",
+    fields:{...fields,subcategory:"business-chinese",bookType:"textbook",cover:""}};
+  await assert.rejects(saveIntake({...body,fields:{...body.fields,bookType:"pdf"}},"owner","editor",store,Date.now()),
+    {code:"invalid_fields"});
+  await saveIntake(body,"owner","editor",store,Date.now());
+  assert.equal(drafts.get(upload.id).patch.create.bookType,"textbook");
+});

@@ -995,6 +995,67 @@ details[data-playlist] audio {
   }
 }
 
+/* Издания с обложкой. Размер места под неё известен до загрузки JPEG. */
+.mat--book {
+  grid-template-columns: 48px 112px minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.mat__cover {
+  display: block;
+  width: 112px;
+  height: 158px;
+  object-fit: contain;
+}
+
+.mat--book .row__body {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1150px) {
+  .mat--book {
+    grid-template-columns: 28px 104px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "number cover text actions"
+      "number cover meta actions";
+    row-gap: 8px;
+  }
+
+  .mat--book > .row__num { grid-area: number; }
+  .mat--book > .mat__cover { grid-area: cover; width: 104px; height: 147px; }
+  .mat--book > .row__body { grid-area: text; align-self: end; }
+  .mat--book > .row__tags { grid-area: meta; align-self: start; justify-content: flex-start; }
+  .mat--book > .mat__actions { grid-area: actions; flex-direction: column; }
+}
+
+@media (max-width: 680px) {
+  .mat--book {
+    --cover-width: clamp(60px, 19vw, 96px);
+    grid-template-columns: 18px var(--cover-width) minmax(0, 1fr);
+    grid-template-areas:
+      "number cover text"
+      "number cover meta"
+      "actions actions actions";
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .mat--book > .row__num,
+  .mat--book > .mat__cover {
+    align-self: start;
+  }
+
+  .mat--book > .mat__cover {
+    width: var(--cover-width);
+    height: calc(var(--cover-width) * 1.41);
+  }
+
+  .mat--book > .mat__actions {
+    flex-direction: row;
+    margin-top: 4px;
+  }
+}
+
 /* В последнем ряду карточки занимают всю ширину. */
 .additional-tiles {
   margin-top: 24px;

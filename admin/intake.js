@@ -11,6 +11,7 @@ const intakeLabels = {
   rukodelnikova:"Учебники Рукодельниковой", "time-to-learn-chinese":"Время учить китайский",
   "spoken-chinese":"Разговорный китайский", "hsk-7-9":"HSK 7–9"
 };
+const bookTypes = [["","Определить автоматически"],["textbook","Учебник"],["workbook","Рабочая тетрадь"],["other","Другой материал"]];
 const coverLabels = ["Бамбук","Слива","Фонарь","Веер"];
 const accessChoices = [
   ["private","Закрытый файл · по индивидуальному доступу"],["public","Открытый файл · для всех"]
@@ -250,6 +251,7 @@ function intakeQueue(settings) {
       input.multiple = true;
       inputs[key] = field(form,text,input);
     }
+    if (item.format === "pdf") inputs.bookType = field(form,"Тип издания",choice(bookTypes,""));
     inputs.cover = field(form,"Обложка",choice([["","Без обложки"],...settings.covers.map((path,index) => [path,coverLabels[index]])],""));
     inputs.access = field(form,"Доступ к вложению",choice(accessChoices,"private"));
     item.form = form;

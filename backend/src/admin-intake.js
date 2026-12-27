@@ -122,7 +122,7 @@ async function saveIntake(body,actor,role,store,now) {
   const { access = "private", placement, fields, publish = false } = body;
   if (!["private","public"].includes(access) || typeof publish !== "boolean" ||
       !fields || typeof fields !== "object" || Array.isArray(fields) ||
-      Object.keys(fields).some(key => !editable.includes(key)) || typeof fields.title !== "string" || !fields.title.trim() ||
+      Object.keys(fields).some(key => key !== "bookType" && !editable.includes(key)) || typeof fields.title !== "string" || !fields.title.trim() ||
       typeof fields.category !== "string" || !Object.hasOwn(intakeOptions.categories,fields.category) ||
       !intakeOptions.categories[fields.category].includes(fields.subcategory) ||
       !intakeOptions.sections[fields.category + "/" + fields.subcategory]?.includes(placement) ||

@@ -129,7 +129,7 @@ COLLECTIONS = {
     },
 }
 
-ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "anchor", "hskKey", "tracks"}
+ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "book", "anchor", "hskKey", "tracks"}
 SECTION_KEYS = {"items", "data", "pdf"}
 STANDARD_KEYS = {"id", "dir", "title", "label", "desc"}
 LEVEL_STANDARD_KEYS = {"subtitle", "next", "sections"}
@@ -482,13 +482,18 @@ def render_material(item, depth, num):
         action = "слушать"
     badge = item.get("type") or ext
     tag = f'<span class="tag">{esc(badge)}</span>' if badge else ""
+    cover = ""
     if item.get("preview"):
         preview = item["preview"]
         src = preview if preview.startswith("https://storage.yandexcloud.net/chineasy-public/catalog/") else depth_prefix(depth) + preview
-        title = f'<img src="{attr(src)}" alt="" width="48" loading="lazy"> ' + title
+        if item.get("book"):
+            cover = (f'\n            <img class="mat__cover" src="{attr(src)}" alt="" '
+                     'width="112" height="158" loading="lazy" decoding="async">')
+        else:
+            title = f'<img src="{attr(src)}" alt="" width="48" loading="lazy"> ' + title
     return f'''
-          <li class="row mat"{anchor}>
-            <span class="row__num">{num:02d}</span>
+          <li class="row mat{' mat--book' if cover else ''}"{anchor}>
+            <span class="row__num">{num:02d}</span>{cover}
             <span class="row__body">{title}{desc}</span>
             <span class="row__tags">{tag}</span>
             <span class="mat__actions">

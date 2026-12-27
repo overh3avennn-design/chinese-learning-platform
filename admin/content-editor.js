@@ -1,6 +1,6 @@
 "use strict";
 
-const captions = { title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
+const captions = { bookType:"Тип издания", title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
   language:"Язык",source:"Источник",badge:"Метка материала",cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
   tag:"Метка",meta:"Дополнительная подпись",note:"Примечание" };
 
@@ -119,6 +119,7 @@ async function editMaterial(id) {
       const name = (parts.length > 1 ? parts.slice(0,-1).join(" / ") + " · " : "") + (captions[parts.at(-1)] || key);
       let input;
       if (key === "status") input = choice([["draft","Черновик"],["published","Опубликовать при выпуске"],["archived","Архив"]],value);
+      else if (key === "bookType") input = choice(bookTypes,value);
       else if (key === "cover") input = choice([["","Без обложки"],...item.covers.map(c => [c,c])],value);
       else {
         input = element(["description","lead","intro"].includes(parts.at(-1)) ? "textarea" : "input");
