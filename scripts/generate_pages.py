@@ -487,8 +487,9 @@ def render_material(item, depth, num):
         preview = item["preview"]
         src = preview if preview.startswith("https://storage.yandexcloud.net/chineasy-public/catalog/") else depth_prefix(depth) + preview
         if item.get("book"):
-            cover = (f'\n            <img class="mat__cover" src="{attr(src)}" alt="" '
-                     'width="112" height="158" loading="lazy" decoding="async">')
+            cover = (f'\n            <a class="mat__cover"{opening} aria-label="Открыть {attr(item["label"])}">'
+                     f'<img src="{attr(src)}" alt="" width="88" height="124" '
+                     'loading="lazy" decoding="async"></a>')
         else:
             title = f'<img src="{attr(src)}" alt="" width="48" loading="lazy"> ' + title
     return f'''

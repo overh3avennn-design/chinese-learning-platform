@@ -64,6 +64,23 @@ class CatalogTests(unittest.TestCase):
                       "Пробный экзамен", "Справочник", "Аудио к учебнику", "Прописи"):
             self.assertFalse(books(title=title), title)
 
+    def test_book_cover_reuses_file_action_and_escapes_title(self):
+        item = dict(label='Курс "汉语" & HSK', file="library/test.pdf",
+                    preview="images/books/example.jpg", book=True)
+        for private in (False, True):
+            refs = {item["file"]: "fixture/main"} if private else {}
+            with patch.object(pages, "private_materials", return_value=refs):
+                html = pages.render_material(item, 2, 1)
+            opening = html.split('<a class="btn btn--sm"', 1)[1].split('>', 1)[0]
+            self.assertIn('<a class="mat__cover"' + opening + ' aria-label="Открыть Курс &quot;汉语&quot; &amp; HSK">', html)
+            self.assertIn('width="88" height="124" loading="lazy"', html)
+            if private:
+                self.assertIn('role="button" tabindex="0" data-library-file="fixture/main"', opening)
+                self.assertNotIn("library/test.pdf", html)
+            else:
+                self.assertIn('href="../../library/test.pdf" target="_blank" rel="noopener"', opening)
+            self.assertNotIn('mat__cover', pages.render_material(dict(item, book=False), 2, 1))
+
     def test_hsk_order(self):
         titles = ["Учебник", "Рабочая тетрадь", "Ответы к рабочей тетради", "Список слов",
                   "Словарь для узнавания иероглифов", "Грамматика", "Дополнительные упражнения",
