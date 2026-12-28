@@ -5579,5 +5579,977 @@
         "url": "https://storage.yandexcloud.net/chineasy-public/catalog/541dcb2e5a4e5d4ace6f576aec6e62cfd0e5d2689248fd572ea9c95cc1c7ce5c.pdf"
       }
     ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/2.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-1"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-1/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/2.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-2"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-2/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-3"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-3/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-4"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-4/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-5"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-5/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/2.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/2.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "2.0"
+    ],
+    "terms": "2.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/2.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-6"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-6/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Основная грамматика",
+    "description": "Базовые грамматические конструкции и их использование в речи.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-7-9"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-7-9/3.0/grammar.html"
+      }
+    ]
+  },
+  {
+    "title": "Иероглифика",
+    "description": "Написание и запоминание иероглифов, ключи и мнемоники.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-7-9"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-7-9/3.0/characters.html"
+      }
+    ]
+  },
+  {
+    "title": "Словарь",
+    "description": "Списки слов, карточки и аудио для отработки лексики.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-7-9"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-7-9/3.0/vocabulary.html"
+      }
+    ]
+  },
+  {
+    "title": "Учебные материалы",
+    "description": "Учебники, рабочие тетради, презентации и домашние задания.",
+    "author": null,
+    "category": "hsk",
+    "levels": [
+      "hsk-7-9"
+    ],
+    "standards": [
+      "3.0"
+    ],
+    "terms": "3.0",
+    "targets": [
+      {
+        "format": "section",
+        "url": "hsk-7-9/3.0/materials.html"
+      }
+    ]
+  },
+  {
+    "title": "Полезные ресурсы",
+    "description": "Сайты для изучения грамматики, иероглифов и подготовки к HSK.",
+    "author": null,
+    "category": "additional",
+    "levels": [],
+    "standards": [],
+    "terms": "",
+    "targets": [
+      {
+        "format": "section",
+        "url": "additional/resources.html"
+      }
+    ]
+  },
+  {
+    "title": "Книги и литература",
+    "description": "Книги и пособия для чтения на китайском языке.",
+    "author": null,
+    "category": "additional",
+    "levels": [],
+    "standards": [],
+    "terms": "",
+    "targets": [
+      {
+        "format": "section",
+        "url": "additional/books.html"
+      }
+    ]
+  },
+  {
+    "title": "Тексты для чтения",
+    "description": "Адаптированные и аутентичные тексты по уровням.",
+    "author": null,
+    "category": "practice",
+    "levels": [],
+    "standards": [],
+    "terms": "",
+    "targets": [
+      {
+        "format": "section",
+        "url": "practice/reading.html"
+      }
+    ]
+  },
+  {
+    "title": "Упражнения на говорение",
+    "description": "Тренировка тонов и подстановочные диалоги для начинающих",
+    "author": null,
+    "category": "practice",
+    "levels": [],
+    "standards": [],
+    "terms": "",
+    "targets": [
+      {
+        "format": "section",
+        "url": "practice/speaking.html"
+      }
+    ]
   }
 ]

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import admin_pages
 import generate_pages as pages
 import library_catalog as catalog
 import object_storage_migrate as storage
@@ -13,6 +14,65 @@ import resume
 
 
 class CatalogTests(unittest.TestCase):
+    def test_visibility_through_publication_and_republication(self):
+        def fixture(section, status="published"):
+            return dict(id="example", title="Тестовый урок", description="", category="practice",
+                        subcategory="listening", levels=[], standards=[], author=None, tags=[],
+                        status=status, access="public", url="https://example.org/lesson", files=[],
+                        placements=[dict(section=section, order=1)])
+
+        for key, parent, neighbor in [
+            ("hsk-1/2.0/phonetics", "hsk-1/index.html", "hsk-1/2.0/grammar"),
+            ("practice/listening", "practice/index.html", "practice/reading"),
+        ]:
+            for status in (None, "draft", "published", None, "published", "draft", "archived"):
+                with self.subTest(key=key, status=status), tempfile.TemporaryDirectory() as work:
+                    records = [dict(fixture(neighbor), title="Сосед", url="https://example.org/other")]
+                    if status:
+                        records.append(fixture(key, status))
+                    active = status == "published"
+                    with patch.object(pages, "records", return_value=records):
+                        content = pages.load_content()
+                        html = pages.build_all(content)
+                        html.update(pages.manual_blocks(content))
+                        results = pages.public_search(content, html)
+                    url = key + ".html"
+                    path = "library/" + url
+                    link = Path(url).name
+                    self.assertIn(key, sum(pages.admin_sections(content).values(), []))
+                    self.assertEqual("noindex" not in html[path], active)
+                    self.assertEqual("Тестовый урок" in html[path], active)
+                    self.assertEqual(link in html["library/" + parent], active)
+                    self.assertEqual(link in html["library/" + neighbor + ".html"], active)
+                    self.assertEqual(any(t.get("url") == url for r in results for t in r["targets"]), active)
+                    self.assertEqual(any(r["title"] == "Тестовый урок" for r in results), active)
+                    dest = Path(work)
+                    (dest / path).parent.mkdir(parents=True)
+                    (dest / path).write_text(html[path])
+                    admin_pages.library_sitemap(dest)
+                    self.assertEqual(path in (dest / "sitemap.xml").read_text(), active)
+
+    def test_empty_parent_overviews_in_export(self):
+        with tempfile.TemporaryDirectory() as work, patch.object(pages, "records", return_value=[]):
+            root = Path(work)
+            content = pages.load_content()
+            rendered = pages.build_all(content)
+            rendered.update(pages.manual_blocks(content))
+            for path in ("index.html", "library/index.html", "library/culture/index.html"):
+                rendered.setdefault(path, pages.read(path))
+            for path, markup in rendered.items():
+                target = root / path
+                target.parent.mkdir(exist_ok=True, parents=True)
+                target.write_text(markup)
+            admin_pages.filter_overviews(root)
+            overview = (root / "library/index.html").read_text()
+            for group in ("practice", "additional", "hsk-1"):
+                self.assertNotIn(f'href="{group}/index.html"', overview)
+                self.assertIn("noindex", (root / "library" / group / "index.html").read_text())
+            self.assertNotIn('class="hm-level"', (root / "index.html").read_text())
+            self.assertNotIn('href="additional/resources.html', overview)
+            self.assertNotIn('href="../additional/books.html', (root / "library/culture/index.html").read_text())
+
     def test_additional_navigation_and_search_follow_publication(self):
         material = dict(id="fixture", title="Тест", originalTitle="测试", description="", category="additional",
                         subcategory="business-chinese", levels=[], standards=[], author=None, tags=[], access="private",

@@ -160,3 +160,16 @@ test("PDF intake preserves the book layout choice and rejects unsupported types"
   await saveIntake(body,"owner","editor",store,Date.now());
   assert.equal(drafts.get(upload.id).patch.create.bookType,"textbook");
 });
+
+test("every configured library destination accepts its first upload", async () => {
+  for (const [key, placements] of Object.entries(require("../src/library-sections.json"))) {
+    const [category, subcategory] = key.split("/");
+    for (const placement of placements) {
+      const {upload,store} = fixture();
+      await saveIntake({id:upload.id,fields:{...fields,category,subcategory},publish:true,placement},
+        "owner","owner",store,Date.now());
+      const {changes} = await proposal(store,new Set([upload.id]));
+      assert.equal(changes[0].after.placements[0].section,placement);
+    }
+  }
+});

@@ -1,10 +1,13 @@
 """Export only tracked runtime assets to an empty Pages artifact directory."""
 import argparse
+from xml.etree import ElementTree as ET
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
+
+from library_visibility import filter_overviews, is_hidden
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {"index.html","favicon.ico","favicon-192.png","favicon-32.png","apple-touch-icon.png","content.json"}
@@ -13,6 +16,18 @@ RUNTIME = {
     "flashcards": {".html",".js"}, "dictionary": {".html"}, "assistant": {".html"}, "support": {".html"},
     "library": {".html"}, "data": {".json",".csv"}
 }
+
+
+def library_sitemap(dest):
+    root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    base = "https://overh3avennn-design.github.io/chinese-learning-platform/"
+    for path in sorted((dest / "library").rglob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        if 'http-equiv="refresh"' in text or is_hidden(text) or '<p class="lead">Скоро</p>' in text:
+            continue
+        ET.SubElement(ET.SubElement(root, "url"), "loc").text = base + path.relative_to(dest).as_posix()
+    ET.indent(root)
+    ET.ElementTree(root).write(dest / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 
 def export(dest, sha, include_admin=False):
@@ -37,6 +52,8 @@ def export(dest, sha, include_admin=False):
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src,target)
+    filter_overviews(dest)
+    library_sitemap(dest)
     (dest/"release.json").write_text(json.dumps({"sha":sha})+"\n")
     (dest/".nojekyll").touch()
 
