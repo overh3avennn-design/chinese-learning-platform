@@ -11,7 +11,7 @@ const catalogVersion = createHash("sha256").update(bytes).digest("hex");
 const { covers, officialDecks, pageFields, cleanWords } = require("./admin-content");
 const { materials, textbookPages } = JSON.parse(bytes);
 const records = new Map(materials.map(record => [record.id, record]));
-const fields = { title: 500, description: 12000, author: 500, language: 80, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000, source: 1000, badge: 100 };
+const fields = { bookType:8, title: 500, description: 12000, author: 500, language: 80, subcategory: 150, category: 150, cover: 500, status: 30, url: 1000, source: 1000, badge: 100 };
 
 const pages = Object.entries(textbookPages).map(([id,page]) => ({ id:"page:" + id,...pageFields(page) }));
 const decks = officialDecks().map(d => ({ id:"deck:" + d.id, title:d.title, words:d.words }));
@@ -83,6 +83,7 @@ function patchFor(record, input) {
       patch[key] = [...new Set(value.map(v => v.trim()))];
       continue;
     }
+    if (key === "bookType" && !["","textbook","workbook","other"].includes(value)) throw badRequest("invalid_fields");
     if (key === "status" && !["published","draft","archived"].includes(value)) throw badRequest("invalid_status");
     if (key === "url" && value) {
       let url;

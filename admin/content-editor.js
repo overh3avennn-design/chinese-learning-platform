@@ -1,6 +1,6 @@
 "use strict";
 
-const captions = { title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
+const captions = { bookType:"Тип издания", title:"Название",description:"Описание",author:"Автор",category:"Категория",subcategory:"Подкатегория",
   language:"Язык",source:"Источник",badge:"Метка материала",cover:"Обложка",status:"Статус",url:"Ссылка на страницу",lead:"Введение",intro:"Описание группы",crumb:"Подпись навигации",
   tag:"Метка",meta:"Дополнительная подпись",note:"Примечание" };
 
@@ -22,7 +22,7 @@ function listEditor(form, label, rows, columns) {
   function add(row) {
     const line = element("div");
     for (const [key,label,options] of columns) {
-      const input = options ? choice(options.map(v => [v,key === "section" && v.startsWith("csca/") ? sectionName(v) : v]),row[key] ?? options[0]) : element("input");
+      const input = options ? choice(options.map(v => [v,key === "section" && /^(csca|additional)\//.test(v) ? sectionName(v) : v]),row[key] ?? options[0]) : element("input");
       if (!options) input.value = row[key] ?? "";
       input.dataset.key = key;
       if (key === "order") { input.type = "number"; input.min = "0"; }
@@ -67,6 +67,20 @@ async function editMaterial(id) {
     const form = element("form");
     const readers = {};
     for (const [key,value] of Object.entries(values)) {
+      if (key === "subcategory" && values.category === "additional") {
+        const choices = new Set([value, ...item.sections.filter(s => s.startsWith("additional/")).map(s => s.slice(11))]);
+        const input = choice([...choices].map(v => [v,labelFor(v)]),value);
+        field(form,captions[key],input);
+        let previous = value;
+        input.onchange = () => {
+          for (const select of form.querySelectorAll('select[data-key="section"]')) {
+            if (select.value === "additional/" + previous) select.value = "additional/" + input.value;
+          }
+          previous = input.value;
+        };
+        readers.subcategory = () => input.value;
+        continue;
+      }
       if (values.category === "csca" && item.csca && key === "subcategory") {
         const input = choice(Object.keys(item.csca.subjects).map(v => [v,labelFor(v)]),value);
         field(form,"Предмет",input);
@@ -105,6 +119,7 @@ async function editMaterial(id) {
       const name = (parts.length > 1 ? parts.slice(0,-1).join(" / ") + " · " : "") + (captions[parts.at(-1)] || key);
       let input;
       if (key === "status") input = choice([["draft","Черновик"],["published","Опубликовать при выпуске"],["archived","Архив"]],value);
+      else if (key === "bookType") input = choice(bookTypes,value);
       else if (key === "cover") input = choice([["","Без обложки"],...item.covers.map(c => [c,c])],value);
       else {
         input = element(["description","lead","intro"].includes(parts.at(-1)) ? "textarea" : "input");

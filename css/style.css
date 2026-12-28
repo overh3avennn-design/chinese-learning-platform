@@ -995,6 +995,110 @@ details[data-playlist] audio {
   }
 }
 
+/* Обложка занимает одинаковое место до и после загрузки. */
+.mat--book {
+  --cover-width: 88px;
+  grid-template-columns: 32px var(--cover-width) minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding-block: 12px;
+}
+
+.mat__cover {
+  display: block;
+  width: var(--cover-width);
+  aspect-ratio: 88 / 124;
+  cursor: pointer;
+}
+
+.mat__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 200ms ease;
+}
+
+.mat__cover:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mat__cover:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.mat--book .row__body {
+  overflow-wrap: anywhere;
+  gap: 4px;
+}
+
+.mat--book .row__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.mat--book .row__text {
+  font-size: 15px;
+}
+
+@media (max-width: 960px) {
+  .mat--book {
+    --cover-width: clamp(64px, calc(40vw - 68px), 88px);
+    grid-template-columns: var(--cover-width) minmax(0, 1fr);
+    grid-template-areas:
+      "cover text"
+      "cover meta"
+      "actions actions";
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    gap: 8px 12px;
+    padding-inline: 14px;
+  }
+
+  .mat--book > .row__num { display: none; }
+  .mat--book > .mat__cover { grid-area: cover; }
+  .mat--book > .row__body { grid-area: text; }
+  .mat--book .row__title { font-size: 16px; }
+  .mat--book .row__text { font-size: 14px; }
+
+  .mat--book > .row__tags {
+    grid-area: meta;
+    justify-content: flex-start;
+  }
+
+  .mat--book > .mat__actions {
+    grid-area: actions;
+    margin-top: 4px;
+  }
+
+  .mat--book .btn {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}
+
+/* В последнем ряду карточки занимают всю ширину. */
+.additional-tiles {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+}
+.additional-tiles .tile {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .additional-tiles .tile {
+    padding-top: 64px;
+    flex-basis: calc(50% - 1px);
+  }
+  .additional-tiles .tile__more {
+    display: inline-flex;
+  }
+}
+
 /* Фильмы с Яндекс Диска (library/culture/films.html). Список и плеер
    собирает js/main.js — initYandexFilms. Плеер появляется над списком,
    когда фильм выбран; карточка — кнопка с кадром фильма и названием. */

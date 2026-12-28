@@ -13,6 +13,74 @@ import resume
 
 
 class CatalogTests(unittest.TestCase):
+    def test_additional_navigation_and_search_follow_publication(self):
+        material = dict(id="fixture", title="Тест", originalTitle="测试", description="", category="additional",
+                        subcategory="business-chinese", levels=[], standards=[], author=None, tags=[], access="private",
+                        placements=[dict(section="additional/business-chinese", order=1)],
+                        files=[dict(id="sample", format="pdf", path="library/materials/fixture/sample.pdf")])
+        for status in ("draft", "archived", "published"):
+            rows = [dict(material, status=status)]
+            with patch.object(pages, "records", return_value=rows):
+                content = pages.load_content()
+                tiles = pages.additional_tiles(content)
+                side = pages.collection_side(content, "additional", "books")
+            active = status == "published"
+            for html in (tiles, side):
+                self.assertEqual('href="business-chinese.html"' in html, active)
+                self.assertNotIn('href="resources.html"', html)
+                self.assertNotIn('href="pinyin.html"', html)
+                self.assertNotIn("пока пусто", html)
+            results = pages.search_index(rows)
+            self.assertEqual(len(results), 2 if active else 0)
+            if active:
+                self.assertIn('class="tile__num">01', tiles)
+                self.assertIn("商务汉语", tiles)
+                self.assertEqual(results[0]["targets"][0]["url"], "additional/business-chinese.html")
+                self.assertIn(material["originalTitle"], results[1]["terms"])
+                for result in results:
+                    for term in ("商务汉语", "经贸汉语", "经济汉语", "shangwu hanyu", "деловой китайский"):
+                        self.assertIn(term, result["terms"])
+
+    def test_book_layout_is_scoped_to_the_course_file(self):
+        placement = dict(section="additional/business-chinese", order=1)
+        record = dict(id="fixture", category="additional", title="Учебник 1", description="Описание",
+                      files=[dict(format="pdf", path="library/course.pdf"),
+                             dict(format="pdf", path="library/answers.pdf", label="Ответы"),
+                             dict(format="mp3", path="library/lesson.mp3")],
+                      cover="images/books/example.jpg")
+        def books(**changes):
+            return [row["file"] for row in catalog.items([(placement, dict(record, **changes))]) if row.get("book")]
+
+        self.assertEqual(books(), ["library/course.pdf"])
+        self.assertEqual(books(title="Рабочая тетрадь 1"), ["library/course.pdf"])
+        self.assertEqual(books(title="Курс 1", bookType="textbook"), ["library/course.pdf"])
+        self.assertEqual(books(title="Курс 1", bookType="workbook", cover=None,
+                               coverAsset=dict(sha256="a"*64, format="jpg")), ["library/course.pdf"])
+        self.assertFalse(books(category="grammar"))
+        self.assertFalse(books(bookType="other"))
+        self.assertFalse(books(cover=None))
+        self.assertFalse(books(cover="images/icons/bamboo.svg"))
+        for title in ("Ответы к учебнику", "Тест к учебнику", "Упражнения к учебнику",
+                      "Пробный экзамен", "Справочник", "Аудио к учебнику", "Прописи"):
+            self.assertFalse(books(title=title), title)
+
+    def test_book_cover_reuses_file_action_and_escapes_title(self):
+        item = dict(label='Курс "汉语" & HSK', file="library/test.pdf",
+                    preview="images/books/example.jpg", book=True)
+        for private in (False, True):
+            refs = {item["file"]: "fixture/main"} if private else {}
+            with patch.object(pages, "private_materials", return_value=refs):
+                html = pages.render_material(item, 2, 1)
+            opening = html.split('<a class="btn btn--sm"', 1)[1].split('>', 1)[0]
+            self.assertIn('<a class="mat__cover"' + opening + ' aria-label="Открыть Курс &quot;汉语&quot; &amp; HSK">', html)
+            self.assertIn('width="88" height="124" loading="lazy"', html)
+            if private:
+                self.assertIn('role="button" tabindex="0" data-library-file="fixture/main"', opening)
+                self.assertNotIn("library/test.pdf", html)
+            else:
+                self.assertIn('href="../../library/test.pdf" target="_blank" rel="noopener"', opening)
+            self.assertNotIn('mat__cover', pages.render_material(dict(item, book=False), 2, 1))
+
     def test_hsk_order(self):
         titles = ["Учебник", "Рабочая тетрадь", "Ответы к рабочей тетради", "Список слов",
                   "Словарь для узнавания иероглифов", "Грамматика", "Дополнительные упражнения",
@@ -189,7 +257,7 @@ class CatalogTests(unittest.TestCase):
                 self.assertIn(specs[slug]["author"], updates[overview])
             school = built[pages.textbook_path("rukodelnikova")]
             self.assertIn('id="time-to-learn-chinese"', school)
-            self.assertEqual(school.count('<li class="row mat">'), 9)
+            self.assertEqual(school.count('<li class="row mat mat--book">'), 9)
 
     def test_verified_private_replacement_archives_old_materials(self):
         import shutil

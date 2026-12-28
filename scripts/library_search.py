@@ -1,5 +1,6 @@
 """Public search metadata for the static library."""
 import csv
+import json
 import re
 from pathlib import PurePosixPath
 from urllib.parse import quote
@@ -44,6 +45,9 @@ def pinyin(text, vocab):
 def search_index(records):
     vocab = readings()
     rows = []
+    content = json.loads((ROOT / "content.json").read_text(encoding="utf-8"))
+    sections = {"additional/" + e["slug"]: e for e in content["additional"] if e.get("searchTerms")}
+    indexed = set()
     for material in published(records):
         if material.get("resource", {}).get("status", "ok") != "ok":
             continue
@@ -51,9 +55,19 @@ def search_index(records):
                ("title", "description", "author", "levels", "standards", "category")}
         terms = [material["subcategory"], *material["tags"]]
         original = material.get("originalTitle")
-        if material["category"] == "hsk" and original and original not in terms:
+        if original and original not in terms:
             terms.append(original)
         for placement in material["placements"]:
+            key = placement["section"]
+            if key in sections:
+                entry = sections[key]
+                terms.extend(entry["searchTerms"])
+                if key not in indexed:
+                    rows.append(dict(title=" · ".join(filter(None, (entry["title"], entry.get("zh")))),
+                                     description=entry["desc"], author=None, category="additional",
+                                     levels=[], standards=[], terms=" ".join(entry["searchTerms"]),
+                                     targets=[dict(format="section", url=key + ".html")]))
+                    indexed.add(key)
             if material["category"] == "csca":
                 terms.extend(CSCA["subjects"][material["subcategory"]])
                 terms.append(CSCA["groups"][placement["section"].split("#")[1]])

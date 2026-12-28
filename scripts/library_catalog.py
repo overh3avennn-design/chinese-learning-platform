@@ -55,6 +55,7 @@ def validate(document):
         if "language" in r:
             require(r["language"] is None or isinstance(r["language"], str) and len(r["language"]) <= 80 and
                     "<" not in r["language"] and ">" not in r["language"], f"{mid}: язык")
+        require(r.get("bookType", "") in ("", "textbook", "workbook", "other"), f"{mid}: тип книги")
         if r.get("cover"):
             cover = PurePosixPath(r["cover"])
             require(not cover.is_absolute() and ".." not in cover.parts and cover.parts and cover.parts[0] == "images", f"{mid}: обложка")
@@ -176,6 +177,20 @@ def audio_set(record):
     return len(record["files"]) > 1 and all(f["format"] == "mp3" for f in record["files"])
 
 
+def book_row(record, placement):
+    """Only course books and workbooks with a real cover get the larger layout."""
+    cover = material_cover(record)
+    if not cover or cover.startswith("images/icons/") or record.get("category") == "grammar" or placement["section"].startswith("library/grammar/"):
+        return False
+    kind = record.get("bookType") or placement.get("kind")
+    if not kind:
+        title = placement.get("title", record["title"])
+        if re.search(r"упражнен|прописи|тест|задани|тексты аудирования|练习题|写字", title, re.I):
+            return False
+        kind = hsk_kind(title, placement["section"].split("/")[-1])
+    return kind in ("textbook", "workbook")
+
+
 def items(entries):
     rows = []
     for p, r in entries:
@@ -194,6 +209,8 @@ def items(entries):
             continue
         for f in r["files"]:
             row = dict(base, file=f["path"])
+            if f is r["files"][0] and f["format"] == "pdf" and book_row(r, p):
+                row["book"] = True
             if f.get("managed") and f == r["files"][0]:
                 row["anchor"] = "material-" + r["id"]
             if len(r["files"]) > 1 and (f != r["files"][0] or not row["type"]):
