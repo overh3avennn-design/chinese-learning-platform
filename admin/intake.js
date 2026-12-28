@@ -5,6 +5,9 @@ const intakeLabels = {
   additional:"Дополнительные материалы", books:"Книги", "business-chinese":"Бизнес-китайский", culture:"Культура", grammar:"Грамматика", hsk:"HSK",
   characters:"Иероглифы", vocabulary:"Лексика", materials:"Материалы к занятиям", journals:"Журналы",
   textbooks:"Учебники", presentations:"Презентации", practice:"Практика", speaking:"Говорение",
+  dialogues:"Диалоги и разговоры", listening:"Аудирование", writing:"Письменные упражнения",
+  "advanced-phonetics":"Продвинутая фонетика", "grammar-reference":"Справочник по грамматике",
+  "advanced-characters":"Продвинутая иероглифика", pinyin:"Пиньинь", calligraphy:"Каллиграфия",
   reading:"Чтение", phonetics:"Фонетика", films:"Фильмы", "gorelov-grammar":"Грамматика Горелова",
   "hanyu-jiaocheng":"Ханьюй цзяочэн", "koshkin-elementary-grammar":"Грамматика Кошкина",
   "kurdyumov-theoretical-grammar":"Грамматика Курдюмова", "practical-course":"Практический курс",
@@ -202,6 +205,9 @@ function intakeQueue(settings) {
       .filter(Boolean).join(" · ");
     text.append(element("p",details));
     if (f.placement.value) text.append(element("p","Библиотека → " + sectionName(f.placement.value)));
+    if (f.category.value === "journals" && item.format === "pdf") {
+      text.append(element("p","Для оформления журнала сохраните черновик и добавьте обложку JPG или PNG в редакторе материала."));
+    }
     if (f.description.value) text.append(element("p",f.description.value));
     text.append(element("p",f.access.selectedOptions[0].textContent + " · " + item.format.toUpperCase()));
     box.append(text);

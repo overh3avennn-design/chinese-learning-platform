@@ -5,6 +5,7 @@ content.json defines site navigation and level/section layout.
 """
 import library_catalog as catalog
 from library_search import search_index
+from library_visibility import is_hidden, redirect
 import csv
 import difflib
 import functools
@@ -76,9 +77,6 @@ MANUAL_PAGES = [
     "library/grammar/index.html",
     "library/culture/index.html",
     "library/culture/films.html",
-    "library/additional/index.html",
-    "library/practice/index.html",
-    "library/practice/speaking.html",
     "support/contacts.html",
     "support/privacy.html",
     "support/consent.html",
@@ -110,24 +108,8 @@ RAIL = {
     "right": "учебники · материалы · культура",
 }
 
-# Оформление страниц additional/ и practice/: крошка, кнопка «назад»,
-# подзаголовок, заглушка.
-COLLECTIONS = {
-    "additional": {
-        "crumb": "Дополнительные",
-        "back": "Дополнительные материалы",
-        "subtitle": "Дополнительные материалы · Все уровни",
-        "placeholder": "Добавьте материалы в этот раздел: справочники, статьи, ссылки на видео.",
-    },
-    "practice": {
-        "crumb": "Практика",
-        "back": "Практика и контекст",
-        "subtitle": "Практика и контекст",
-        "placeholder": "Добавьте тексты, диалоги, ссылки на аудио и видео.",
-        # Ручные страницы подборки: (место в списке, адрес, название).
-        "manual": [(2, "speaking", "Упражнения на говорение")],
-    },
-}
+COLLECTIONS = ("additional",)
+LIBRARY_TILES = {"business-chinese", "resources"}
 
 ITEM_KEYS = {"label", "file", "url", "type", "link_text", "desc", "preview", "book", "anchor", "hskKey", "tracks"}
 SECTION_KEYS = {"items", "data", "pdf"}
@@ -303,7 +285,7 @@ def has_link(item):
     такие пункты не выводятся, иначе раздел выглядит наполненным, а по
     строчкам нечего нажать.
     """
-    return "url" in item or "file" in item
+    return bool(item.get("url") or item.get("file"))
 
 
 # ------------------------------------------------- значки и мелкие части
@@ -515,7 +497,7 @@ def split_items(items):
     return files, links
 
 
-def content_blocks(items, depth, note_html="", placeholder=None):
+def content_blocks(items, depth, note_html=""):
     """Разметка «содержание раздела»: строки файлов и, отдельно, ссылки.
 
     Свои файлы идут первыми — с кнопками «открыть» и «скачать». Внешние
@@ -544,10 +526,6 @@ def content_blocks(items, depth, note_html="", placeholder=None):
       <ul class="list rows">{render_items(links, depth)}
       </ul>
     </section>''')
-    if not blocks and placeholder:
-        blocks.append(f'''
-
-    <p class="note note--empty">{placeholder}</p>''')
     return "".join(blocks)
 
 
@@ -657,27 +635,21 @@ def level_section_block(section, href, items, note_text, depth):
       </div>'''
 
 
-def hsk_section_page(content, level_slug, level, std, index, resources=()):
+def hsk_section_page(content, level_slug, level, std, index, sections):
     block = level["standards"][std["id"]]
-    section = content["hsk_sections"][index]
+    section, items, vocab_note = sections[index]
     rel_path = f'library/{level_slug}/{std["dir"]}/{section["file"]}'
     depth = rel_path.count("/")
     p = depth_prefix(depth)
     level_name = level["title"]
     section_title = section["title"]
 
-    items, vocab_note = section_entries(content, level_slug, level, std, section, resources)
     note_html = note(vocab_note, "note--plain") if vocab_note else ""
 
-    # Ничего открыть нельзя — вместо пустых блоков одна заглушка.
-    body = content_blocks(items, depth, note_html, placeholder=(
-        "Раздел в процессе наполнения. Добавьте сюда свои материалы: "
-        "PDF, ссылки на видео, аудио и конспекты."))
-
-    # «Назад» есть на каждой странице, «дальше» — у всех разделов, кроме последнего.
+    body = content_blocks(items, depth, note_html)
     next_link = ""
-    if index + 1 < len(content["hsk_sections"]):
-        nxt = content["hsk_sections"][index + 1]
+    if index + 1 < len(sections):
+        nxt = sections[index + 1][0]
         next_link = f'''
       <a href="{attr(nxt["file"])}" class="btn btn--outline">дальше → {esc(lower_first(nxt["title"]))}</a>'''
     nav_next = f'''
@@ -689,7 +661,7 @@ def hsk_section_page(content, level_slug, level, std, index, resources=()):
     # Справа — все разделы уровня в этом стандарте, текущий отмечен.
     side = side_list("разделы уровня", [
         (esc(lower_first(s["title"])), zh_pinyin(SECTION_ZH[s["id"]]), attr(s["file"]), i == index)
-        for i, s in enumerate(content["hsk_sections"])])
+        for i, (s, _, _) in enumerate(sections)])
 
     main = crumbs([
         ("главная", f"{p}index.html"),
@@ -705,36 +677,24 @@ def hsk_section_page(content, level_slug, level, std, index, resources=()):
     return rel_path, page(content, rel_path, title, main)
 
 
-def hsk_index(content, level_slug, level, resources=()):
-    """Обзор уровня: все материалы обоих стандартов на одной странице.
-
-    Раньше тут были карточки разделов, и до файла приходилось идти через
-    лишний выбор: сначала «Словарь» или «Учебные материалы», и только потом
-    материал. Теперь под заголовком стандарта сразу идут разделы с их
-    материалами, а ниже, на той же странице, то же самое по второму
-    стандарту. Разделы, куда материалы ещё не добавлены, собраны одной
-    строкой в конце стандарта: их страницы на месте, но показывать там
-    пока нечего.
-    """
+def hsk_index(content, level_slug, level, available):
+    """Обзор уровня и страницы разделов используют одни и те же строки."""
     rel_path = f"library/{level_slug}/index.html"
     depth = rel_path.count("/")
     p = depth_prefix(depth)
     level_name = level["title"]
-    pairs = level_standards(content, level)
+    pairs = [(std, block) for std, block in level_standards(content, level)
+             if available[level_slug, std["id"]]]
+    if not pairs:
+        return rel_path, redirect("../index.html")
 
     groups = ""
     for std, block in pairs:
         blocks = ""
-        empty = []
         ordered = []
-        for section in content["hsk_sections"]:
+        for section, items, vocab_note in available[level_slug, std["id"]]:
             href = f'{attr(std["dir"])}/{attr(section["file"])}'
-            items, vocab_note = section_entries(content, level_slug, level, std, section, resources)
-            if items:
-                for item in items:
-                    ordered.append((item, section, href, vocab_note))
-            else:
-                empty.append(f'<a href="{href}">{esc(lower_first(section["title"]))}</a>')
+            ordered.extend((item, section, href, vocab_note) for item in items)
         clusters = []
         for item, section, href, note_text in sorted(ordered, key=lambda row: row[0]["hskKey"]):
             if not clusters or clusters[-1][1] != href:
@@ -742,12 +702,6 @@ def hsk_index(content, level_slug, level, resources=()):
             clusters[-1][2].append(item)
         for section, href, entries, note_text in clusters:
             blocks += level_section_block(section, href, entries, note_text, depth)
-        if empty:
-            # Ссылки на пустые разделы остаются: у каждого своя страница, и
-            # с обзора уровня на неё должно быть чем перейти (см. --check).
-            lead = "Пока пусто" if blocks else "Материалы этого стандарта ещё не добавлены. Разделы"
-            blocks += f'''
-      <p class="lib-empty">{lead}: {" · ".join(empty)}</p>'''
         groups += f'''
 
     <section class="section" id="{std_anchor(std)}">
@@ -758,18 +712,19 @@ def hsk_index(content, level_slug, level, resources=()):
     # Следующий уровень. У 1–5 он один и тот же в обоих стандартах — тогда
     # ссылка одна. Стандарт называем только там, где пути расходятся: после
     # HSK 6 старый экзамен заканчивается, а новый идёт на ступень 7–9.
-    nexts = [(std, block["next"]) for std, block in pairs if block["next"]]
+    nexts = [(std, block["next"]) for std, block in pairs
+             if block["next"] and available[block["next"], std["id"]]]
     same = len({slug for _, slug in nexts}) == 1 and len(nexts) == len(pairs)
     links = ""
     side_next = ""
-    for std, next_slug in nexts:
+    for number, (std, next_slug) in enumerate(nexts, len(pairs) + 1):
         next_title = content["levels"][next_slug]["title"]
         via = "" if same else f' по {esc(std["title"])}'
         links += f'''
       <a href="../{attr(next_slug)}/index.html" class="btn btn--outline">следующий уровень{via} → {esc(next_title)}</a>'''
         side_next += f'''
         <a class="row row--plain" href="../{attr(next_slug)}/index.html">
-          <span class="row__num">{len(pairs) + 1:02d}</span>
+          <span class="row__num">{number:02d}</span>
           <span class="row__body"><span class="row__title">{esc(next_title)}</span><span class="row__text">следующий уровень{via}</span></span>
           {ARROW}
         </a>'''
@@ -785,6 +740,8 @@ def hsk_index(content, level_slug, level, resources=()):
         intro = (f'Все материалы уровня {esc(level_name)} собраны на этой странице: сначала по '
                  f'стандарту {esc(pairs[0][0]["title"])}, ниже — по {esc(pairs[1][0]["title"])}. '
                  f'Наборы слов и требования у стандартов разные, структура разделов одинаковая.')
+    elif len(level["standards"]) > 1:
+        intro = f'На этой странице собраны материалы уровня {esc(level_name)} по стандарту {esc(pairs[0][0]["title"])}.'
     else:
         only = pairs[0][0]
         intro = (f'{esc(level_name)} существует только в стандарте {esc(only["title"])}: в старом '
@@ -817,72 +774,54 @@ def std_anchor(std):
     return "std-" + re.sub(r"[^0-9a-z]+", "-", std["dir"].lower())
 
 
-def visible_entries(content, group):
-    if group != "additional":
-        return content[group]
-    return [entry for entry in content[group] if any(map(has_link, entry["items"]))
-            or (entry.get("resources") and load_resources())]
-
-
-def additional_tiles(content):
+def business_tile(content):
+    entry = next(e for e in content["additional"] if e["slug"] == "business-chinese")
+    if not any(map(has_link, entry["items"])):
+        return ""
     arrow = icon('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', size=16)
-    tiles = []
-    for i, entry in enumerate(visible_entries(content, "additional"), 1):
-        zh = f'<span lang="zh-CN">{esc(entry["zh"])}</span>' if entry.get("zh") else ""
-        tiles.append(f'''<a class="tile" href="{attr(entry["slug"])}.html">
-            <span class="tile__num">{i:02d}</span>
-            <span class="tile__hanzi" lang="zh-CN" aria-hidden="true">{esc(entry.get("hanzi", "典"))}</span>
-            <span class="tile__body">
-              <span class="tile__title">{esc(lower_first(entry["title"]))}</span>{zh}
-              <span class="tile__text">{esc(entry["desc"])}</span>
-              <span class="tile__more">открыть {arrow}</span>
-            </span>
-          </a>''')
-    return "<!-- additional -->" + "\n          ".join(tiles) + "<!-- /additional -->"
+    return f'''<a class="tile tile--business" href="additional/business-chinese.html">
+              <span class="tile__num">04</span>
+              <span class="tile__hanzi" lang="zh-CN" aria-hidden="true">{esc(entry["hanzi"])}</span>
+              <span class="tile__body">
+                <span class="tile__title">{esc(lower_first(entry["title"]))}</span><span lang="zh-CN">{esc(entry["zh"])}</span>
+                <span class="tile__text">{esc(entry["desc"])}</span>
+                <span class="tile__more">открыть {arrow}</span>
+              </span>
+            </a>'''
 
 
-def collection_side(content, group, current):
-    """Правая ячейка страницы подборки: соседние страницы, текущая отмечена.
-
-    Ручные страницы подборки (COLLECTIONS[...]["manual"]) стоят в том же
-    списке; ими же пользуется сама ручная страница.
-    """
-    style = COLLECTIONS[group]
-    rows = [(esc(lower_first(e["title"])),
-             "" if e["items"] or e.get("resources") else "пока пусто",
-             f'{attr(e["slug"])}.html', e["slug"] == current)
-            for e in visible_entries(content, group)]
-    for pos, slug, title in style.get("manual", []):
-        rows.insert(pos, (esc(lower_first(title)), "", f"{slug}.html", slug == current))
-    return side_list(lower_first(style["back"]), rows)
+def culture_collections(content):
+    """Keep future books and reference collections reachable without an intermediate page."""
+    entries = [e for e in content["additional"] if e["slug"] not in LIBRARY_TILES and any(map(has_link, e["items"]))]
+    return "".join(f'''<a class="row row--plain" href="../additional/{attr(e["slug"])}.html">
+              <span class="row__num">{i:02d}</span>
+              <span class="row__body"><span class="row__title">{esc(lower_first(e["title"]))}</span><span class="row__text">{esc(e["desc"])}</span></span>
+              {ARROW}
+            </a>''' for i, e in enumerate(entries, 2))
 
 
-def collection_page(content, group, entry, resources=()):
-    style = COLLECTIONS[group]
+def collection_page(content, group, entry):
     rel_path = f'library/{group}/{entry["slug"]}.html'
     depth = rel_path.count("/")
     p = depth_prefix(depth)
     title = esc(lower_first(entry["title"]))
-    items = list(entry["items"])
-    if entry.get("resources"):  # страница-каталог: сюда идут все ссылки из data/resources.json
-        items += [resource_item(res) for res in resources]
-    items = [item for item in items if has_link(item)]
-    body = content_blocks(items, depth, placeholder=style["placeholder"])
-
-    side = collection_side(content, group, entry["slug"])
-
-    main = crumbs([
-        ("главная", f"{p}index.html"),
-        ("библиотека", "../index.html"),
-        (lower_first(style["crumb"]), "index.html"),
-        (title, None),
-    ]) + hero(title, esc(" ".join(filter(None, (entry["desc"], entry.get("note"))))),
-              zh=(esc(entry["zh"]), esc(entry["pinyin"])) if entry.get("zh") else None,
-              meta=lower_first(style["subtitle"]).replace("Все уровни", "все уровни"),
-              side=side) + body + f'''
+    items = [item for item in entry["items"] if has_link(item)]
+    if not items:
+        target = "../culture/index.html#chengyu" if entry["slug"] == "books" else "../index.html"
+        return rel_path, redirect(target)
+    trail = [("главная", f"{p}index.html"), ("библиотека", "../index.html")]
+    back, href = "библиотека", "../index.html"
+    if entry["slug"] not in LIBRARY_TILES:
+        back, href = "культура Китая", "../culture/index.html"
+        trail.append((back, href))
+    main = crumbs(trail + [(title, None)]) + hero(
+        title, esc(" ".join(filter(None, (entry["desc"], entry.get("note"))))),
+        zh=(esc(entry["zh"]), esc(entry["pinyin"])) if entry.get("zh") else None,
+        meta="все уровни",
+    ) + content_blocks(items, depth) + f'''
 
     <nav class="nav-next">
-      <a href="index.html" class="btn btn--outline">← {lower_first(style["back"])}</a>
+      <a href="{href}" class="btn btn--outline">← {back}</a>
     </nav>
 '''
     return rel_path, page(content, rel_path, entry["title"], main)
@@ -893,7 +832,11 @@ def collection_page(content, group, entry, resources=()):
 def load_content():
     with open(CONTENT, encoding="utf-8") as f:
         content = json.load(f)
-    catalog.fill_layout(content, catalog.placements(records()))
+    sections = catalog.placements(records())
+    catalog.fill_layout(content, sections)
+    for entry in content["additional"]:
+        if entry.get("resources"):
+            entry["items"].extend(resource_item(res) for res in load_resources())
     errors = validate(content)
     if errors:
         sys.exit("content.json: ошибки\n  " + "\n  ".join(errors))
@@ -1115,17 +1058,30 @@ def csca_panel(prefix, sections):
 def build_all(content):
     """Все генерируемые страницы: {путь от корня: html}."""
     resources = load_resources()
-    pages = {}
+    pages = {"library/additional/index.html": redirect("../index.html")}
+    for slug in ["index", *(entry["slug"] for entry in content["practice"])]:
+        pages[f"library/practice/{slug}.html"] = redirect("../index.html")
+    available = {}
     for slug, level in content["levels"].items():
-        path, text = hsk_index(content, slug, level, resources)
+        for std, _ in level_standards(content, level):
+            visible = available[slug, std["id"]] = []
+            for section in content["hsk_sections"]:
+                items, note_text = section_entries(content, slug, level, std, section, resources)
+                if items:
+                    visible.append((section, items, note_text))
+                else:
+                    pages[f'library/{slug}/{std["dir"]}/{section["file"]}'] = redirect("../index.html")
+    for slug, level in content["levels"].items():
+        path, text = hsk_index(content, slug, level, available)
         pages[path] = text
         for std, _ in level_standards(content, level):
-            for index in range(len(content["hsk_sections"])):
-                path, text = hsk_section_page(content, slug, level, std, index, resources)
+            sections = available[slug, std["id"]]
+            for index in range(len(sections)):
+                path, text = hsk_section_page(content, slug, level, std, index, sections)
                 pages[path] = text
     for group in COLLECTIONS:
-        for entry in visible_entries(content, group):
-            path, text = collection_page(content, group, entry, resources)
+        for entry in content[group]:
+            path, text = collection_page(content, group, entry)
             pages[path] = text
 
     sections = catalog.placements(records())
@@ -1249,6 +1205,8 @@ def parent_page(content, rel_path):
     У страницы раздела внутри стандарта (library/hsk-1/2.0/phonetics.html)
     своего index.html в папке нет — её родитель это обзор уровня.
     """
+    if rel_path.startswith("library/additional/") and not rel_path.endswith("/index.html"):
+        return "library/index.html" if os.path.basename(rel_path)[:-5] in LIBRARY_TILES else "library/culture/index.html"
     if rel_path.startswith("library/csca/"):
         return "library/index.html"
     parts = rel_path.split("/")
@@ -1280,26 +1238,6 @@ def stale_local_links(rel_path):
         target = os.path.normpath(os.path.join(base_dir, unquote(url)))
         if on_disk(target) and target not in found:
             found.append(target)
-    return found
-
-
-def check_empty_cards(content):
-    """Пометка is-empty на ручных страницах-обзорах не разошлась с content.json."""
-    found = []
-    page = "library/practice/index.html"
-    if not os.path.exists(os.path.join(BASE, page)):
-        return found
-    text = read(page)
-    for entry in content["practice"]:
-        empty = not entry["items"] and not entry.get("resources")
-        card = re.search(r'<a class="row row--plain( is-empty)?" href="'
-                         + re.escape(entry["slug"]) + r'\.html"', text)
-        if not card:
-            found.append(f'{page}: не нашёл строку {entry["slug"]}.html')
-        elif bool(card.group(1)) != empty:
-            found.append(f'{page}: строка {entry["slug"]} ' + (
-                "помечена пустой, хотя материалы есть" if card.group(1)
-                else "без пометки is-empty, хотя материалов нет"))
     return found
 
 
@@ -1408,6 +1346,10 @@ def check(content, pages):
         parent = parent_page(content, rel_path)
         if not os.path.exists(os.path.join(BASE, parent)):
             continue
+        if is_hidden(pages[rel_path]):
+            if not rel_path.endswith("/index.html") and links_to(parent, rel_path):
+                orphans.append(f"{parent} ссылается на скрытый раздел {rel_path}")
+            continue
         if not links_to(parent, rel_path):
             orphans.append(f"{parent} не ссылается на {rel_path}")
     for line in orphans:
@@ -1431,14 +1373,6 @@ def check(content, pages):
     if not extra:
         print("  ✓ таких нет")
     problems += len(extra)
-
-    print("\nРучные страницы-обзоры: пометка пустых карточек")
-    stale_cards = check_empty_cards(content)
-    for line in stale_cards:
-        print(f"  ✗ {line}")
-    if not stale_cards:
-        print("  ✓ совпадает с content.json")
-    problems += len(stale_cards)
 
     for line in missing_files(content):
         print(f"\n  ✗ {line}")
@@ -1491,28 +1425,52 @@ def manual_blocks(content):
                              sections.get(f"{textbook_path(slug)}#{i}") for i in range(1, len(spec["groups"]) + 1))]
                 return f"<!-- textbook-cards:{slot} -->" + "\n            ".join(cards) + "<!-- /textbook-cards -->"
             updated = re.sub(r"<!-- textbook-cards:(\w+) -->.*?<!-- /textbook-cards -->", book_cards, updated, flags=re.S)
-        for group in COLLECTIONS:
-            if path != f"library/{group}/index.html":
-                continue
-            if group == "additional":
-                updated, count = re.subn(r"<!-- additional -->.*?<!-- /additional -->",
-                                         lambda _: additional_tiles(content), updated, flags=re.S)
-                catalog.require(count == 1, f"{path}: отсутствует сетка разделов")
-                continue
-            for entry in content[group]:
-                empty = not (entry["items"] or entry.get("resources"))
-                def overview(m):
-                    label = m[2].removesuffix(" · пока пусто")
-                    return ('<a class="row row--plain' + (' is-empty' if empty else '') + m[1]
-                            + label + (' · пока пусто' if empty else '') + '</span>')
-                pattern = (r'<a class="row row--plain(?: is-empty)?(" href="' + re.escape(entry["slug"])
-                           + r'\.html">.*?class="row__text">)(.*?)</span>')
-                updated = re.sub(pattern, overview, updated, flags=re.S)
+        if path in ("library/index.html", "library/culture/index.html"):
+            name, render = ("business", business_tile) if path == "library/index.html" else ("collections", culture_collections)
+            start, end = f"<!-- {name} -->", f"<!-- /{name} -->"
+            updated, count = re.subn(start + ".*?" + end, lambda _: start + render(content) + end, updated, flags=re.S)
+            catalog.require(count == 1, f"{path}: отсутствует блок {name}")
         if actual != updated:
             pages[path] = updated
     unknown = {k for k in sections if k.startswith("library/")} - seen
     catalog.require(not unknown, f"Не найдены блоки HTML: {unknown}")
     return pages
+
+
+def admin_sections(content):
+    """Все места размещения, включая разделы без записей в каталоге."""
+    options = {}
+    for section in content["hsk_sections"]:
+        key = section["id"]
+        options["hsk/" + key] = [f"{slug}/{std}/{key}" for slug, level in content["levels"].items()
+                                 for std in level["standards"]]
+    for group in (*COLLECTIONS, "practice"):
+        for entry in content[group]:
+            if not entry.get("resources"):
+                key = group + "/" + entry["slug"]
+                options[key] = [key]
+    return options
+
+
+def public_search(content, pages):
+    rows = search_index(records())
+
+    def add(path, entry, category, levels, standards):
+        if is_hidden(pages["library/" + path]):
+            return
+        rows.append(dict(title=entry["title"], description=entry["desc"], author=None,
+                         category=category, levels=levels, standards=standards,
+                         terms=" ".join(standards), targets=[dict(format="section", url=path)]))
+
+    for slug, level in content["levels"].items():
+        for std, _ in level_standards(content, level):
+            for entry in content["hsk_sections"]:
+                add(f'{slug}/{std["dir"]}/{entry["file"]}', entry, "hsk", [slug], [std["id"]])
+    for group in COLLECTIONS:
+        for entry in content[group]:
+            if not entry.get("searchTerms"):  # Тематические разделы уже добавлены в search_index.
+                add(f'{group}/{entry["slug"]}.html', entry, group, [], [])
+    return rows
 
 
 def main(argv):
@@ -1524,7 +1482,8 @@ def main(argv):
     outputs = manual_blocks(content)
     for path, data in catalog.projections(records()).items():
         outputs[path] = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    outputs["data/library-search.json"] = json.dumps(search_index(records()), ensure_ascii=False, indent=2) + "\n"
+    outputs["backend/src/library-sections.json"] = json.dumps(admin_sections(content), ensure_ascii=False, indent=2) + "\n"
+    outputs["data/library-search.json"] = json.dumps(public_search(content, pages), ensure_ascii=False, indent=2) + "\n"
     if "--check-catalog" in argv:
         outputs.update(pages)
         stale = [p for p, text in outputs.items() if not os.path.isfile(os.path.join(BASE, p)) or read(p) != text]

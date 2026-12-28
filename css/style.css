@@ -584,6 +584,8 @@ details[data-playlist] audio {
 }
 
 .lib-feature__rows {
+  display: grid;
+  grid-auto-rows: 1fr;
   flex: 1 1 460px;
 }
 
@@ -936,6 +938,7 @@ details[data-playlist] audio {
   }
 
   .lib-feature__rows {
+    grid-auto-rows: auto;
     flex-basis: auto;
   }
 
@@ -960,7 +963,7 @@ details[data-playlist] audio {
     justify-content: flex-end;
     gap: 4px;
     min-height: 148px;
-    padding: 44px 14px 14px;
+    padding: 64px 14px 14px;
   }
 
   .lib-tiles .tile__num {
@@ -992,6 +995,10 @@ details[data-playlist] audio {
 
   .lib-tiles .tile__more {
     display: none;
+  }
+
+  .lib-tiles .tile--business .tile__more {
+    display: inline-flex;
   }
 }
 
@@ -1076,26 +1083,6 @@ details[data-playlist] audio {
   .mat--book .btn {
     flex: 1 1 0;
     min-height: 44px;
-  }
-}
-
-/* В последнем ряду карточки занимают всю ширину. */
-.additional-tiles {
-  margin-top: 24px;
-  display: flex;
-  flex-wrap: wrap;
-}
-.additional-tiles .tile {
-  flex: 1 1 300px;
-  min-width: 0;
-}
-@media (max-width: 960px) {
-  .additional-tiles .tile {
-    padding-top: 64px;
-    flex-basis: calc(50% - 1px);
-  }
-  .additional-tiles .tile__more {
-    display: inline-flex;
   }
 }
 

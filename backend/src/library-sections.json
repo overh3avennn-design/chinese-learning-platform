@@ -1,0 +1,146 @@
+{
+  "hsk/phonetics": [
+    "hsk-1/2.0/phonetics",
+    "hsk-1/3.0/phonetics",
+    "hsk-2/2.0/phonetics",
+    "hsk-2/3.0/phonetics",
+    "hsk-3/2.0/phonetics",
+    "hsk-3/3.0/phonetics",
+    "hsk-4/2.0/phonetics",
+    "hsk-4/3.0/phonetics",
+    "hsk-5/2.0/phonetics",
+    "hsk-5/3.0/phonetics",
+    "hsk-6/2.0/phonetics",
+    "hsk-6/3.0/phonetics",
+    "hsk-7-9/3.0/phonetics"
+  ],
+  "hsk/grammar": [
+    "hsk-1/2.0/grammar",
+    "hsk-1/3.0/grammar",
+    "hsk-2/2.0/grammar",
+    "hsk-2/3.0/grammar",
+    "hsk-3/2.0/grammar",
+    "hsk-3/3.0/grammar",
+    "hsk-4/2.0/grammar",
+    "hsk-4/3.0/grammar",
+    "hsk-5/2.0/grammar",
+    "hsk-5/3.0/grammar",
+    "hsk-6/2.0/grammar",
+    "hsk-6/3.0/grammar",
+    "hsk-7-9/3.0/grammar"
+  ],
+  "hsk/characters": [
+    "hsk-1/2.0/characters",
+    "hsk-1/3.0/characters",
+    "hsk-2/2.0/characters",
+    "hsk-2/3.0/characters",
+    "hsk-3/2.0/characters",
+    "hsk-3/3.0/characters",
+    "hsk-4/2.0/characters",
+    "hsk-4/3.0/characters",
+    "hsk-5/2.0/characters",
+    "hsk-5/3.0/characters",
+    "hsk-6/2.0/characters",
+    "hsk-6/3.0/characters",
+    "hsk-7-9/3.0/characters"
+  ],
+  "hsk/vocabulary": [
+    "hsk-1/2.0/vocabulary",
+    "hsk-1/3.0/vocabulary",
+    "hsk-2/2.0/vocabulary",
+    "hsk-2/3.0/vocabulary",
+    "hsk-3/2.0/vocabulary",
+    "hsk-3/3.0/vocabulary",
+    "hsk-4/2.0/vocabulary",
+    "hsk-4/3.0/vocabulary",
+    "hsk-5/2.0/vocabulary",
+    "hsk-5/3.0/vocabulary",
+    "hsk-6/2.0/vocabulary",
+    "hsk-6/3.0/vocabulary",
+    "hsk-7-9/3.0/vocabulary"
+  ],
+  "hsk/speaking": [
+    "hsk-1/2.0/speaking",
+    "hsk-1/3.0/speaking",
+    "hsk-2/2.0/speaking",
+    "hsk-2/3.0/speaking",
+    "hsk-3/2.0/speaking",
+    "hsk-3/3.0/speaking",
+    "hsk-4/2.0/speaking",
+    "hsk-4/3.0/speaking",
+    "hsk-5/2.0/speaking",
+    "hsk-5/3.0/speaking",
+    "hsk-6/2.0/speaking",
+    "hsk-6/3.0/speaking",
+    "hsk-7-9/3.0/speaking"
+  ],
+  "hsk/culture": [
+    "hsk-1/2.0/culture",
+    "hsk-1/3.0/culture",
+    "hsk-2/2.0/culture",
+    "hsk-2/3.0/culture",
+    "hsk-3/2.0/culture",
+    "hsk-3/3.0/culture",
+    "hsk-4/2.0/culture",
+    "hsk-4/3.0/culture",
+    "hsk-5/2.0/culture",
+    "hsk-5/3.0/culture",
+    "hsk-6/2.0/culture",
+    "hsk-6/3.0/culture",
+    "hsk-7-9/3.0/culture"
+  ],
+  "hsk/materials": [
+    "hsk-1/2.0/materials",
+    "hsk-1/3.0/materials",
+    "hsk-2/2.0/materials",
+    "hsk-2/3.0/materials",
+    "hsk-3/2.0/materials",
+    "hsk-3/3.0/materials",
+    "hsk-4/2.0/materials",
+    "hsk-4/3.0/materials",
+    "hsk-5/2.0/materials",
+    "hsk-5/3.0/materials",
+    "hsk-6/2.0/materials",
+    "hsk-6/3.0/materials",
+    "hsk-7-9/3.0/materials"
+  ],
+  "additional/advanced-phonetics": [
+    "additional/advanced-phonetics"
+  ],
+  "additional/grammar-reference": [
+    "additional/grammar-reference"
+  ],
+  "additional/advanced-characters": [
+    "additional/advanced-characters"
+  ],
+  "additional/spoken-chinese": [
+    "additional/spoken-chinese"
+  ],
+  "additional/pinyin": [
+    "additional/pinyin"
+  ],
+  "additional/calligraphy": [
+    "additional/calligraphy"
+  ],
+  "additional/books": [
+    "additional/books"
+  ],
+  "additional/business-chinese": [
+    "additional/business-chinese"
+  ],
+  "practice/reading": [
+    "practice/reading"
+  ],
+  "practice/dialogues": [
+    "practice/dialogues"
+  ],
+  "practice/speaking": [
+    "practice/speaking"
+  ],
+  "practice/listening": [
+    "practice/listening"
+  ],
+  "practice/writing": [
+    "practice/writing"
+  ]
+}

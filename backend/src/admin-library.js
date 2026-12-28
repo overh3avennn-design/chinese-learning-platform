@@ -36,6 +36,16 @@ const intakeSections = Object.fromEntries(Object.entries(intakeCategories).flatM
   ])
 ));
 
+// Пустые разделы тоже должны принимать первый материал.
+for (const [key, destinations] of Object.entries(require("./library-sections.json"))) {
+  const [category, subcategory] = key.split("/");
+  if (!categories.includes(category)) categories.push(category);
+  const choices = intakeCategories[category] ??= [];
+  if (!choices.includes(subcategory)) choices.push(subcategory);
+  intakeSections[key] = [...new Set([...(intakeSections[key] || []), ...destinations])].sort();
+  for (const section of destinations) if (!sections.includes(section)) sections.push(section);
+}
+
 const csca = require("./csca.json");
 if (!categories.includes("csca")) categories.push("csca");
 intakeCategories.csca = Object.keys(csca.subjects);
