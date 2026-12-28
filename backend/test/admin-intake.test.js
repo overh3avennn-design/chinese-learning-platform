@@ -161,6 +161,19 @@ test("PDF intake preserves the book layout choice and rejects unsupported types"
   assert.equal(drafts.get(upload.id).patch.create.bookType,"textbook");
 });
 
+test("journal intake keeps all six levels and the business shelf remains available", async () => {
+  const {intakeOptions} = require("../src/admin-library");
+  assert.deepEqual(intakeOptions.sections["journals/journals"],
+    [1,2,3,4,5,6].map(level => "library/journals/index.html#" + level));
+  assert.ok(intakeOptions.sections["additional/business-chinese"].includes("additional/business-chinese"));
+  for (const placement of intakeOptions.sections["journals/journals"]) {
+    const {upload,store,drafts} = fixture();
+    await saveIntake({id:upload.id,fields:{...fields,category:"journals",subcategory:"journals",cover:""},placement},
+      "owner","editor",store,Date.now());
+    assert.equal(drafts.get(upload.id).patch.create.placements[0].section,placement);
+  }
+});
+
 test("every configured library destination accepts its first upload", async () => {
   for (const [key, placements] of Object.entries(require("../src/library-sections.json"))) {
     const [category, subcategory] = key.split("/");

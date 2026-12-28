@@ -111,7 +111,7 @@ def validate(document):
 
 
 def published(records):
-    return [r for r in records if r["status"] == "published"]
+    return [r for r in records if r["status"] == "published" and r.get("category") != "practice"]
 
 
 def material_cover(record, prefix=""):
@@ -178,10 +178,12 @@ def audio_set(record):
 
 
 def book_row(record, placement):
-    """Only course books and workbooks with a real cover get the larger layout."""
+    """Course books, workbooks and journal issues share the same cover layout."""
     cover = material_cover(record)
     if not cover or cover.startswith("images/icons/") or record.get("category") == "grammar" or placement["section"].startswith("library/grammar/"):
         return False
+    if placement["section"].startswith("library/journals/index.html#"):
+        return True
     kind = record.get("bookType") or placement.get("kind")
     if not kind:
         title = placement.get("title", record["title"])
@@ -229,11 +231,10 @@ def fill_layout(content, sections):
                 targets.add(key)
                 if key in sections:
                     block["sections"].setdefault(sub, {})["items"] = items(sections[key])
-    for group in ("additional", "practice"):
-        for entry in content[group]:
-            key = group + "/" + entry["slug"]
-            targets.add(key)
-            entry["items"] = items(sections.get(key, []))
+    for entry in content["additional"]:
+        key = "additional/" + entry["slug"]
+        targets.add(key)
+        entry["items"] = items(sections.get(key, []))
     invalid = [key for key in sections if key not in targets and not key.startswith("library/")]
     require(not invalid, f"Неизвестные разделы: {invalid}")
     return content

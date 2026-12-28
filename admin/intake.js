@@ -205,6 +205,9 @@ function intakeQueue(settings) {
       .filter(Boolean).join(" · ");
     text.append(element("p",details));
     if (f.placement.value) text.append(element("p","Библиотека → " + sectionName(f.placement.value)));
+    if (f.category.value === "journals" && item.format === "pdf") {
+      text.append(element("p","Для оформления журнала сохраните черновик и добавьте обложку JPG или PNG в редакторе материала."));
+    }
     if (f.description.value) text.append(element("p",f.description.value));
     text.append(element("p",f.access.selectedOptions[0].textContent + " · " + item.format.toUpperCase()));
     box.append(text);

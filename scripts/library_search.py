@@ -54,17 +54,23 @@ def search_index(records):
         row = {key: material[key] for key in
                ("title", "description", "author", "levels", "standards", "category")}
         terms = [material["subcategory"], *material["tags"]]
+        if material["category"] == "journals":
+            terms.extend(["我会自己读", "Disney Learning"])
         original = material.get("originalTitle")
         if original and original not in terms:
             terms.append(original)
         for placement in material["placements"]:
             key = placement["section"]
+            if key.startswith("library/culture/") and material["subcategory"] == "books":
+                row["category"] = "culture"
             if key in sections:
                 entry = sections[key]
+                if key == "additional/business-chinese":
+                    row["category"] = "business"
                 terms.extend(entry["searchTerms"])
                 if key not in indexed:
                     rows.append(dict(title=" · ".join(filter(None, (entry["title"], entry.get("zh")))),
-                                     description=entry["desc"], author=None, category="additional",
+                                     description=entry["desc"], author=None, category=row["category"],
                                      levels=[], standards=[], terms=" ".join(entry["searchTerms"]),
                                      targets=[dict(format="section", url=key + ".html")]))
                     indexed.add(key)

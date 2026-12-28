@@ -14,7 +14,7 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -34,10 +34,6 @@
         }
       ],
       "placements": [
-        {
-          "section": "additional/books",
-          "order": 0
-        },
         {
           "section": "library/culture/index.html#1",
           "order": 0
@@ -4502,12 +4498,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/森林我的家 («Книга джунглей»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-1-jungle-book.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4544,12 +4540,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/雪宝的一天 (Олаф, «Холодное сердце»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-1-olaf-day.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4586,12 +4582,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/苏菲亚的小鸟 («София Прекрасная»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-1-sofia-bird.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4628,12 +4624,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/海底总动员 («В поисках Немо»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-2-finding-nemo.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4670,12 +4666,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/美丽的心 («Холодное сердце»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-2-frozen-beautiful-heart.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4712,12 +4708,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/白雪公主与七个小矮人 («Белоснежка и семь гномов»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-2-snow-white.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4754,12 +4750,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/我要飞得高 («София Прекрасная»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-2-sofia-fly-high.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4796,12 +4792,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 3/安娜的生日 («Холодное сердце»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-3-anna-birthday.jpg",
       "tags": [
         "Уровень 3"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4838,12 +4834,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 3/星际宝贝 («Лило и Стич»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-3-lilo-stitch.jpg",
       "tags": [
         "Уровень 3"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4880,12 +4876,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 3/米妮开店 (Минни Маус).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-3-minnie-shop.jpg",
       "tags": [
         "Уровень 3"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4922,12 +4918,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 3/快乐的夏日 (Винни-Пух).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-3-pooh-summer.jpg",
       "tags": [
         "Уровень 3"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -4964,12 +4960,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 3/三只小猪 («Три поросёнка»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-3-three-little-pigs.jpg",
       "tags": [
         "Уровень 3"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5006,12 +5002,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 4/面包师国王 («София Прекрасная»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-4-baker-king.jpg",
       "tags": [
         "Уровень 4"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5048,12 +5044,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 4/屹耳的毛毛虫 (Иа, Винни-Пух).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-4-eeyore-caterpillar.jpg",
       "tags": [
         "Уровень 4"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5090,12 +5086,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 4/开心农场 (Микки Маус).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-4-mickey-farm.jpg",
       "tags": [
         "Уровень 4"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5132,12 +5128,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 4/飞机总动员 («Самолёты»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-4-planes.jpg",
       "tags": [
         "Уровень 4"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5174,12 +5170,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 4/丑小鸭 («Гадкий утёнок»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-4-ugly-duckling.jpg",
       "tags": [
         "Уровень 4"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5216,12 +5212,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 5/赛车总动员 («Тачки»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-5-cars.jpg",
       "tags": [
         "Уровень 5"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5258,12 +5254,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 5/头脑特工队 («Головоломка»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-5-inside-out.jpg",
       "tags": [
         "Уровень 5"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5300,12 +5296,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 5/怪兽大学 («Университет монстров»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-5-monsters-university.jpg",
       "tags": [
         "Уровень 5"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5342,12 +5338,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 5/疯狂动物城 («Зверополис»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-5-zootopia.jpg",
       "tags": [
         "Уровень 5"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5384,12 +5380,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/赛车总动员3 («Тачки 3»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-cars-3.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5426,12 +5422,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/仙履奇缘 («Золушка»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-cinderella.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5468,12 +5464,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/冰雪奇缘 («Холодное сердце»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-frozen.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5510,12 +5506,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/恐龙当家 («Хороший динозавр»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-good-dinosaur.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5552,12 +5548,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/狮子王 («Король Лев»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-lion-king.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5594,12 +5590,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 6/魔发奇缘 («Рапунцель»).pdf",
-      "cover": null,
+      "cover": "images/journals/disney-6-tangled.jpg",
       "tags": [
         "Уровень 6"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5636,12 +5632,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/米奇 (Микки Маус).pdf",
-      "cover": null,
+      "cover": "images/journals/miki-2.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5678,12 +5674,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/米奇 (Микки Маус).pdf",
-      "cover": null,
+      "cover": "images/journals/mikky-1.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5720,12 +5716,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/尼莫 (В поисках Немо).pdf",
-      "cover": null,
+      "cover": "images/journals/nemo-1.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5762,12 +5758,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 1/维尼 (Винни-Пух).pdf",
-      "cover": null,
+      "cover": "images/journals/wini1.jpg",
       "tags": [
         "Уровень 1"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -5804,12 +5800,12 @@
       "standards": [],
       "author": null,
       "source": "Журналы/Уровень 2/维尼 (Винни-Пух) «我不生气了».pdf",
-      "cover": null,
+      "cover": "images/journals/wini2.jpg",
       "tags": [
         "Уровень 2"
       ],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
       "status": "published",
       "files": [
@@ -12151,9 +12147,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
-      "status": "published",
+      "status": "archived",
       "files": [],
       "placements": [
         {
@@ -12416,9 +12412,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "main",
@@ -12452,9 +12448,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "main",
@@ -12488,9 +12484,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-10",
-      "updated": "2026-12-10",
+      "updated": "2026-12-28",
       "access": "public",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "main",
@@ -12554,9 +12550,9 @@
       "cover": null,
       "tags": [],
       "added": "2026-12-19",
-      "updated": "2026-12-19",
+      "updated": "2026-12-28",
       "access": "private",
-      "status": "published",
+      "status": "archived",
       "files": [
         {
           "id": "file-79959236c6927c73411d",

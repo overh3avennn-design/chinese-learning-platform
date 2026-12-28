@@ -16,14 +16,13 @@ import resume
 class CatalogTests(unittest.TestCase):
     def test_visibility_through_publication_and_republication(self):
         def fixture(section, status="published"):
-            return dict(id="example", title="Тестовый урок", description="", category="practice",
-                        subcategory="listening", levels=[], standards=[], author=None, tags=[],
+            return dict(id="example", title="Тестовый урок", description="", category="hsk",
+                        subcategory=section.split("/")[-1], levels=[], standards=[], author=None, tags=[],
                         status=status, access="public", url="https://example.org/lesson", files=[],
                         placements=[dict(section=section, order=1)])
 
         for key, parent, neighbor in [
             ("hsk-1/2.0/phonetics", "hsk-1/index.html", "hsk-1/2.0/grammar"),
-            ("practice/listening", "practice/index.html", "practice/reading"),
         ]:
             for status in (None, "draft", "published", None, "published", "draft", "archived"):
                 with self.subTest(key=key, status=status), tempfile.TemporaryDirectory() as work:
@@ -82,24 +81,54 @@ class CatalogTests(unittest.TestCase):
             rows = [dict(material, status=status)]
             with patch.object(pages, "records", return_value=rows):
                 content = pages.load_content()
-                tiles = pages.additional_tiles(content)
-                side = pages.collection_side(content, "additional", "books")
+                tiles = pages.business_tile(content)
+                page = pages.build_all(content)["library/additional/business-chinese.html"]
             active = status == "published"
-            for html in (tiles, side):
-                self.assertEqual('href="business-chinese.html"' in html, active)
-                self.assertNotIn('href="resources.html"', html)
-                self.assertNotIn('href="pinyin.html"', html)
-                self.assertNotIn("пока пусто", html)
+            self.assertEqual('href="additional/business-chinese.html"' in tiles, active)
+            self.assertNotIn("пока пусто", tiles)
+            self.assertNotIn('href="index.html"', page)
+            self.assertIn('href="../index.html"', page)
+            self.assertEqual("noindex" not in page, active)
             results = pages.search_index(rows)
             self.assertEqual(len(results), 2 if active else 0)
             if active:
-                self.assertIn('class="tile__num">01', tiles)
+                self.assertIn('class="tile__num">04', tiles)
                 self.assertIn("商务汉语", tiles)
                 self.assertEqual(results[0]["targets"][0]["url"], "additional/business-chinese.html")
                 self.assertIn(material["originalTitle"], results[1]["terms"])
                 for result in results:
                     for term in ("商务汉语", "经贸汉语", "经济汉语", "shangwu hanyu", "деловой китайский"):
                         self.assertIn(term, result["terms"])
+
+    def test_retired_practice_and_legacy_books(self):
+        old = dict(category="practice", status="published", files=[], url="https://example.org",
+                   placements=[dict(section="practice/reading", order=1)])
+        with patch.object(pages, "records", return_value=[old]):
+            content = pages.load_content()
+            html = pages.build_all(content)
+            for slug in ["index", *(e["slug"] for e in content["practice"])]:
+                self.assertEqual(html[f"library/practice/{slug}.html"], pages.redirect("../index.html"))
+            self.assertEqual(html["library/additional/books.html"], pages.redirect("../culture/index.html#chengyu"))
+            self.assertEqual(html["library/additional/index.html"], pages.redirect("../index.html"))
+            self.assertEqual(pages.public_search(content, html), [])
+        book = dict(old, category="additional", title="Книга", description="",
+                    placements=[dict(section="additional/books", order=0)])
+        with patch.object(pages, "records", return_value=[book]):
+            content = pages.load_content()
+            self.assertIn('href="../additional/books.html"', pages.culture_collections(content))
+            self.assertIn('href="../culture/index.html"', pages.build_all(content)["library/additional/books.html"])
+
+    def test_journal_layout_for_future_uploads(self):
+        issue = dict(category="journals", title="Новый выпуск", description="Описание", cover=None,
+                     coverAsset=dict(sha256="b"*64, format="jpg"),
+                     files=[dict(format="pdf", path="library/journals/example.pdf")])
+        for level in range(1, 7):
+            placement = dict(section=f"library/journals/index.html#{level}")
+            row = catalog.items([(placement, issue)])[0]
+            self.assertTrue(row["book"])
+            html = pages.render_material(row, 2, 1)
+            self.assertIn('class="mat__cover" href="../../library/journals/example.pdf"', html)
+            self.assertIn('width="88" height="124"', html)
 
     def test_book_layout_is_scoped_to_the_course_file(self):
         placement = dict(section="additional/business-chinese", order=1)

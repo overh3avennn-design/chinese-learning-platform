@@ -27,14 +27,7 @@ def filter_overviews(dest):
     library = dest / "library"
     hidden = {path.relative_to(dest).as_posix() for path in library.rglob("*.html")
               if is_hidden(path.read_text(encoding="utf-8"))}
-    for group in ("practice", "additional"):
-        index = library / group / "index.html"
-        if all(path == index or path.relative_to(dest).as_posix() in hidden
-               for path in index.parent.glob("*.html")):
-            index.write_text(redirect("../index.html"), encoding="utf-8")
-            hidden.add(index.relative_to(dest).as_posix())
-
-    for name in ("index.html", "library/index.html", "library/culture/index.html"):
+    for name in ("index.html", "library/index.html"):
         path = dest / name
         original = path.read_text(encoding="utf-8")
 
@@ -42,11 +35,9 @@ def filter_overviews(dest):
             target = urljoin(name, urlsplit(match[1]).path)
             if target not in hidden:
                 return match[0]
-            return match[2] if name == "library/culture/index.html" else ""
+            return ""
 
         text = re.sub(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', link, original, flags=re.S)
-        if text == original:
-            continue
         if name == "library/index.html":
             def renumber(block):
                 numbers = iter(range(1, 100))
